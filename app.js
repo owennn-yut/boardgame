@@ -233,7 +233,7 @@ function renderTabs(){
 function renderShelf(){
   const el = $("#shelf"), L = all();
   if (loading()) { el.innerHTML = '<p class="empty-sh">正在把遊戲搬上櫃子…</p>'; return; }
-  if (!L.length) { el.innerHTML = '<p class="empty-sh">櫃子還是空的。按「＋ 新增遊戲」放第一盒上來，或到帳號裡匯入備份。</p>'; return; }
+  if (!L.length) { el.innerHTML = '<p class="empty-sh">櫃子還是空的。按「＋ 新增遊戲」放第一盒上來。</p>'; return; }
   el.innerHTML = shelfHTML(L, false);
 }
 function renderHome(){
@@ -460,27 +460,13 @@ document.addEventListener("click", e => {
 $("#q").addEventListener("input", () => { if (view === "home") { if ($("#q").value.trim()) location.hash = "all"; } else if (view === "friends") renderFriends(); else renderList(); });
 
 /* ---------- account ---------- */
-const bkMsg = t => { $("#bk-msg").textContent = t; };
-const dump = () => JSON.stringify({app:"桌遊吧", version:1, exported:today(), games:mine}, null, 1);
-$("#meBtn").addEventListener("click", () => { $("#ac-name").value = myName(); $("#ac-email").textContent = me.email; $("#bk-t").value = dump(); bkMsg(""); acct.showModal(); });
+$("#meBtn").addEventListener("click", () => { $("#ac-name").value = myName(); $("#ac-email").textContent = me.email; acct.showModal(); });
 $("#ac-save").addEventListener("click", async () => {
   const n = $("#ac-name").value.trim().slice(0,20); if (!n) return;
   try { await api.saveProfile(me.uid, {name:n, created:(profiles[me.uid] && profiles[me.uid].created) || Date.now(), upd:Date.now()}); toast("暱稱已更新"); acct.close(); }
   catch (e) { toast("暱稱沒有更新成功，請再試一次"); }
 });
 $("#ac-out").addEventListener("click", async () => { acct.close(); await api.signOut(); });
-$("#bkCopy").addEventListener("click", async () => { const ta = $("#bk-t"); ta.value = dump(); try { await navigator.clipboard.writeText(ta.value); bkMsg("已複製。貼到備忘錄或雲端硬碟就是一份備份。"); } catch (e) { ta.focus(); ta.select(); bkMsg("瀏覽器不讓自動複製，已經幫你全選，請手動複製。"); } });
-$("#bkImp").addEventListener("click", async () => {
-  let d; try { d = JSON.parse($("#bk-t").value); } catch (e) { bkMsg("看不懂這段資料，請貼上完整的備份內容。"); return; }
-  const src = d && typeof d.games === "object" && d.games ? d.games : d;
-  const ok = Object.entries(src && typeof src === "object" ? src : {}).filter(([id, v]) => okId(id) && v && typeof v === "object" && typeof v.zh === "string");
-  if (!ok.length) { bkMsg("沒有找到可以匯入的遊戲。"); return; }
-  if (loading()) { bkMsg("資料還在載入，請稍後再匯入。"); return; }
-  bkMsg("匯入中…"); const ops = [];
-  for (const [id, v] of ok) { const o = norm(v); if (o.upd < 1e12) o.upd = Date.now(); if (o.added < 1e12) o.added = o.upd; ops.push(...opsFor(id, o)); mine[id] = o; const rid = id + "__" + me.uid; if (o.played || o.want || o.rating || o.note) reviews[rid] = normRev({gameId:id, uid:me.uid, ...o}); }
-  buildComm(); refresh();
-  const r = await commit(ops); bkMsg(r === "fail" ? "匯入失敗，請再試一次。" : `已匯入 ${ok.length} 款。`);
-});
 
 /* ---------- sign in ---------- */
 const AERR = {"auth/popup-closed-by-user":"","auth/cancelled-popup-request":"","auth/user-cancelled":"",

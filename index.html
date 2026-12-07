@@ -341,18 +341,11 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
    <h3>暱稱<small id="ac-email"></small></h3>
    <div class="row"><input id="ac-name" maxlength="20" autocomplete="nickname" aria-label="暱稱" style="flex:1 1 180px"><button type="button" class="btn" id="ac-save">更新</button></div>
   </section>
-  <section class="fs">
-   <h3>備份與匯入</h3>
-   <p class="ls">下面是你全部的記錄，複製起來就是備份。Claude 上那個桌遊吧的備份也可以貼進來匯入，同一款遊戲會被覆蓋。</p>
-   <label>資料<textarea id="bk-t" rows="7" spellcheck="false"></textarea></label>
-   <div class="row"><button type="button" class="btn" id="bkCopy">複製我的資料</button><button type="button" class="btn ghost" id="bkImp">匯入貼上的資料</button></div>
-   <p class="ls" id="bk-msg" role="status"></p>
-  </section>
   <section class="fs"><div class="row"><button type="button" class="btn ghost" id="ac-out">登出</button></div></section>
  </div>
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
-<script type="module" src="app.js?v=5"></script>
+<script type="module" src="app.js?v=6"></script>
 </body>
 </html>
