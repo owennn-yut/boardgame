@@ -258,7 +258,7 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
 .comm{background:var(--soft);border-radius:14px;padding:14px 16px;margin-top:12px}
 .ch{display:flex;align-items:center;gap:14px}
 .ch .big{font:700 40px/1 Rubik,sans-serif}
-.ch .big.no{font-size:22px;color:var(--mute)}
+.ch .big.no{font-size:20px;color:var(--mute);white-space:nowrap}
 .ch p{margin:0;font-size:14px;color:var(--mute)}
 .comm .feed{margin-top:8px}
 .comm .fd{cursor:default}
@@ -266,6 +266,23 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
 .df .gap{flex:1}
 .bgg{display:inline-block;margin-left:6px;padding:0 6px;border-radius:4px;background:light-dark(#fde7d9,#4a2a1a);color:light-dark(#b4441a,#ffb48a);font:700 11px/18px Rubik,sans-serif;font-style:normal;letter-spacing:.02em;vertical-align:1px}
 .fs h3 small .bgg{margin:0 2px}
+.intro{display:grid;grid-template-columns:128px minmax(0,1fr);gap:12px 16px;padding:16px 0 4px;align-items:start}
+.icv{width:128px;height:128px;border-radius:8px;overflow:hidden;background:var(--c);box-shadow:5px 0 0 color-mix(in srgb,var(--c) 45%,#000)}
+.icv img{display:block;width:100%;height:100%;object-fit:cover}
+.icv .ph{display:flex;align-items:flex-end;width:100%;height:100%;padding:10px;color:#fff;font:900 16px/1.2 "Noto Sans TC",sans-serif;background:linear-gradient(150deg,color-mix(in srgb,var(--c) 70%,#fff),var(--c) 45%,color-mix(in srgb,var(--c) 70%,#000));word-break:break-all}
+.ith h3{font-size:clamp(22px,5vw,28px);line-height:1.15}
+.ien{margin:3px 0 10px;color:var(--mute);font-size:14px}
+.facts{display:flex;flex-wrap:wrap;gap:6px;font-size:14px}
+.facts span{padding:3px 10px;border-radius:8px;background:var(--soft);white-space:nowrap}
+.facts .bg{background:light-dark(#fde7d9,#3a2418)}
+.chips{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0;font-size:13px}
+.chips b{color:var(--mute);margin-right:4px}
+.chips i{font-style:normal;padding:2px 10px;border-radius:99px;border:1px solid var(--line)}
+.demo{grid-column:1/-1;margin:0;font-size:13px;color:light-dark(#9a5a00,#ffcf5a)}
+.demo .lnk{min-height:0;padding:0 0 0 6px;font-size:13px}
+.mh{font-size:20px;margin-top:18px;padding-top:18px;border-top:1px solid var(--line)}
+.mh+.fs{border-top:0}
+@media(max-width:520px){.intro{grid-template-columns:100px minmax(0,1fr)}.icv{width:100px;height:100px}}
 .cov{display:grid;grid-template-columns:112px minmax(0,1fr);gap:16px;align-items:center}
 .cvp{width:112px;height:112px;border-radius:8px;background:var(--soft);display:grid;place-items:center;overflow:hidden;color:var(--mute);font-size:13px;text-align:center}
 .cvp img{width:100%;height:100%;object-fit:cover}
@@ -291,20 +308,15 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
  <form id="edF" novalidate>
   <div class="dh"><h2 id="edT">編輯遊戲</h2><button type="button" class="x" data-close aria-label="關閉">×</button></div>
   <div class="db">
+   <section class="intro" id="intro" aria-label="遊戲介紹"></section>
+   <section class="fs" id="introEdit" hidden>
+    <h3>遊戲資料<small>BGG 上沒有的遊戲，由新增的人填寫</small></h3>
+    <div class="g2"><label>中文名稱<input id="f-zh" required autocomplete="off"></label><label>原文名稱<input id="f-en" autocomplete="off"></label></div>
+    <div class="g4"><label>年份<input id="f-year" type="number" inputmode="numeric"></label><label>最少人數<input id="f-pmin" type="number" min="1" inputmode="numeric"></label><label>最多人數<input id="f-pmax" type="number" min="1" inputmode="numeric"></label><label>時間（分）<input id="f-time" type="number" min="1" inputmode="numeric"></label></div>
+    <label>重度 1–5<input id="f-wt" type="number" step="0.1" min="1" max="5" inputmode="decimal"></label>
+   </section>
    <div class="comm" id="comm"></div>
-   <section class="fs">
-    <h3>封面照<i class="bgg" title="串上 BoardGameGeek 後自動帶入">BGG</i><small>現在只有你看得到，串上 BGG 後會自動帶入</small></h3>
-    <div class="cov"><div class="cvp" id="f-cvp"></div><div class="cvc">
-     <div class="row"><label class="btn ghost upl">上傳照片<input type="file" id="f-cvfile" accept="image/*"></label><button type="button" class="lnk" id="f-cvrm">移除封面</button></div>
-     <label>或貼圖片網址<input id="f-cvurl" type="url" inputmode="url" placeholder="https://…" autocomplete="off"></label>
-    </div></div>
-   </section>
-   <section class="fs">
-    <h3>遊戲資料<small>標 <i class="bgg" title="串上 BoardGameGeek 後自動帶入">BGG</i> 的欄位，串上 BoardGameGeek 後會自動帶入</small></h3>
-    <div class="g2"><label>中文名稱<input id="f-zh" required autocomplete="off"></label><label><span>原文名稱<i class="bgg" title="串上 BoardGameGeek 後自動帶入">BGG</i></span><input id="f-en" autocomplete="off"></label></div>
-    <div class="g4"><label><span>年份<i class="bgg" title="串上 BoardGameGeek 後自動帶入">BGG</i></span><input id="f-year" type="number" inputmode="numeric"></label><label><span>最少人數<i class="bgg" title="串上 BoardGameGeek 後自動帶入">BGG</i></span><input id="f-pmin" type="number" min="1" inputmode="numeric"></label><label><span>最多人數<i class="bgg" title="串上 BoardGameGeek 後自動帶入">BGG</i></span><input id="f-pmax" type="number" min="1" inputmode="numeric"></label><label><span>時間（分）<i class="bgg" title="串上 BoardGameGeek 後自動帶入">BGG</i></span><input id="f-time" type="number" min="1" inputmode="numeric"></label></div>
-    <label><span>重度 1–5<i class="bgg" title="串上 BoardGameGeek 後自動帶入">BGG</i></span><input id="f-wt" type="number" step="0.1" min="1" max="5" inputmode="decimal"></label>
-   </section>
+   <h2 class="mh">我的記錄</h2>
    <section class="fs">
     <h3>遊玩<small>朋友看得到</small></h3>
     <div class="row"><label class="tog"><input type="checkbox" id="f-played"><span>玩過</span></label><label class="tog"><input type="checkbox" id="f-want"><span>想玩（再玩）</span></label></div>
@@ -321,6 +333,13 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
     <div class="row" role="radiogroup" aria-label="收藏狀態"><label class="tog"><input type="radio" name="own" value=""><span>沒有</span></label><label class="tog"><input type="radio" name="own" value="owned"><span>已購買</span></label><label class="tog"><input type="radio" name="own" value="wish"><span>想買</span></label></div>
     <div class="g3" id="ownF"><label>價格 NT$<input id="f-price" type="number" min="0" inputmode="numeric"></label><label>購買日期<input id="f-bought" type="date"></label><label>通路<input id="f-shop" placeholder="桌遊店、群募、二手…" autocomplete="off"></label></div>
     <div class="g2" id="wishF"><label>預算 NT$<input id="f-budget" type="number" min="0" inputmode="numeric"></label><label>優先度<select id="f-prio"><option value="1">高</option><option value="2">中</option><option value="3">低</option></select></label></div>
+   </section>
+   <section class="fs">
+    <h3>我的封面照<small>只有你看得到，會取代介紹上的封面</small></h3>
+    <div class="cov"><div class="cvp" id="f-cvp"></div><div class="cvc">
+     <div class="row"><label class="btn ghost upl">上傳照片<input type="file" id="f-cvfile" accept="image/*"></label><button type="button" class="lnk" id="f-cvrm">移除封面</button></div>
+     <label>或貼圖片網址<input id="f-cvurl" type="url" inputmode="url" placeholder="https://…" autocomplete="off"></label>
+    </div></div>
    </section>
   </div>
   <div class="df"><button type="button" class="btn ghost" id="edDel">刪除</button><span class="gap"></span><button type="button" class="btn ghost" data-close>取消</button><button type="submit" class="btn">儲存</button></div>
@@ -348,6 +367,6 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
-<script type="module" src="app.js?v=6"></script>
+<script type="module" src="app.js?v=7"></script>
 </body>
 </html>
