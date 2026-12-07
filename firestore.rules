@@ -1,0 +1,56 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+    function optStr(d, k, n) { return !(k in d) || d[k] == null || (d[k] is string && d[k].size() <= n); }
+    function optNum(d, k) { return !(k in d) || d[k] == null || d[k] is number; }
+
+    // 暱稱：登入的人都看得到，只能改自己的
+    match /profiles/{uid} {
+      allow read: if signedIn();
+      allow create, update: if signedIn() && uid == me()
+        && request.resource.data.keys().hasOnly(['name', 'created', 'upd'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 20;
+      allow delete: if false;
+    }
+
+    // 個人記錄（含價格、通路、預算）：只有本人能讀寫
+    match /users/{uid}/games/{gameId} {
+      allow read, write: if signedIn() && uid == me();
+    }
+
+    // 公開的評分與心得：文件編號是「遊戲__使用者」
+    match /reviews/{rid} {
+      allow read: if signedIn();
+      allow create, update: if signedIn()
+        && request.resource.data.uid == me()
+        && rid == request.resource.data.gameId + '__' + me()
+        && request.resource.data.keys().hasOnly(['gameId', 'uid', 'zh', 'en', 'rating', 'note', 'tags', 'played', 'want', 'upd'])
+        && request.resource.data.zh is string && request.resource.data.zh.size() <= 200
+        && optStr(request.resource.data, 'en', 200)
+        && optStr(request.resource.data, 'note', 2000)
+        && (request.resource.data.rating == null
+            || (request.resource.data.rating is number && request.resource.data.rating >= 0.5 && request.resource.data.rating <= 5))
+        && (!('tags' in request.resource.data) || (request.resource.data.tags is list && request.resource.data.tags.size() <= 20));
+      allow delete: if signedIn() && rid.matches('.*__' + me() + '$');
+    }
+
+    // 玩家自己新增、不在內建遊戲庫裡的遊戲
+    match /games/{gameId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.by == me()
+        && request.resource.data.keys().hasOnly(['zh', 'en', 'year', 'pmin', 'pmax', 'time', 'wt', 'by'])
+        && request.resource.data.zh is string && request.resource.data.zh.size() <= 200
+        && optStr(request.resource.data, 'en', 200)
+        && optNum(request.resource.data, 'year') && optNum(request.resource.data, 'pmin')
+        && optNum(request.resource.data, 'pmax') && optNum(request.resource.data, 'time') && optNum(request.resource.data, 'wt');
+      allow update: if signedIn() && resource.data.by == me()
+        && request.resource.data.by == me()
+        && request.resource.data.keys().hasOnly(['zh', 'en', 'year', 'pmin', 'pmax', 'time', 'wt', 'by']);
+      allow delete: if false;
+    }
+  }
+}

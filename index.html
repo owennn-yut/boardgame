@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>桌遊吧</title>
+<meta name="description" content="跟朋友一起評分桌遊、記錄玩過和買過的遊戲">
+<meta name="theme-color" content="#2a1c15">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="桌遊吧">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&family=Rubik:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday hobby tool shared by a group of friends: a board-game 逃脫吧
+   IDEA a walnut game cabinet; every record is a box standing on the shelf, friends' scores pinned beside them
+   PICTURE the shelf band: owned boxes solid, shrink-wrapped glossy, played-elsewhere faded, wishlist dashed, score stickers on top
+   COLOUR walnut wall #2a1c15 + tan planks, white ground, meeple red #d63a2a, sticker yellow #ffc21a
+   TYPE Noto Sans TC 900/400 for words, Rubik for numbers
+   LAYOUT header and tabs on the wall, shelf under them on 總覽, then stats and two columns; phone stacks, tabs scroll */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#121316);--ink:light-dark(#17181c,#ececee);--mute:light-dark(#5f636c,#9ca0a9);--line:light-dark(#e8e3dc,#2b2d32);--card:light-dark(#fff,#1a1c20);--soft:light-dark(#f5f1eb,#22242a);--red:#d63a2a;--yel:#ffc21a;--wall:#2a1c15}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,"Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+[hidden]{display:none!important}
+.in{max-width:1240px;margin:0 auto}
+.band{padding-block:clamp(22px,3.4vw,44px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:"Noto Sans TC",system-ui,sans-serif;font-weight:900;line-height:1.1;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.wall{background:radial-gradient(120% 90% at 75% 0%,#3d2a1f,var(--wall) 62%);color:#f6efe8}
+header.band{padding-top:max(clamp(22px,3.4vw,44px),env(safe-area-inset-top,0px));padding-bottom:12px}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:12px 14px}
+.logo{display:flex;align-items:center;gap:10px;margin-right:auto}
+.logo h1{font-size:clamp(30px,4vw,40px);letter-spacing:-.02em}
+.logo small{display:block;font:400 14px "Noto Sans TC",sans-serif;color:#cdb9a6;letter-spacing:0;margin-top:4px}
+.srch{flex:1 1 240px;max-width:400px;position:relative}
+.srch input{width:100%;height:44px;border-radius:22px;border:1px solid #5d4537;background:#1b120d;color:#fff;padding:0 16px 0 42px;font-size:16px}
+.srch input::placeholder{color:#a8917e}
+.srch svg{position:absolute;left:15px;top:13px}
+.btn{height:44px;padding:0 18px;border-radius:22px;border:1px solid transparent;background:var(--red);color:#fff;font-weight:700;cursor:pointer;white-space:nowrap}
+.btn:hover{filter:brightness(1.08)}
+.btn:disabled{opacity:.6;cursor:default}
+.btn.ghost{background:transparent;border-color:var(--line);color:var(--ink)}
+.me{display:flex;align-items:center;gap:8px;height:44px;padding:0 14px 0 4px;border-radius:22px;border:1px solid #5d4537;background:#1b120d;color:#f6efe8;cursor:pointer;font-weight:700;max-width:170px}
+.me i{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--yel);color:#1a1a1a;font:900 16px "Noto Sans TC",sans-serif;font-style:normal}
+.me span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin-top:18px;scrollbar-width:none}
+.tabs a{flex:none;display:flex;align-items:center;height:40px;color:#e2d3c5;text-decoration:none;padding:0 14px;border-radius:20px;font-weight:700;white-space:nowrap}
+.tabs a:hover{background:#3d2b20}
+.tabs a b{font:500 14px Rubik,sans-serif;margin-left:6px;color:#b49a85}
+.tabs a[aria-current=page]{background:#f6efe8;color:#1d130e}
+.tabs a[aria-current=page] b{color:var(--red)}
+.warn{margin:16px 0 0;padding:10px 14px;border-radius:10px;background:var(--yel);color:#1a1a1a;font-weight:700;font-size:15px}
+@media(max-width:640px){.srch{order:3;flex-basis:100%;max-width:none}.me span{display:none}.me{padding:0 4px}}
+</style>
+</head>
+<body>
+<header class="wall band">
+ <div class="in">
+  <div class="top">
+   <div class="logo">
+    <svg width="42" height="42" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3.5a6.3 6.3 0 0 1 6.3 6.3c0 2.2-1.1 4.1-2.8 5.2 6 .9 11.5 2.9 11.5 5.6 0 1.9-3.6 2.6-7.9 2.9l6 11.5h-7.2L20 27.4 14.1 35H6.9l6-11.5C8.6 23.2 5 22.5 5 20.6c0-2.7 5.5-4.7 11.5-5.6a6.3 6.3 0 0 1 3.5-11.5z" fill="#d63a2a"/><path d="M20 3.5a6.3 6.3 0 0 1 6.3 6.3c0 2.2-1.1 4.1-2.8 5.2" fill="none" stroke="#ff8a70" stroke-width="1.4" stroke-linecap="round"/></svg>
+    <h1>桌遊吧<small>評分玩過什麼、想玩什麼；記錄買了什麼、想買什麼</small></h1>
+   </div>
+   <label class="srch in-only" hidden><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="#b49a85" stroke-width="2.4"/><path d="m15.5 15.5 5 5" stroke="#b49a85" stroke-width="2.4" stroke-linecap="round"/></svg><input id="q" type="search" placeholder="搜尋遊戲、心得、通路" aria-label="搜尋遊戲" autocomplete="off"></label>
+   <button class="btn in-only" id="addBtn" type="button" hidden>＋ 新增遊戲</button>
+   <button class="me in-only" id="meBtn" type="button" hidden aria-label="我的帳號"><i id="meI">我</i><span id="meN"></span></button>
+  </div>
+  <p class="warn" id="warn" role="alert" hidden></p>
+  <nav class="tabs in-only" id="tabs" aria-label="分類" hidden></nav>
+ </div>
+</header>
+
+<style>
+.auth{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:28px 48px;align-items:center}
+.pitch h2{font-size:clamp(32px,4.4vw,52px);letter-spacing:-.02em;text-wrap:balance}
+.pitch p{color:#e2d3c5;max-width:34em;margin:12px 0 22px}
+.authcard{background:var(--bg);color:var(--ink);border-radius:18px;padding:22px;display:grid;gap:12px;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+.authcard label{display:grid;gap:4px;font-size:13px;font-weight:700;color:var(--mute)}
+.authcard input{min-height:46px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:8px 12px;font-size:16px;color:var(--ink);font-weight:400}
+.seg2{display:grid;grid-template-columns:1fr 1fr;background:var(--soft);border-radius:12px;padding:4px}
+.seg2 button{height:42px;border:0;border-radius:9px;background:none;font-weight:700;cursor:pointer;color:var(--mute)}
+.seg2 button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.err{margin:0;color:var(--red);font-weight:700;font-size:14px;min-height:1em}
+.okmsg{margin:0;color:light-dark(#2f6a3a,#8fd19e);font-weight:700;font-size:14px}
+.demo-note{font-size:13px;color:#a8917e;margin:6px 0 0}
+@media(max-width:820px){.auth{grid-template-columns:minmax(0,1fr)}.pitch .shelf{display:none}.pitch p{margin-bottom:0}}
+</style>
+<section class="wall band" id="authBand" hidden aria-label="登入">
+ <div class="in auth">
+  <div class="pitch">
+   <h2>跟朋友一起記錄桌遊</h2>
+   <p>每個人有自己的桌遊櫃：玩過幾次、給幾分、買了什麼、想買什麼。朋友的評分和心得會匯集在一起，像逃脫吧一樣看大家的平均分。</p>
+   <div class="shelf" id="demoShelf" aria-hidden="true"></div>
+   <p class="demo-note">示意畫面</p>
+  </div>
+  <form class="authcard" id="authF" novalidate>
+   <div class="seg2" role="group" aria-label="登入或註冊"><button type="button" data-am="in" aria-pressed="true">登入</button><button type="button" data-am="up" aria-pressed="false">註冊</button></div>
+   <label>Email<input id="au-email" type="email" autocomplete="email" inputmode="email" required></label>
+   <label>密碼<input id="au-pw" type="password" autocomplete="current-password" minlength="6" required></label>
+   <label id="au-nameL" hidden>暱稱（朋友會看到）<input id="au-name" maxlength="20" autocomplete="nickname"></label>
+   <button class="btn" type="submit" id="au-go">登入</button>
+   <button type="button" class="lnk" id="au-forgot">忘記密碼</button>
+   <p class="err" id="au-err" role="alert"></p>
+  </form>
+ </div>
+</section>
+
+<style>
+.shelfband{padding-top:8px}
+.shead{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 20px}
+.shead h2{font-size:clamp(22px,3vw,30px)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin:8px 0 18px;color:#cdb9a6;font-size:13px}
+.lg{display:inline-block;width:12px;height:20px;border-radius:2px;vertical-align:-5px;margin-right:6px}
+.lg.own{background:#c8402f}.lg.wrap{background:linear-gradient(115deg,#2f5d8c 35%,#a9c3df 46%,#2f5d8c 57%)}.lg.lent{background:#5d3f30}.lg.wish{border:2px dashed #e0a67e}.lg.wp{border:2px dotted #8b7464}
+.shelf{--row:176px;display:flex;flex-wrap:wrap;align-items:flex-end;column-gap:3px;padding:0 6px;min-height:var(--row);background:repeating-linear-gradient(to bottom,transparent 0 calc(var(--row) - 16px),#d6a06a calc(var(--row) - 16px) calc(var(--row) - 13px),#9b6439 calc(var(--row) - 13px) calc(var(--row) - 4px),#673f22 calc(var(--row) - 4px) var(--row))}
+.sp{height:var(--row);display:flex;align-items:flex-end;padding-bottom:16px}
+.spine{position:relative;border:0;padding:0;cursor:pointer;border-radius:3px 3px 0 0;color:#fff;background:linear-gradient(90deg,color-mix(in srgb,var(--c) 62%,#000) 0 3px,var(--c) 3px calc(100% - 4px),color-mix(in srgb,var(--c) 68%,#fff) calc(100% - 4px));box-shadow:4px 0 0 rgba(0,0,0,.3);transition:transform .2s}
+.spine:hover{transform:translateY(-7px)}
+.spine span{position:absolute;top:10px;bottom:10px;left:50%;transform:translateX(-50%);writing-mode:vertical-rl;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:700 14px/1.1 "Noto Sans TC",sans-serif;letter-spacing:.08em}
+.spine.has span{top:42px}
+.stk{position:absolute;top:7px;left:50%;transform:translateX(-50%);width:29px;height:29px;border-radius:50%;background:var(--yel);color:#1a1a1a;font:700 13px/29px Rubik,sans-serif;font-style:normal;text-align:center;box-shadow:0 2px 0 rgba(0,0,0,.35)}
+.spine.wrap::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 28%,rgba(255,255,255,.42) 40%,transparent 52%,transparent 68%,rgba(255,255,255,.2) 76%,transparent 84%)}
+.spine.lent{background:color-mix(in srgb,var(--c) 38%,#3b2a20);color:#eadfd5;box-shadow:none}
+.spine.wish{background:rgba(255,255,255,.03);border:2px dashed color-mix(in srgb,var(--c) 55%,#fff);box-shadow:none;color:#f1e6dc}
+.spine.wp{background:transparent;border:2px dotted #8b7464;box-shadow:none;color:#cdbcae}
+.empty-sh{margin:0;padding-top:46px;color:#cdb9a6;height:calc(var(--row) - 16px)}
+</style>
+<section class="wall band shelfband" id="shelfBand" aria-label="我的桌遊櫃" hidden>
+ <div class="in">
+  <div class="shead">
+   <h2>我的桌遊櫃</h2>
+   <p class="legend"><span><i class="lg own"></i>已購</span><span><i class="lg wrap"></i>買了還沒玩</span><span><i class="lg lent"></i>玩過・沒買</span><span><i class="lg wish"></i>想買</span><span><i class="lg wp"></i>想玩</span><span>黃貼紙是我的評分・盒子越厚越重度</span></p>
+  </div>
+  <div class="shelf" id="shelf"></div>
+ </div>
+</section>
+
+<style>
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-bottom:1px solid var(--line);margin-bottom:28px}
+.st{padding:2px 18px 22px;border-left:1px solid var(--line)}
+.st:first-child{border-left:0;padding-left:0}
+.st .k{display:block;font:700 14px "Noto Sans TC",sans-serif;color:var(--mute)}
+.st b{display:block;font:700 clamp(36px,4.6vw,52px)/1.08 Rubik,sans-serif;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.st .u{font-size:14px;color:var(--mute)}
+@media(max-width:700px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.st:nth-child(3){border-left:0;padding-left:0}.st:nth-child(-n+2){border-bottom:1px solid var(--line);margin-bottom:14px}}
+.home{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:0 26px}
+@media(max-width:840px){.home{grid-template-columns:minmax(0,1fr)}}
+.panel{border:1px solid var(--line);border-radius:14px;padding:18px 20px;background:var(--card);margin-bottom:22px}
+.panel h2{font-size:22px;display:flex;align-items:baseline;gap:8px}
+.panel h2 small{font:500 16px Rubik,sans-serif;color:var(--red)}
+.hint{margin:4px 0 8px;color:var(--mute);font-size:14px}
+.rows,.rank,.feed{list-style:none;margin:6px 0 0;padding:0}
+.rows li{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:10px 0;border-top:1px solid var(--line)}
+.rows li:first-child,.rank li:first-child,.feed li:first-child{border-top:0}
+.rows .none,.rank .none,.feed .none{color:var(--mute);font-size:15px}
+.nm{flex:1 1 160px;background:none;border:0;text-align:left;padding:4px 0;cursor:pointer}
+.nm b{display:block;font:700 16px "Noto Sans TC",sans-serif}
+.nm small{color:var(--mute);font-size:13px}
+.rows .pr{font-size:14px;color:var(--mute);white-space:nowrap}
+.rank li,.feed li{border-top:1px solid var(--line)}
+.rk{width:100%;display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:9px 0;background:none;border:0;text-align:left;cursor:pointer}
+.rk .n{font:700 18px Rubik,sans-serif;color:var(--mute)}
+.rank li:nth-child(-n+3) .n{color:var(--red)}
+.rk .s{font:700 18px Rubik,sans-serif;text-align:right}
+.rk .s small{display:block;font:500 13px Rubik,sans-serif;color:var(--mute)}
+.rk .bar{grid-column:2/4;height:6px;background:var(--soft);border-radius:3px;overflow:hidden}
+.rk .bar i{display:block;height:100%;background:var(--yel)}
+.fd{width:100%;display:grid;grid-template-columns:40px minmax(0,1fr);gap:2px 12px;padding:12px 0;background:none;border:0;text-align:left;cursor:pointer}
+.av{grid-row:1/4;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--soft);font:900 17px "Noto Sans TC",sans-serif;font-style:normal}
+.fd .l1{font-size:15px}
+.fd .l1 b{font-family:"Noto Sans TC",sans-serif}
+.mini{display:inline-block;font:700 13px Rubik,sans-serif;background:var(--yel);color:#1a1a1a;border-radius:6px;padding:1px 6px;margin-left:4px}
+.fd .tx{font-size:15px;color:var(--ink);white-space:pre-line;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.fd small{color:var(--mute);font-size:13px}
+.hist{display:flex;align-items:stretch;gap:6px;height:130px;margin-top:14px}
+.hist div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px}
+.hist i{display:block;width:100%;background:var(--yel);border-radius:4px 4px 0 0;min-height:2px}
+.hist em,.hist small{font:500 13px Rubik,sans-serif;font-style:normal;color:var(--mute);height:16px}
+.stars{position:relative;display:inline-block;font:26px/1 "Noto Sans TC",sans-serif;color:light-dark(#e1d9ce,#3b3d43);cursor:pointer;white-space:nowrap;user-select:none;-webkit-user-select:none;touch-action:manipulation;padding:6px 0}
+.stars::before{content:"★★★★★";position:absolute;top:6px;left:0;width:var(--p,0%);overflow:hidden;color:var(--yel)}
+.stars.big{font-size:38px}
+.lh{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px}
+.lh h2{font-size:clamp(32px,4vw,44px);letter-spacing:-.02em}
+.ls{margin:0;color:var(--mute)}
+.fl{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:end;margin:16px 0 20px}
+.fl label{display:grid;gap:4px;font-size:13px;color:var(--mute);font-weight:700}
+.fl select{height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 10px;font-size:16px;color:var(--ink)}
+.tog{position:relative;display:inline-flex}
+.tog input{position:absolute;opacity:0;width:1px;height:1px}
+.tog span{display:inline-flex;align-items:center;height:44px;padding:0 18px;border-radius:22px;border:1px solid var(--line);font-weight:700;color:var(--ink);cursor:pointer;white-space:nowrap;background:var(--card)}
+.tog input:checked+span{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tog input:focus-visible+span{outline:3px solid var(--yel);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:14px}
+.card{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:14px;align-items:start;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;cursor:pointer;transition:transform .15s,box-shadow .15s}
+.card:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(0,0,0,.08)}
+.cover{width:64px;aspect-ratio:1;border-radius:8px;display:grid;place-items:center;color:#fff;font:900 30px "Noto Sans TC",sans-serif;background:linear-gradient(135deg,color-mix(in srgb,var(--c) 78%,#fff),var(--c) 55%,color-mix(in srgb,var(--c) 72%,#000));box-shadow:inset 0 -6px 0 rgba(0,0,0,.18)}
+.cover.sm{width:42px;font-size:19px;border-radius:6px;flex:none}
+.cb{display:flex;flex-direction:column;gap:2px}
+.ttl{font:700 18px/1.3 "Noto Sans TC",sans-serif}
+.sub{font-size:13px;color:var(--mute)}
+.meta{font-size:14px}
+.cm{font-size:13px;font-weight:700;color:light-dark(#9a5a00,#ffcf5a)}
+.tg{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.tg i{font-style:normal;font-size:13px;padding:1px 9px;border-radius:99px;background:var(--soft);color:var(--mute)}
+.stl{font-size:13px;color:var(--mute);margin-top:4px}
+.stl b{color:var(--ink)}
+.nt{font-size:14px;color:var(--mute);margin-top:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.sc b{display:block;font:700 26px/1 Rubik,sans-serif;background:var(--yel);color:#1a1a1a;border-radius:10px;padding:9px 7px;text-align:center}
+.sc.none{font-size:13px;color:var(--red);font-weight:700;white-space:nowrap;padding-top:4px}
+.empty{grid-column:1/-1;padding:36px 0;color:var(--mute);display:grid;gap:14px;justify-items:start}
+.foot{border-top:1px solid var(--line);color:var(--mute);font-size:14px;padding-block:18px}
+.foot .in{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center;justify-content:space-between}
+.lnk{background:none;border:0;color:var(--red);font-weight:700;cursor:pointer;padding:10px 0;min-height:44px;justify-self:start}
+</style>
+<main id="view"></main>
+<footer class="band foot"><div class="in"><span id="mode">載入中…</span><span>內建遊戲庫的人數、時間、重度（BGG）都是約值，可在遊戲裡修改</span></div></footer>
+
+<style>
+dialog{width:min(620px,calc(100% - 24px));max-height:min(92svh,920px);padding:0;border:0;border-radius:18px;background:var(--bg);color:var(--ink);box-shadow:0 24px 70px rgba(0,0,0,.4)}
+dialog::backdrop{background:rgba(24,14,9,.58)}
+.dh{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 20px;background:var(--bg);border-bottom:1px solid var(--line)}
+.dh h2{font-size:24px}
+.x{flex:none;width:44px;height:44px;border:0;background:var(--soft);border-radius:50%;font-size:22px;cursor:pointer}
+.db{padding:4px 20px 16px}
+.fs{display:grid;gap:12px;padding:16px 0;border-top:1px solid var(--line)}
+.fs:first-child{border-top:0}
+.fs h3{font-size:17px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
+.fs h3 small{font:400 13px "Noto Sans TC",sans-serif;color:var(--mute)}
+.g2,.g3,.g4{display:grid;gap:12px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:520px){.g3,.g4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.db label:not(.tog){display:grid;gap:4px;font-size:13px;font-weight:700;color:var(--mute)}
+.db input:not([type=checkbox]):not([type=radio]),.db textarea,.db select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:8px 12px;font-size:16px;font-weight:400;color:var(--ink)}
+.db textarea{resize:vertical;line-height:1.5}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.rate{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}
+.rate b{font:700 22px Rubik,sans-serif;min-width:3.5em}
+.tp{display:flex;flex-wrap:wrap;gap:6px}
+.tp button{height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:15px}
+.tp button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.comm{background:var(--soft);border-radius:14px;padding:14px 16px;margin-top:12px}
+.ch{display:flex;align-items:center;gap:14px}
+.ch .big{font:700 40px/1 Rubik,sans-serif}
+.ch .big.no{font-size:22px;color:var(--mute)}
+.ch p{margin:0;font-size:14px;color:var(--mute)}
+.comm .feed{margin-top:8px}
+.comm .fd{cursor:default}
+.df{position:sticky;bottom:0;display:flex;gap:10px;padding:14px 20px;padding-bottom:max(14px,env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--line)}
+.df .gap{flex:1}
+#edDel.armed{background:var(--red);border-color:var(--red);color:#fff}
+.res{list-style:none;margin:4px 0 0;padding:0}
+.res button{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:8px 10px;border:0;background:none;border-radius:10px;cursor:pointer;min-height:58px}
+.res button:hover{background:var(--soft)}
+.res b{display:block;font:700 16px "Noto Sans TC",sans-serif}
+.res small{color:var(--mute);font-size:13px}
+.res .have{margin-left:auto;font-style:normal;font-size:13px;color:var(--red);font-weight:700;white-space:nowrap}
+.res .none{color:var(--mute);padding:16px 10px}
+.res .cust{font-weight:700;color:var(--red)}
+#a-hd{margin:14px 0 0;font-size:14px;color:var(--mute);font-weight:700}
+#toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom,0px));z-index:60;display:flex;align-items:center;gap:14px;max-width:calc(100% - 32px);padding:8px 12px 8px 18px;border-radius:12px;background:#1d130e;color:#fff;transform:translate(-50%,calc(100% + 40px));visibility:hidden;transition:transform .25s,visibility .25s}
+#toast.on{transform:translate(-50%,0);visibility:visible}
+#toast button{background:none;border:0;color:var(--yel);font-weight:700;height:40px;cursor:pointer;white-space:nowrap}
+</style>
+
+<dialog id="ed" aria-labelledby="edT">
+ <form id="edF" novalidate>
+  <div class="dh"><h2 id="edT">編輯遊戲</h2><button type="button" class="x" data-close aria-label="關閉">×</button></div>
+  <div class="db">
+   <div class="comm" id="comm"></div>
+   <section class="fs">
+    <h3>遊戲資料</h3>
+    <div class="g2"><label>中文名稱<input id="f-zh" required autocomplete="off"></label><label>原文名稱<input id="f-en" autocomplete="off"></label></div>
+    <div class="g4"><label>年份<input id="f-year" type="number" inputmode="numeric"></label><label>最少人數<input id="f-pmin" type="number" min="1" inputmode="numeric"></label><label>最多人數<input id="f-pmax" type="number" min="1" inputmode="numeric"></label><label>時間（分）<input id="f-time" type="number" min="1" inputmode="numeric"></label></div>
+    <label>重度 1–5（BGG weight）<input id="f-wt" type="number" step="0.1" min="1" max="5" inputmode="decimal"></label>
+   </section>
+   <section class="fs">
+    <h3>遊玩<small>朋友看得到</small></h3>
+    <div class="row"><label class="tog"><input type="checkbox" id="f-played"><span>玩過</span></label><label class="tog"><input type="checkbox" id="f-want"><span>想玩（再玩）</span></label></div>
+    <div class="g2" id="playF"><label>遊玩次數<input id="f-plays" type="number" min="1" inputmode="numeric"></label><label>最近一次<input id="f-last" type="date"></label></div>
+   </section>
+   <section class="fs">
+    <h3>我的評分<small>分數、標籤和心得朋友看得到</small></h3>
+    <div class="rate"><span class="stars big" id="f-rate" role="slider" tabindex="0" aria-label="評分" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0" data-rate="__ed">★★★★★</span><b id="f-rv">未評分</b><button type="button" class="lnk" id="f-rc">清除</button></div>
+    <div class="tp" id="f-tags" aria-label="標籤"></div>
+    <label>心得<textarea id="f-note" rows="3" placeholder="哪裡好玩、適合幾個人、會不會再開…"></textarea></label>
+   </section>
+   <section class="fs">
+    <h3>收藏<small>只有你看得到</small></h3>
+    <div class="row" role="radiogroup" aria-label="收藏狀態"><label class="tog"><input type="radio" name="own" value=""><span>沒有</span></label><label class="tog"><input type="radio" name="own" value="owned"><span>已購買</span></label><label class="tog"><input type="radio" name="own" value="wish"><span>想買</span></label></div>
+    <div class="g3" id="ownF"><label>價格 NT$<input id="f-price" type="number" min="0" inputmode="numeric"></label><label>購買日期<input id="f-bought" type="date"></label><label>通路<input id="f-shop" placeholder="桌遊店、群募、二手…" autocomplete="off"></label></div>
+    <div class="g2" id="wishF"><label>預算 NT$<input id="f-budget" type="number" min="0" inputmode="numeric"></label><label>優先度<select id="f-prio"><option value="1">高</option><option value="2">中</option><option value="3">低</option></select></label></div>
+   </section>
+  </div>
+  <div class="df"><button type="button" class="btn ghost" id="edDel">刪除</button><span class="gap"></span><button type="button" class="btn ghost" data-close>取消</button><button type="submit" class="btn">儲存</button></div>
+ </form>
+</dialog>
+
+<dialog id="add" aria-labelledby="adT">
+ <div class="dh"><h2 id="adT">新增遊戲</h2><button type="button" class="x" data-close aria-label="關閉">×</button></div>
+ <div class="db">
+  <label>遊戲名稱<input id="a-q" type="search" placeholder="輸入中文或英文，例如：方舟、Brass" autocomplete="off"></label>
+  <p id="a-hd">遊戲庫</p>
+  <ul class="res" id="a-res"></ul>
+ </div>
+</dialog>
+
+<dialog id="acct" aria-labelledby="acT">
+ <div class="dh"><h2 id="acT">我的帳號</h2><button type="button" class="x" data-close aria-label="關閉">×</button></div>
+ <div class="db">
+  <section class="fs">
+   <h3>暱稱<small id="ac-email"></small></h3>
+   <div class="row"><input id="ac-name" maxlength="20" autocomplete="nickname" aria-label="暱稱" style="flex:1 1 180px"><button type="button" class="btn" id="ac-save">更新</button></div>
+  </section>
+  <section class="fs">
+   <h3>備份與匯入</h3>
+   <p class="ls">下面是你全部的記錄，複製起來就是備份。Claude 上那個桌遊吧的備份也可以貼進來匯入，同一款遊戲會被覆蓋。</p>
+   <label>資料<textarea id="bk-t" rows="7" spellcheck="false"></textarea></label>
+   <div class="row"><button type="button" class="btn" id="bkCopy">複製我的資料</button><button type="button" class="btn ghost" id="bkImp">匯入貼上的資料</button></div>
+   <p class="ls" id="bk-msg" role="status"></p>
+  </section>
+  <section class="fs"><div class="row"><button type="button" class="btn ghost" id="ac-out">登出</button></div></section>
+ </div>
+</dialog>
+
+<div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
