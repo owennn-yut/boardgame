@@ -264,6 +264,8 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
 .comm .fd{cursor:default}
 .df{position:sticky;bottom:0;display:flex;gap:10px;padding:14px 20px;padding-bottom:max(14px,env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--line)}
 .df .gap{flex:1}
+.bgg{display:inline-block;margin-left:6px;padding:0 6px;border-radius:4px;background:light-dark(#fde7d9,#4a2a1a);color:light-dark(#b4441a,#ffb48a);font:700 11px/18px Rubik,sans-serif;font-style:normal;letter-spacing:.02em;vertical-align:1px}
+.fs h3 small .bgg{margin:0 2px}
 .cov{display:grid;grid-template-columns:112px minmax(0,1fr);gap:16px;align-items:center}
 .cvp{width:112px;height:112px;border-radius:8px;background:var(--soft);display:grid;place-items:center;overflow:hidden;color:var(--mute);font-size:13px;text-align:center}
 .cvp img{width:100%;height:100%;object-fit:cover}
@@ -291,17 +293,17 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
   <div class="db">
    <div class="comm" id="comm"></div>
    <section class="fs">
-    <h3>封面照<small>目前只有你看得到</small></h3>
+    <h3>封面照<i class="bgg" title="串上 BoardGameGeek 後自動帶入">BGG</i><small>現在只有你看得到，串上 BGG 後會自動帶入</small></h3>
     <div class="cov"><div class="cvp" id="f-cvp"></div><div class="cvc">
      <div class="row"><label class="btn ghost upl">上傳照片<input type="file" id="f-cvfile" accept="image/*"></label><button type="button" class="lnk" id="f-cvrm">移除封面</button></div>
      <label>或貼圖片網址<input id="f-cvurl" type="url" inputmode="url" placeholder="https://…" autocomplete="off"></label>
     </div></div>
    </section>
    <section class="fs">
-    <h3>遊戲資料</h3>
-    <div class="g2"><label>中文名稱<input id="f-zh" required autocomplete="off"></label><label>原文名稱<input id="f-en" autocomplete="off"></label></div>
-    <div class="g4"><label>年份<input id="f-year" type="number" inputmode="numeric"></label><label>最少人數<input id="f-pmin" type="number" min="1" inputmode="numeric"></label><label>最多人數<input id="f-pmax" type="number" min="1" inputmode="numeric"></label><label>時間（分）<input id="f-time" type="number" min="1" inputmode="numeric"></label></div>
-    <label>重度 1–5（BGG weight）<input id="f-wt" type="number" step="0.1" min="1" max="5" inputmode="decimal"></label>
+    <h3>遊戲資料<small>標 <i class="bgg" title="串上 BoardGameGeek 後自動帶入">BGG</i> 的欄位，串上 BoardGameGeek 後會自動帶入</small></h3>
+    <div class="g2"><label>中文名稱<input id="f-zh" required autocomplete="off"></label><label><span>原文名稱<i class="bgg" title="串上 BoardGameGeek 後自動帶入">BGG</i></span><input id="f-en" autocomplete="off"></label></div>
+    <div class="g4"><label><span>年份<i class="bgg" title="串上 BoardGameGeek 後自動帶入">BGG</i></span><input id="f-year" type="number" inputmode="numeric"></label><label><span>最少人數<i class="bgg" title="串上 BoardGameGeek 後自動帶入">BGG</i></span><input id="f-pmin" type="number" min="1" inputmode="numeric"></label><label><span>最多人數<i class="bgg" title="串上 BoardGameGeek 後自動帶入">BGG</i></span><input id="f-pmax" type="number" min="1" inputmode="numeric"></label><label><span>時間（分）<i class="bgg" title="串上 BoardGameGeek 後自動帶入">BGG</i></span><input id="f-time" type="number" min="1" inputmode="numeric"></label></div>
+    <label><span>重度 1–5<i class="bgg" title="串上 BoardGameGeek 後自動帶入">BGG</i></span><input id="f-wt" type="number" step="0.1" min="1" max="5" inputmode="decimal"></label>
    </section>
    <section class="fs">
     <h3>遊玩<small>朋友看得到</small></h3>
