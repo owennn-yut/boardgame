@@ -100,7 +100,7 @@ function metaFor(id){
 
 /* ---------- backend ---------- */
 async function loadFirebase(){
-  const cfgMod = await import("./config.js");
+  const cfgMod = await import("./config.js?v=4");
   const cfg = cfgMod.firebaseConfig || {};
   if (!cfg.apiKey || /貼|PASTE/i.test(cfg.apiKey)) throw Object.assign(new Error("no-config"), {code:"no-config"});
   const [{initializeApp}, A, F] = await Promise.all([import(FB+"firebase-app.js"), import(FB+"firebase-auth.js"), import(FB+"firebase-firestore.js")]);
@@ -112,11 +112,14 @@ async function loadFirebase(){
   const coll = (...p) => F.collection(db, ...p), d = (...p) => F.doc(db, ...p);
   const watch = (ref, cb, err) => F.onSnapshot(ref, {includeMetadataChanges:true}, s => { const o = {}; s.forEach(x => { o[x.id] = x.data(); }); cb(o, s.metadata.fromCache); }, err);
   return {
-    onAuth: cb => A.onAuthStateChanged(auth, u => cb(u ? {uid:u.uid, email:u.email || ""} : null)),
-    signIn: (e, p) => A.signInWithEmailAndPassword(auth, e, p),
-    signUp: async (e, p, name) => { const c = await A.createUserWithEmailAndPassword(auth, e, p); await F.setDoc(d("profiles", c.user.uid), {name, created:Date.now(), upd:Date.now()}); },
+    onAuth: cb => A.onAuthStateChanged(auth, u => cb(u ? {uid:u.uid, email:u.email || "", name:u.displayName || ""} : null)),
+    signInGoogle: async () => {
+      const p = new A.GoogleAuthProvider(); p.setCustomParameters({prompt:"select_account"});
+      try { await A.signInWithPopup(auth, p); }
+      catch (e) { if (e && (e.code === "auth/popup-blocked" || e.code === "auth/operation-not-supported-in-this-environment")) await A.signInWithRedirect(auth, p); else throw e; }
+    },
+    redirectResult: () => A.getRedirectResult(auth),
     signOut: () => A.signOut(auth),
-    reset: e => A.sendPasswordResetEmail(auth, e),
     watchMine: (uid, cb, err) => watch(coll("users", uid, "games"), cb, err),
     watchReviews: (cb, err) => watch(coll("reviews"), cb, err),
     watchProfiles: (cb, err) => watch(coll("profiles"), cb, err),
@@ -453,40 +456,33 @@ $("#bkImp").addEventListener("click", async () => {
 });
 
 /* ---------- sign in ---------- */
-let amode = "in";
-function setAm(m){
-  amode = m; document.querySelectorAll("[data-am]").forEach(b => b.setAttribute("aria-pressed", b.dataset.am === m));
-  $("#au-nameL").hidden = m !== "up"; $("#au-go").textContent = m === "up" ? "註冊並登入" : "登入";
-  $("#au-pw").setAttribute("autocomplete", m === "up" ? "new-password" : "current-password"); $("#au-err").textContent = ""; $("#au-err").className = "err";
-}
-document.querySelectorAll("[data-am]").forEach(b => b.addEventListener("click", () => setAm(b.dataset.am)));
-const AERR = {"auth/invalid-email":"Email 格式不對","auth/email-already-in-use":"這個 Email 已經註冊過了，請直接登入","auth/weak-password":"密碼至少要 6 個字",
-  "auth/invalid-credential":"Email 或密碼不對","auth/wrong-password":"Email 或密碼不對","auth/user-not-found":"Email 或密碼不對","auth/missing-password":"請輸入密碼",
-  "auth/too-many-requests":"嘗試太多次，請稍後再試","auth/network-request-failed":"連不上網路，請檢查連線","auth/operation-not-allowed":"還沒開啟 Email 登入，請找網站管理者"};
-const aerr = e => AERR[e && e.code] || "發生錯誤（" + ((e && e.code) || "unknown") + "）";
-$("#authF").addEventListener("submit", async e => {
-  e.preventDefault();
-  const em = $("#au-email").value.trim(), pw = $("#au-pw").value, nm = $("#au-name").value.trim().slice(0,20), er = $("#au-err"), go = $("#au-go");
-  er.className = "err"; er.textContent = "";
-  if (!em) { er.textContent = "請輸入 Email"; return; }
-  if (pw.length < 6) { er.textContent = "密碼至少要 6 個字"; return; }
-  if (amode === "up" && !nm) { er.textContent = "請取一個暱稱，朋友會看到"; return; }
-  go.disabled = true;
-  try { if (amode === "up") await api.signUp(em, pw, nm); else await api.signIn(em, pw); }
-  catch (x) { er.textContent = aerr(x); }
+const AERR = {"auth/popup-closed-by-user":"","auth/cancelled-popup-request":"","auth/user-cancelled":"",
+  "auth/unauthorized-domain":"這個網址還沒加進 Firebase 的「授權網域」，請找網站管理者",
+  "auth/operation-not-allowed":"Firebase 還沒開啟 Google 登入，請找網站管理者",
+  "auth/network-request-failed":"連不上網路，請檢查連線後再試一次",
+  "auth/web-storage-unsupported":"這個瀏覽器關掉了網站資料，請改用 Safari 或 Chrome",
+  "auth/too-many-requests":"嘗試太多次，請稍後再試",
+  "auth/account-exists-with-different-credential":"這個 Email 之前用別的方式註冊過，請找網站管理者"};
+const aerr = e => { const c = e && e.code; return c in AERR ? AERR[c] : "登入沒有成功（" + (c || "unknown") + "），請再試一次"; };
+$("#au-google").addEventListener("click", async () => {
+  const er = $("#au-err"), go = $("#au-google"); er.textContent = ""; go.disabled = true;
+  try { await api.signInGoogle(); } catch (x) { console.error(x); er.textContent = aerr(x); }
   go.disabled = false;
 });
-$("#au-forgot").addEventListener("click", async () => {
-  const em = $("#au-email").value.trim(), er = $("#au-err");
-  if (!em) { er.className = "err"; er.textContent = "先在上面填 Email，再按忘記密碼"; return; }
-  try { await api.reset(em); er.className = "okmsg"; er.textContent = "重設密碼的信寄出了，請到信箱收信（也看一下垃圾郵件）"; }
-  catch (x) { er.className = "err"; er.textContent = aerr(x); }
-});
+let madeProfile = false;
+function ensureProfile(){
+  if (!me || madeProfile || profiles[me.uid]) return;
+  madeProfile = true;
+  const nm = (me.name || (me.email ? me.email.split("@")[0] : "") || "玩家").trim().slice(0, 20) || "玩家";
+  api.saveProfile(me.uid, {name:nm, created:Date.now(), upd:Date.now()})
+    .then(() => toast(`暱稱先用「${nm}」，點右上角頭像可以修改`))
+    .catch(e => { console.error(e); madeProfile = false; });
+}
 
 /* ---------- session ---------- */
 function signedOut(){
   subs.forEach(u => { try { u(); } catch (e) {} }); subs = [];
-  me = null; mine = {}; reviews = {}; profiles = {}; shared = {}; COMM = {}; ready = {mine:false, rev:false}; online = false;
+  me = null; madeProfile = false; mine = {}; reviews = {}; profiles = {}; shared = {}; COMM = {}; ready = {mine:false, rev:false}; online = false;
   document.querySelectorAll(".in-only").forEach(x => { x.hidden = true; });
   $("#authBand").hidden = false; $("#shelfBand").hidden = true; $("#view").innerHTML = ""; warn(""); setMode();
   $("#demoShelf").innerHTML = spines(catalog.slice(0, 12).map((c, i) => Object.assign({}, c, {own:i % 4 === 3 ? "wish" : i % 3 ? "owned" : "", played:i % 4 !== 3, rating:[4.5,5,4,3.5,0,4.5,4,0,5,3,4,0][i] || null})), true);
@@ -498,14 +494,23 @@ function signedIn(u){
   const err = e => { console.error(e); warn("讀不到雲端資料，請重新整理頁面。如果一直這樣，請截圖給網站管理者。"); };
   subs.push(api.watchMine(u.uid, (o, cache) => { const n = {}; for (const k in o) if (okId(k)) n[k] = norm(o[k]); mine = n; ready.mine = true; online = !cache; refresh(); }, err));
   subs.push(api.watchReviews(o => { const n = {}; for (const k in o) n[k] = normRev(o[k]); reviews = n; ready.rev = true; buildComm(); refresh(); }, err));
-  subs.push(api.watchProfiles(o => { const n = {}; for (const k in o) n[k] = {name:s0(o[k] && o[k].name, 20), created:numv(o[k] && o[k].created) || 0}; profiles = n; $("#meN").textContent = myName(); $("#meI").textContent = first(myName()); refresh(); }, err));
+  subs.push(api.watchProfiles(o => { const n = {}; for (const k in o) n[k] = {name:s0(o[k] && o[k].name, 20), created:numv(o[k] && o[k].created) || 0}; profiles = n; ensureProfile(); $("#meN").textContent = myName(); $("#meI").textContent = first(myName()); refresh(); }, err));
   subs.push(api.watchGames(o => { const n = {}; for (const k in o) if (okId(k)) n[k] = normMeta(o[k]); shared = n; }, err));
   $("#meN").textContent = myName(); $("#meI").textContent = first(myName());
   route();
 }
 
 window.addEventListener("hashchange", route);
-setAm("in"); setMode();
+setMode();
+{
+  // In-app browsers: Google refuses sign-in there. LINE can be told to open the page in the phone's own browser.
+  const ua = navigator.userAgent || "";
+  if (/\bLine\//i.test(ua) && !/openExternalBrowser=1/.test(location.search)) {
+    const u = new URL(location.href); u.searchParams.set("openExternalBrowser", "1"); location.replace(u.toString());
+  } else if (/\bLine\/|FBAN|FBAV|Instagram|MicroMessenger|Threads/i.test(ua)) {
+    $("#au-inapp").hidden = false;
+  }
+}
 (async () => {
   try { api = window.BGB_MOCK ? window.BGB_MOCK : await loadFirebase(); }
   catch (e) {
@@ -514,5 +519,6 @@ setAm("in"); setMode();
     warn(e && e.code === "no-config" ? "網站還沒接上 Firebase：請在 config.js 貼上 firebaseConfig。" : "載入失敗，請檢查網路後重新整理。");
     return;
   }
+  if (api.redirectResult) api.redirectResult().catch(x => { console.error(x); $("#au-err").textContent = aerr(x); });
   api.onAuth(u => { if (u) { if (!me || me.uid !== u.uid) { if (me) signedOut(); signedIn(u); } } else signedOut(); });
 })();

@@ -91,6 +91,11 @@ header.band{padding-top:max(clamp(22px,3.4vw,44px),env(safe-area-inset-top,0px))
 .err{margin:0;color:var(--red);font-weight:700;font-size:14px;min-height:1em}
 .okmsg{margin:0;color:light-dark(#2f6a3a,#8fd19e);font-weight:700;font-size:14px}
 .demo-note{font-size:13px;color:#a8917e;margin:6px 0 0}
+.authcard h3{font-size:24px}
+.authcard .ls{font-size:15px}
+.gbtn{height:52px;font-size:17px;width:100%}
+.inapp{margin:0;padding:10px 12px;border-radius:10px;background:var(--yel);color:#1a1a1a;font-weight:700;font-size:14px}
+.fine{margin:0;font-size:13px;color:var(--mute)}
 @media(max-width:820px){.auth{grid-template-columns:minmax(0,1fr)}.pitch .shelf{display:none}.pitch p{margin-bottom:0}}
 </style>
 <section class="wall band" id="authBand" hidden aria-label="登入">
@@ -101,15 +106,14 @@ header.band{padding-top:max(clamp(22px,3.4vw,44px),env(safe-area-inset-top,0px))
    <div class="shelf" id="demoShelf" aria-hidden="true"></div>
    <p class="demo-note">示意畫面</p>
   </div>
-  <form class="authcard" id="authF" novalidate>
-   <div class="seg2" role="group" aria-label="登入或註冊"><button type="button" data-am="in" aria-pressed="true">登入</button><button type="button" data-am="up" aria-pressed="false">註冊</button></div>
-   <label>Email<input id="au-email" type="email" autocomplete="email" inputmode="email" required></label>
-   <label>密碼<input id="au-pw" type="password" autocomplete="current-password" minlength="6" required></label>
-   <label id="au-nameL" hidden>暱稱（朋友會看到）<input id="au-name" maxlength="20" autocomplete="nickname"></label>
-   <button class="btn" type="submit" id="au-go">登入</button>
-   <button type="button" class="lnk" id="au-forgot">忘記密碼</button>
+  <div class="authcard">
+   <h3>登入桌遊吧</h3>
+   <p class="ls">用 Google 帳號登入，第一次登入會自動建立帳號，不用另外註冊。</p>
+   <p class="inapp" id="au-inapp" hidden>你現在在 App 內建的瀏覽器裡，Google 不允許在這裡登入。請點右上角的選單，選「用瀏覽器開啟」或「在 Safari 中開啟」。</p>
+   <button class="btn gbtn" type="button" id="au-google">用 Google 帳號登入</button>
    <p class="err" id="au-err" role="alert"></p>
-  </form>
+   <p class="fine">朋友會看到你的暱稱、評分、心得、玩過和想玩；價格、通路和想買清單只有你看得到。暱稱一開始用你的 Google 名字，登入後可以改。</p>
+  </div>
  </div>
 </section>
 
@@ -331,6 +335,6 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
-<script type="module" src="app.js"></script>
+<script type="module" src="app.js?v=4"></script>
 </body>
 </html>
