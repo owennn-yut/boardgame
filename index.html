@@ -314,9 +314,6 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
 .sw button{display:grid;justify-items:center;gap:2px;padding:8px 4px 6px;border:2px solid var(--line);border-radius:12px;background:var(--card);cursor:pointer;font-size:13px;color:var(--mute)}
 .sw button[aria-pressed=true]{border-color:var(--ink);color:var(--ink);font-weight:700}
 .sw svg{width:36px;height:36px}
-.cpick{display:flex!important;align-items:center;gap:10px}
-.db .cpick input[type=color]{flex:none;width:64px;min-height:0;height:40px;padding:2px;border:1px solid var(--line);border-radius:8px;background:var(--card);cursor:pointer}
-.cpick{white-space:nowrap}
 .sw button{--mps:rgba(0,0,0,.4)}
 .cov{display:grid;grid-template-columns:112px minmax(0,1fr);gap:16px;align-items:center}
 .cvp{width:112px;height:112px;border-radius:8px;background:var(--soft);display:grid;place-items:center;overflow:hidden;color:var(--mute);font-size:13px;text-align:center}
@@ -400,13 +397,12 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
   <section class="fs" id="ac-mp">
    <h3>米寶顏色<small>左上角的米寶和你在「大家」頁的頭像會用這個顏色</small></h3>
    <div class="sw" id="ac-sw" role="group" aria-label="米寶顏色"></div>
-   <label class="cpick">自訂顏色<input type="color" id="ac-color"></label>
   </section>
   <section class="fs"><div class="row"><button type="button" class="btn ghost" id="ac-out">登出</button></div></section>
  </div>
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
-<script type="module" src="app.js?v=9"></script>
+<script type="module" src="app.js?v=10"></script>
 </body>
 </html>

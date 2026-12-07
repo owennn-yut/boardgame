@@ -530,7 +530,6 @@ function setMp(c){
   if (window.bgbIcon) window.bgbIcon(c);
   const mi = $("#meI"); mi.style.background = c; mi.style.color = inkOn(c);
   document.querySelectorAll("#ac-sw button").forEach(b => b.setAttribute("aria-pressed", b.dataset.c === c));
-  $("#ac-color").value = c;
 }
 function myColor(){ let l = ""; try { l = localStorage.getItem(MPKEY) || ""; } catch (e) {} return okColor(me && profiles[me.uid] && profiles[me.uid].color) || okColor(l) || MP0; }
 $("#ac-sw").innerHTML = MPS.map(([n, c]) => `<button type="button" data-c="${c}" aria-pressed="false" style="--mp:${c}"><svg viewBox="0 0 40 40" aria-hidden="true"><use href="#meeple"/></svg>${n}</button>`).join("");
@@ -541,7 +540,6 @@ async function saveColor(c){
   catch (e) { console.error(e); toast("顏色沒有存到雲端，請確認資料庫規則已經更新"); }
 }
 $("#ac-sw").addEventListener("click", e => { const b = e.target.closest("[data-c]"); if (b) saveColor(b.dataset.c); });
-$("#ac-color").addEventListener("change", e => saveColor(e.target.value));
 $("#mpBtn").addEventListener("click", () => { if (!me) return; $("#meBtn").click(); setTimeout(() => $("#ac-mp").scrollIntoView({block:"start"}), 50); });
 
 /* ---------- sign in ---------- */
