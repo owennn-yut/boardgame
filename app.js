@@ -35,6 +35,10 @@ const EXTRA = {played:{last:"最近遊玩"},owned:{bought:"購買日期"},wish:{
 const DEF = {all:"upd",played:"rate",wantplay:"comm",owned:"bought",wish:"prio"};
 
 const $ = s => document.querySelector(s);
+const MPS = [["紅","#d63a2a"],["藍","#2f6fd0"],["綠","#2f9a4a"],["黃","#f2c21b"],["紫","#7b4bb8"],["橘","#ee7a1f"],["粉","#e85d9a"],["青","#1fa5a0"],["黑","#2b2b2e"],["白","#f4f1ea"]];
+const MP0 = "#d63a2a", MPKEY = "bgb-meeple";
+const okColor = c => typeof c === "string" && /^#[0-9a-fA-F]{6}$/.test(c) ? c.toLowerCase() : "";
+const inkOn = c => { const n = parseInt(c.slice(1), 16), r = n >> 16, g = n >> 8 & 255, b = n & 255; return (r*299 + g*587 + b*114) / 1000 > 160 ? "#1a1a1a" : "#fff"; };
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,60);
 const hue = id => { let h = 0; for (const c of String(id)) h = (h*31 + c.charCodeAt(0)) >>> 0; return PAL[h % PAL.length]; };
@@ -239,10 +243,12 @@ function shelfHTML(L, demo){
     return `<div class="sp"><button type="button" class="bx ${cls}" style="--c:${hue(g.id)}" ${attrs}>${face}${g.rating ? `<i class="stk">${g.rating}</i>` : ""}</button></div>`;
   }).join("");
 }
+function colorOf(uid){ return (profiles[uid] && profiles[uid].color) || hue(uid); }
+function avStyle(uid){ const c = colorOf(uid); return `background:${c};color:${inkOn(c)}`; }
 function feedItem(r, link){
   const nm = nameOf(r.uid), act = r.rating ? "評了" : r.played ? "玩過" : "想玩";
   const tag = link ? "button" : "div";
-  return `<li><${tag} ${link ? `type="button" data-game="${esc(r.gameId)}"` : ""} class="fd"><i class="av" style="background:${hue(r.uid)};color:#fff">${esc(first(nm))}</i><span class="l1"><b>${esc(nm)}</b>${r.uid === (me && me.uid) ? "（我）" : ""} ${act}${link ? ` <b>${esc(r.zh)}</b>` : ""}${r.rating ? `<span class="mini">★ ${r.rating.toFixed(1)}</span>` : ""}</span>${r.note ? `<span class="tx">${esc(r.note)}</span>` : ""}<small>${[r.tags.join("、"), fmtT(r.upd)].filter(Boolean).map(esc).join(" · ")}</small></${tag}></li>`;
+  return `<li><${tag} ${link ? `type="button" data-game="${esc(r.gameId)}"` : ""} class="fd"><i class="av" style="${avStyle(r.uid)}">${esc(first(nm))}</i><span class="l1"><b>${esc(nm)}</b>${r.uid === (me && me.uid) ? "（我）" : ""} ${act}${link ? ` <b>${esc(r.zh)}</b>` : ""}${r.rating ? `<span class="mini">★ ${r.rating.toFixed(1)}</span>` : ""}</span>${r.note ? `<span class="tx">${esc(r.note)}</span>` : ""}<small>${[r.tags.join("、"), fmtT(r.upd)].filter(Boolean).map(esc).join(" · ")}</small></${tag}></li>`;
 }
 
 /* ---------- views ---------- */
@@ -508,10 +514,34 @@ $("#q").addEventListener("input", () => { if (view === "home") { if ($("#q").val
 $("#meBtn").addEventListener("click", () => { $("#ac-name").value = myName(); $("#ac-email").textContent = me.email; acct.showModal(); });
 $("#ac-save").addEventListener("click", async () => {
   const n = $("#ac-name").value.trim().slice(0,20); if (!n) return;
-  try { await api.saveProfile(me.uid, {name:n, created:(profiles[me.uid] && profiles[me.uid].created) || Date.now(), upd:Date.now()}); toast("暱稱已更新"); acct.close(); }
+  try { await api.saveProfile(me.uid, profileDoc({name:n})); toast("暱稱已更新"); acct.close(); }
   catch (e) { toast("暱稱沒有更新成功，請再試一次"); }
 });
 $("#ac-out").addEventListener("click", async () => { acct.close(); await api.signOut(); });
+
+/* ---------- meeple colour ---------- */
+function profileDoc(ch){
+  const p = profiles[me.uid] || {}, o = {name:p.name || myName(), created:p.created || Date.now(), upd:Date.now()};
+  const c = okColor(p.color); if (c) o.color = c;
+  return Object.assign(o, ch);
+}
+function setMp(c){
+  c = okColor(c) || MP0; document.documentElement.style.setProperty("--mp", c);
+  const mi = $("#meI"); mi.style.background = c; mi.style.color = inkOn(c);
+  document.querySelectorAll("#ac-sw button").forEach(b => b.setAttribute("aria-pressed", b.dataset.c === c));
+  $("#ac-color").value = c;
+}
+function myColor(){ let l = ""; try { l = localStorage.getItem(MPKEY) || ""; } catch (e) {} return okColor(me && profiles[me.uid] && profiles[me.uid].color) || okColor(l) || MP0; }
+$("#ac-sw").innerHTML = MPS.map(([n, c]) => `<button type="button" data-c="${c}" aria-pressed="false" style="--mp:${c}"><svg viewBox="0 0 40 40" aria-hidden="true"><use href="#meeple"/></svg>${n}</button>`).join("");
+async function saveColor(c){
+  c = okColor(c); if (!c || !me) return;
+  setMp(c); try { localStorage.setItem(MPKEY, c); } catch (e) {}
+  try { await api.saveProfile(me.uid, profileDoc({color:c})); }
+  catch (e) { console.error(e); toast("顏色沒有存到雲端，請確認資料庫規則已經更新"); }
+}
+$("#ac-sw").addEventListener("click", e => { const b = e.target.closest("[data-c]"); if (b) saveColor(b.dataset.c); });
+$("#ac-color").addEventListener("change", e => saveColor(e.target.value));
+$("#mpBtn").addEventListener("click", () => { if (!me) return; $("#meBtn").click(); setTimeout(() => $("#ac-mp").scrollIntoView({block:"start"}), 50); });
 
 /* ---------- sign in ---------- */
 const AERR = {"auth/popup-closed-by-user":"","auth/cancelled-popup-request":"","auth/user-cancelled":"",
@@ -532,7 +562,8 @@ function ensureProfile(){
   if (!me || madeProfile || profiles[me.uid]) return;
   madeProfile = true;
   const nm = (me.name || (me.email ? me.email.split("@")[0] : "") || "玩家").trim().slice(0, 20) || "玩家";
-  api.saveProfile(me.uid, {name:nm, created:Date.now(), upd:Date.now()})
+  const lc = (() => { try { return okColor(localStorage.getItem(MPKEY)); } catch (e) { return ""; } })();
+  api.saveProfile(me.uid, Object.assign({name:nm, created:Date.now(), upd:Date.now()}, lc ? {color:lc} : {}))
     .then(() => toast(`暱稱先用「${nm}」，點右上角頭像可以修改`))
     .catch(e => { console.error(e); madeProfile = false; });
 }
@@ -540,6 +571,7 @@ function ensureProfile(){
 /* ---------- session ---------- */
 function signedOut(){
   subs.forEach(u => { try { u(); } catch (e) {} }); subs = [];
+  setMp(MP0); $("#mpBtn").disabled = true;
   me = null; madeProfile = false; mine = {}; reviews = {}; profiles = {}; shared = {}; COMM = {}; ready = {mine:false, rev:false}; online = false;
   document.querySelectorAll(".in-only").forEach(x => { x.hidden = true; });
   $("#authBand").hidden = false; $("#shelfBand").hidden = true; $("#view").innerHTML = ""; warn(""); setMode();
@@ -552,9 +584,9 @@ function signedIn(u){
   const err = e => { console.error(e); warn("讀不到雲端資料，請重新整理頁面。如果一直這樣，請截圖給網站管理者。"); };
   subs.push(api.watchMine(u.uid, (o, cache) => { const n = {}; for (const k in o) if (okId(k)) n[k] = norm(o[k]); mine = n; ready.mine = true; online = !cache; refresh(); }, err));
   subs.push(api.watchReviews(o => { const n = {}; for (const k in o) n[k] = normRev(o[k]); reviews = n; ready.rev = true; buildComm(); refresh(); }, err));
-  subs.push(api.watchProfiles(o => { const n = {}; for (const k in o) n[k] = {name:s0(o[k] && o[k].name, 20), created:numv(o[k] && o[k].created) || 0}; profiles = n; ensureProfile(); $("#meN").textContent = myName(); $("#meI").textContent = first(myName()); refresh(); }, err));
+  subs.push(api.watchProfiles(o => { const n = {}; for (const k in o) n[k] = {name:s0(o[k] && o[k].name, 20), created:numv(o[k] && o[k].created) || 0, color:okColor(o[k] && o[k].color)}; profiles = n; ensureProfile(); $("#meN").textContent = myName(); $("#meI").textContent = first(myName()); setMp(myColor()); refresh(); }, err));
   subs.push(api.watchGames(o => { const n = {}; for (const k in o) if (okId(k)) n[k] = normMeta(o[k]); shared = n; }, err));
-  $("#meN").textContent = myName(); $("#meI").textContent = first(myName());
+  $("#meN").textContent = myName(); $("#meI").textContent = first(myName()); setMp(myColor()); $("#mpBtn").disabled = false;
   route();
 }
 
