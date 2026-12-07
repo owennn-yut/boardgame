@@ -50,6 +50,7 @@ const okId = id => typeof id === "string" && /^[A-Za-z0-9_\-~:@+][A-Za-z0-9_\-.~
 const catalog = CAT.map(r => ({id:slug(r[1]),zh:r[0],en:r[1],year:r[2],pmin:r[3],pmax:r[4],time:r[5],wt:r[6]}));
 const CATI = Object.fromEntries(catalog.map(c => [c.id, c]));
 
+const validCover = x => typeof x === "string" && ((x.length < 200000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(x)) || (x.length < 1000 && /^https:\/\/[^\s"'<>]+$/.test(x))) ? x : "";
 const s0 = (x, m) => typeof x === "string" ? x.slice(0, m || 200) : "";
 function rate0(x){ let r = numv(x); if (r !== null){ r = Math.round(r*2)/2; if (r < .5 || r > 5) r = null; } return r; }
 function norm(v){
@@ -60,7 +61,7 @@ function norm(v){
     tags:Array.isArray(v.tags)?v.tags.filter(t=>typeof t==="string").map(t=>t.slice(0,20)).slice(0,20):[],
     played:!!v.played,plays:numv(v.plays),last:s0(v.last,10),want:!!v.want,rating:rate0(v.rating),note:s0(v.note,2000),
     own:v.own==="owned"||v.own==="wish"?v.own:"",price:numv(v.price),bought:s0(v.bought,10),shop:s0(v.shop,60),
-    budget:numv(v.budget),prio,added:numv(v.added)||0,upd:numv(v.upd)||0};
+    budget:numv(v.budget),prio,added:numv(v.added)||0,upd:numv(v.upd)||0,cover:validCover(v.cover)};
 }
 function normRev(v){
   v = v && typeof v === "object" ? v : {};
@@ -200,19 +201,22 @@ function stat(g){
   if (g.own === "wish") a.push(`<b>想買</b>${g.budget != null ? " · 預算 "+nt(g.budget) : ""} · 優先${["","高","中","低"][g.prio]}`);
   return a.join("<br>");
 }
+function coverHTML(g, extra){
+  return g.cover ? `<span class="cover pic ${extra}"><img src="${esc(g.cover)}" alt="" loading="lazy"></span>` : `<span class="cover ${extra}" style="--c:${hue(g.id)}"><span>${esc(first(g.zh))}</span></span>`;
+}
 function card(g){
   const sc = g.rating ? `<span class="sc"><b>${g.rating.toFixed(1)}</b></span>` : g.played ? `<span class="sc none">待評分</span>` : "<span></span>";
   const cl = commLine(g.id);
-  return `<button class="card" type="button" data-open="${esc(g.id)}"><span class="cover" style="--c:${hue(g.id)}"><span>${esc(first(g.zh))}</span></span><span class="cb"><span class="ttl">${esc(g.zh)}</span>${sub(g)?`<span class="sub">${esc(sub(g))}</span>`:""}${meta(g)?`<span class="meta">${esc(meta(g))}</span>`:""}${cl?`<span class="cm">${esc(cl)}</span>`:""}${g.tags.length?`<span class="tg">${g.tags.map(t=>`<i>${esc(t)}</i>`).join("")}</span>`:""}<span class="stl">${stat(g)}</span>${g.note?`<span class="nt">${esc(g.note)}</span>`:""}</span>${sc}</button>`;
+  return `<button class="card" type="button" data-open="${esc(g.id)}">${coverHTML(g, "")}<span class="cb"><span class="ttl">${esc(g.zh)}</span>${sub(g)?`<span class="sub">${esc(sub(g))}</span>`:""}${meta(g)?`<span class="meta">${esc(meta(g))}</span>`:""}${cl?`<span class="cm">${esc(cl)}</span>`:""}${g.tags.length?`<span class="tg">${g.tags.map(t=>`<i>${esc(t)}</i>`).join("")}</span>`:""}<span class="stl">${stat(g)}</span>${g.note?`<span class="nt">${esc(g.note)}</span>`:""}</span>${sc}</button>`;
 }
-function spines(L, demo){
+function shelfHTML(L, demo){
   const rk = g => g.own === "owned" ? 0 : g.played ? 1 : g.own === "wish" ? 2 : 3;
   L.sort((a,b) => rk(a)-rk(b) || (b.rating||0)-(a.rating||0) || a.zh.localeCompare(b.zh, "zh-Hant"));
   return L.map(g => {
     const cls = g.own === "owned" ? (g.played ? "own" : "own wrap") : g.own === "wish" ? "wish" : g.played ? "lent" : "wp";
-    const w = Math.round(Math.min(66, Math.max(36, 30 + (g.wt ?? 2.5) * 7))), h = Math.round(Math.max(108, Math.min(150, 92 + (g.time ?? 75) / 3)));
-    const attrs = demo ? 'tabindex="-1"' : `data-open="${esc(g.id)}" title="${esc(g.zh)}" aria-label="${esc(g.zh + (g.rating ? "，" + g.rating + " 分" : ""))}"`;
-    return `<div class="sp"><button type="button" class="spine ${cls}${g.rating ? " has" : ""}" style="--c:${hue(g.id)};width:${w}px;height:${h}px" ${attrs}>${g.rating ? `<i class="stk">${g.rating}</i>` : ""}<span>${esc(g.zh)}</span></button></div>`;
+    const attrs = demo ? 'tabindex="-1" aria-hidden="true"' : `data-open="${esc(g.id)}" title="${esc(g.zh)}" aria-label="${esc(g.zh + (g.rating ? "，" + g.rating + " 分" : ""))}"`;
+    const face = g.cover ? `<img src="${esc(g.cover)}" alt="" loading="lazy">` : `<span class="ph">${esc(g.zh)}</span>`;
+    return `<div class="sp"><button type="button" class="bx ${cls}" style="--c:${hue(g.id)}" ${attrs}>${face}${g.rating ? `<i class="stk">${g.rating}</i>` : ""}</button></div>`;
   }).join("");
 }
 function feedItem(r, link){
@@ -230,7 +234,7 @@ function renderShelf(){
   const el = $("#shelf"), L = all();
   if (loading()) { el.innerHTML = '<p class="empty-sh">正在把遊戲搬上櫃子…</p>'; return; }
   if (!L.length) { el.innerHTML = '<p class="empty-sh">櫃子還是空的。按「＋ 新增遊戲」放第一盒上來，或到帳號裡匯入備份。</p>'; return; }
-  el.innerHTML = spines(L, false);
+  el.innerHTML = shelfHTML(L, false);
 }
 function renderHome(){
   const v = $("#view");
@@ -333,7 +337,30 @@ function route(){
 
 /* ---------- editor ---------- */
 const ed = $("#ed"), add = $("#add"), acct = $("#acct");
-let cur = null, isNew = false, edRate = null, edTags = [], delArm = false;
+let cur = null, isNew = false, edRate = null, edTags = [], delArm = false, edCover = "";
+function paintCover(){ $("#f-cvp").innerHTML = edCover ? `<img src="${esc(edCover)}" alt="封面">` : "<span>還沒有封面</span>"; $("#f-cvrm").hidden = !edCover; }
+async function shrinkImage(file){
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+    const M = 320, k = Math.min(1, M / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+    const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+    let q = .8, d = c.toDataURL("image/jpeg", q);
+    while (d.length > 90000 && q > .4) { q -= .1; d = c.toDataURL("image/jpeg", q); }
+    return d;
+  } finally { URL.revokeObjectURL(url); }
+}
+$("#f-cvfile").addEventListener("change", async e => {
+  const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f) return;
+  try { edCover = await shrinkImage(f); $("#f-cvurl").value = ""; paintCover(); } catch (x) { console.error(x); toast("讀不到這張照片，換一張試試"); }
+});
+$("#f-cvurl").addEventListener("change", e => {
+  const u = e.target.value.trim(); if (!u) return;
+  if (!validCover(u)) { toast("圖片網址要用 https:// 開頭"); return; }
+  edCover = u; paintCover();
+});
+$("#f-cvrm").addEventListener("click", () => { edCover = ""; $("#f-cvurl").value = ""; paintCover(); });
 const ownVal = () => (document.querySelector("[name=own]:checked") || {}).value || "";
 function paintRate(){ const s = $("#f-rate"); s.style.setProperty("--p", (edRate||0)/5*100+"%"); s.setAttribute("aria-valuenow", edRate||0); $("#f-rv").textContent = edRate ? edRate.toFixed(1)+" 分" : "未評分"; }
 function paintTags(){ const extra = edTags.filter(t => !TAGS.includes(t)); $("#f-tags").innerHTML = [...TAGS, ...extra].map(t => `<button type="button" data-tag="${esc(t)}" aria-pressed="${edTags.includes(t)}">${esc(t)}</button>`).join(""); }
@@ -348,7 +375,7 @@ function openEd(id, base){
   ["zh","en","year","pmin","pmax","time","wt","plays","last","note","price","bought","shop","budget"].forEach(k => { $("#f-"+k).value = g[k] ?? ""; });
   $("#f-prio").value = String(g.prio); $("#f-played").checked = g.played; $("#f-want").checked = g.want;
   document.querySelectorAll("[name=own]").forEach(r => { r.checked = r.value === g.own; });
-  edRate = g.rating; edTags = [...g.tags]; paintRate(); paintTags(); sync(); renderCommBox(id);
+  edRate = g.rating; edTags = [...g.tags]; edCover = g.cover || ""; $("#f-cvurl").value = edCover.startsWith("https://") ? edCover : ""; paintCover(); paintRate(); paintTags(); sync(); renderCommBox(id);
   delArm = false; const d = $("#edDel"); d.hidden = isNew; d.textContent = "刪除"; d.classList.remove("armed");
   ed.showModal(); ed.scrollTop = 0;
 }
@@ -362,7 +389,7 @@ $("#edF").addEventListener("submit", e => {
   const old = isNew ? null : mine[cur], played = $("#f-played").checked || !!edRate, own = ownVal();
   const o = norm({zh, en:v("en"), year:v("year"), pmin:v("pmin"), pmax:v("pmax"), time:v("time"), wt:v("wt"), tags:edTags, played, plays:played ? (v("plays") || 1) : "", last:played ? v("last") : "",
     want:$("#f-want").checked, rating:edRate, note:v("note"), own, price:own === "owned" ? v("price") : "", bought:own === "owned" ? v("bought") : "", shop:own === "owned" ? v("shop") : "",
-    budget:own === "wish" ? v("budget") : "", prio:$("#f-prio").value, added:old ? old.added : Date.now(), upd:Date.now()});
+    budget:own === "wish" ? v("budget") : "", prio:$("#f-prio").value, added:old ? old.added : Date.now(), upd:Date.now(), cover:edCover});
   if (o.pmin != null && o.pmax != null && o.pmin > o.pmax) [o.pmin, o.pmax] = [o.pmax, o.pmin];
   const id = cur; ed.close();
   put(id, o).then(r => { if (r === "ok") toast(`「${zh}」已存到雲端`); });
@@ -386,7 +413,7 @@ function renderAdd(){
   lib.sort((a,b) => ((COMM[b.id] && COMM[b.id].n) || 0) - ((COMM[a.id] && COMM[a.id].n) || 0));
   const mineHit = t ? all().filter(mt).slice(0,5) : [], cat = lib.slice(0, t ? 30 : 80);
   const info = c => [c.en && c.en !== c.zh ? c.en : "", c.year || "", players(c), commLine(c.id)].filter(Boolean).join(" · ");
-  let h = mineHit.map(g => `<li><button type="button" data-open="${esc(g.id)}"><span class="cover sm" style="--c:${hue(g.id)}"><span>${esc(first(g.zh))}</span></span><span><b>${esc(g.zh)}</b><small>${esc(sub(g))}</small></span><em class="have">已在記錄裡</em></button></li>`).join("");
+  let h = mineHit.map(g => `<li><button type="button" data-open="${esc(g.id)}">${coverHTML(g, "sm")}<span><b>${esc(g.zh)}</b><small>${esc(sub(g))}</small></span><em class="have">已在記錄裡</em></button></li>`).join("");
   h += cat.map(c => `<li><button type="button" data-pick="${esc(c.id)}"><span class="cover sm" style="--c:${hue(c.id)}"><span>${esc(first(c.zh))}</span></span><span><b>${esc(c.zh)}</b><small>${esc(info(c))}</small></span></button></li>`).join("");
   if (raw && !cat.some(c => c.zh === raw) && !mineHit.some(g => g.zh === raw)) h += `<li><button type="button" data-custom><span class="cust">＋ 自訂新增「${esc(raw)}」</span></button></li>`;
   $("#a-res").innerHTML = h || '<li class="none">遊戲庫的都加過了。輸入名稱就能自訂新增。</li>';
@@ -485,7 +512,7 @@ function signedOut(){
   me = null; madeProfile = false; mine = {}; reviews = {}; profiles = {}; shared = {}; COMM = {}; ready = {mine:false, rev:false}; online = false;
   document.querySelectorAll(".in-only").forEach(x => { x.hidden = true; });
   $("#authBand").hidden = false; $("#shelfBand").hidden = true; $("#view").innerHTML = ""; warn(""); setMode();
-  $("#demoShelf").innerHTML = spines(catalog.slice(0, 12).map((c, i) => Object.assign({}, c, {own:i % 4 === 3 ? "wish" : i % 3 ? "owned" : "", played:i % 4 !== 3, rating:[4.5,5,4,3.5,0,4.5,4,0,5,3,4,0][i] || null})), true);
+  $("#demoShelf").innerHTML = shelfHTML(catalog.slice(0, 12).map((c, i) => Object.assign({}, c, {own:i % 4 === 3 ? "wish" : i % 3 ? "owned" : "", played:i % 4 !== 3, rating:[4.5,5,4,3.5,0,4.5,4,0,5,3,4,0][i] || null})), true);
 }
 function signedIn(u){
   me = u;
