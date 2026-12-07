@@ -9,9 +9,21 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="桌遊吧">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="icon" href="icon-192.png">
+<link rel="manifest" id="lnkMan" href="manifest.json">
+<link rel="apple-touch-icon" id="lnkIcon" href="apple-touch-icon.png">
+<link rel="icon" id="lnkFav" href="icon-192.png">
+<script>
+// 米寶顏色：在畫面出現前就套用上次選的顏色，主畫面圖示也換成最接近的顏色
+window.bgbIcon = function (c) {
+  var P = ["d63a2a","2f6fd0","2f9a4a","f2c21b","7b4bb8","ee7a1f","e85d9a","1fa5a0","2b2b2e","f4f1ea"], n = parseInt(c.slice(1), 16), r = n >> 16, g = n >> 8 & 255, b = n & 255, best = P[0], bd = 1e12;
+  for (var i = 0; i < P.length; i++) { var m = parseInt(P[i], 16), dr = (m >> 16) - r, dg = (m >> 8 & 255) - g, db = (m & 255) - b, dd = 2*dr*dr + 4*dg*dg + 3*db*db; if (dd < bd) { bd = dd; best = P[i]; } }
+  document.getElementById("lnkIcon").href = "icons/meeple-" + best + "-180.png";
+  document.getElementById("lnkFav").href = "icons/meeple-" + best + "-192.png";
+  document.getElementById("lnkMan").href = "manifest-" + best + ".json";
+};
+(function () { var c = ""; try { c = localStorage.getItem("bgb-meeple") || ""; } catch (e) {}
+  if (/^#[0-9a-fA-F]{6}$/.test(c)) { document.documentElement.style.setProperty("--mp", c); window.bgbIcon(c); } })();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&family=Rubik:wght@500;700&display=swap" rel="stylesheet">
@@ -35,9 +47,14 @@ button,input,select,textarea{font:inherit;color:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 .wall{background:radial-gradient(120% 90% at 75% 0%,#3d2a1f,var(--wall) 62%);color:#f6efe8}
-header.band{padding-top:max(clamp(22px,3.4vw,44px),env(safe-area-inset-top,0px));padding-bottom:12px}
-.top{display:flex;flex-wrap:wrap;align-items:center;gap:12px 14px}
-.logo{display:flex;align-items:center;gap:10px;margin-right:auto}
+header.band{padding-top:max(clamp(18px,3vw,40px),env(safe-area-inset-top,0px));padding-bottom:10px}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--wall);z-index:40}
+.top{display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"logo add me" "srch srch srch";align-items:center;gap:12px}
+.logo{grid-area:logo;display:flex;align-items:center;gap:10px}
+.srch{grid-area:srch}
+#addBtn{grid-area:add}
+#meBtn{grid-area:me}
+@media(min-width:900px){.top{grid-template-columns:auto minmax(0,1fr) auto auto;grid-template-areas:"logo srch add me";gap:16px}.srch{justify-self:end;width:min(100%,420px)}}
 .mpbtn{flex:none;display:grid;place-items:center;width:48px;height:48px;margin:-3px;border:0;border-radius:12px;background:none;padding:0;cursor:pointer}
 .mpbtn:hover{background:rgba(255,255,255,.07)}
 .mpbtn:disabled{cursor:default;background:none}
@@ -45,7 +62,7 @@ header.band{padding-top:max(clamp(22px,3.4vw,44px),env(safe-area-inset-top,0px))
 .mph{fill:none;stroke:color-mix(in srgb,var(--mp,#d63a2a) 55%,#fff);stroke-width:1.4;stroke-linecap:round}
 .logo h1{font-size:clamp(30px,4vw,40px);letter-spacing:-.02em}
 .logo small{display:block;font:400 14px "Noto Sans TC",sans-serif;color:#cdb9a6;letter-spacing:0;margin-top:4px}
-.srch{flex:1 1 240px;max-width:400px;position:relative}
+.srch{position:relative}
 .srch input{width:100%;height:44px;border-radius:22px;border:1px solid #5d4537;background:#1b120d;color:#fff;padding:0 16px 0 42px;font-size:16px}
 .srch input::placeholder{color:#a8917e}
 .srch svg{position:absolute;left:15px;top:13px}
@@ -56,14 +73,16 @@ header.band{padding-top:max(clamp(22px,3.4vw,44px),env(safe-area-inset-top,0px))
 .me{display:flex;align-items:center;gap:8px;height:44px;padding:0 14px 0 4px;border-radius:22px;border:1px solid #5d4537;background:#1b120d;color:#f6efe8;cursor:pointer;font-weight:700;max-width:170px}
 .me i{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--yel);color:#1a1a1a;font:900 16px "Noto Sans TC",sans-serif;font-style:normal}
 .me span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tabs{display:flex;gap:6px;overflow-x:auto;margin-top:18px;scrollbar-width:none}
+.tabbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:30;background:var(--wall);padding-block:6px 10px;box-shadow:0 1px 0 rgba(0,0,0,.25)}
+.tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
 .tabs a{flex:none;display:flex;align-items:center;height:40px;color:#e2d3c5;text-decoration:none;padding:0 14px;border-radius:20px;font-weight:700;white-space:nowrap}
 .tabs a:hover{background:#3d2b20}
 .tabs a b{font:500 14px Rubik,sans-serif;margin-left:6px;color:#b49a85}
 .tabs a[aria-current=page]{background:#f6efe8;color:#1d130e}
 .tabs a[aria-current=page] b{color:var(--red)}
 .warn{margin:16px 0 0;padding:10px 14px;border-radius:10px;background:var(--yel);color:#1a1a1a;font-weight:700;font-size:15px}
-@media(max-width:640px){.srch{order:3;flex-basis:100%;max-width:none}.me span{display:none}.me{padding:0 4px}}
+@media(max-width:600px){.logo small{display:none}.logo h1{font-size:28px}#addBtn .t{display:none}#addBtn{width:44px;padding:0;font-size:24px;line-height:1}.me span{display:none}.me{padding:0 3px}}
 </style>
 </head>
 <body>
@@ -75,13 +94,13 @@ header.band{padding-top:max(clamp(22px,3.4vw,44px),env(safe-area-inset-top,0px))
     <h1>桌遊吧<small>評分玩過什麼、想玩什麼；記錄買了什麼、想買什麼</small></h1>
    </div>
    <label class="srch in-only" hidden><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="#b49a85" stroke-width="2.4"/><path d="m15.5 15.5 5 5" stroke="#b49a85" stroke-width="2.4" stroke-linecap="round"/></svg><input id="q" type="search" placeholder="搜尋遊戲、心得、通路" aria-label="搜尋遊戲" autocomplete="off"></label>
-   <button class="btn in-only" id="addBtn" type="button" hidden>＋ 新增遊戲</button>
+   <button class="btn in-only" id="addBtn" type="button" hidden aria-label="新增遊戲"><span aria-hidden="true">＋</span><span class="t"> 新增遊戲</span></button>
    <button class="me in-only" id="meBtn" type="button" hidden aria-label="我的帳號"><i id="meI">我</i><span id="meN"></span></button>
   </div>
   <p class="warn" id="warn" role="alert" hidden></p>
-  <nav class="tabs in-only" id="tabs" aria-label="分類" hidden></nav>
  </div>
 </header>
+<div class="tabbar band in-only" id="tabbar" hidden><div class="in"><nav class="tabs" id="tabs" aria-label="分類"></nav></div></div>
 
 <style>
 .auth{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:28px 48px;align-items:center}
@@ -129,7 +148,7 @@ header.band{padding-top:max(clamp(22px,3.4vw,44px),env(safe-area-inset-top,0px))
 .legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin:8px 0 18px;color:#cdb9a6;font-size:13px}
 .lg{display:inline-block;width:16px;height:16px;border-radius:2px;vertical-align:-5px;margin-right:6px}
 .lg.own{background:#c8402f}.lg.wrap{background:linear-gradient(115deg,#2f5d8c 35%,#a9c3df 46%,#2f5d8c 57%)}.lg.lent{background:#5d3f30}.lg.wish{border:2px dashed #e0a67e}.lg.wp{border:2px dotted #a08a78}
-.shelf{--row:172px;--bw:104px;display:flex;flex-wrap:wrap;align-items:flex-end;column-gap:12px;padding:0 10px;min-height:var(--row);background:repeating-linear-gradient(to bottom,transparent 0 calc(var(--row) - 16px),#d6a06a calc(var(--row) - 16px) calc(var(--row) - 13px),#9b6439 calc(var(--row) - 13px) calc(var(--row) - 4px),#673f22 calc(var(--row) - 4px) var(--row))}
+.shelf{--bw:104px;--row:calc(var(--bw) + 44px);display:flex;flex-wrap:wrap;align-items:flex-end;column-gap:12px;padding:0 10px;min-height:var(--row);background:repeating-linear-gradient(to bottom,transparent 0 calc(var(--row) - 16px),#d6a06a calc(var(--row) - 16px) calc(var(--row) - 13px),#9b6439 calc(var(--row) - 13px) calc(var(--row) - 4px),#673f22 calc(var(--row) - 4px) var(--row))}
 .sp{height:var(--row);display:flex;align-items:flex-end;padding-bottom:16px}
 .bx{position:relative;width:var(--bw);height:var(--bw);border:0;padding:0;cursor:pointer;border-radius:3px;background:var(--c);box-shadow:6px 0 0 color-mix(in srgb,var(--c) 45%,#000),6px 3px 10px rgba(0,0,0,.45);transition:transform .2s}
 .bx:hover{transform:translateY(-6px)}
@@ -142,7 +161,7 @@ header.band{padding-top:max(clamp(22px,3.4vw,44px),env(safe-area-inset-top,0px))
 .bx.wish,.bx.wp{background:transparent;box-shadow:none;outline:2px dashed #e0a67e;outline-offset:4px}
 .bx.wp{outline-style:dotted;outline-color:#a08a78}
 .bx.wish img,.bx.wish .ph,.bx.wp img,.bx.wp .ph{opacity:.62}
-@media(max-width:600px){.shelf{--row:150px;--bw:86px;column-gap:10px}.bx .ph{font-size:13px;padding:7px}}
+@media(max-width:600px){.shelf{--bw:min(92px,calc((100vw - 82px) / 4));column-gap:10px;padding:0 6px}.bx .ph{font-size:13px;padding:6px}.stk{width:28px;height:28px;font-size:12px;line-height:28px;top:-8px;right:-8px}}
 .empty-sh{margin:0;padding-top:46px;color:#cdb9a6;height:calc(var(--row) - 16px)}
 </style>
 <section class="wall band shelfband" id="shelfBand" aria-label="我的桌遊櫃" hidden>
@@ -164,7 +183,7 @@ header.band{padding-top:max(clamp(22px,3.4vw,44px),env(safe-area-inset-top,0px))
 .st .u{font-size:14px;color:var(--mute)}
 @media(max-width:700px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.st:nth-child(3){border-left:0;padding-left:0}.st:nth-child(-n+2){border-bottom:1px solid var(--line);margin-bottom:14px}}
 .home{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:0 26px}
-@media(max-width:840px){.home{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:680px){.home{grid-template-columns:minmax(0,1fr)}}
 .panel{border:1px solid var(--line);border-radius:14px;padding:18px 20px;background:var(--card);margin-bottom:22px}
 .panel h2{font-size:22px;display:flex;align-items:baseline;gap:8px}
 .panel h2 small{font:500 16px Rubik,sans-serif;color:var(--red)}
@@ -240,6 +259,7 @@ header.band{padding-top:max(clamp(22px,3.4vw,44px),env(safe-area-inset-top,0px))
 <style>
 dialog{width:min(620px,calc(100% - 24px));max-height:min(92svh,920px);padding:0;border:0;border-radius:18px;background:var(--bg);color:var(--ink);box-shadow:0 24px 70px rgba(0,0,0,.4)}
 dialog::backdrop{background:rgba(24,14,9,.58)}
+@media(max-width:600px){dialog{width:100%;max-width:100%;height:100%;max-height:100%;margin:0;border-radius:0}.dh{padding-top:max(12px,env(safe-area-inset-top,0px))}}
 .dh{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 20px;background:var(--bg);border-bottom:1px solid var(--line)}
 .dh h2{font-size:24px}
 .x{flex:none;width:44px;height:44px;border:0;background:var(--soft);border-radius:50%;font-size:22px;cursor:pointer}
@@ -271,7 +291,9 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
 .df .gap{flex:1}
 .bgg{display:inline-block;margin-left:6px;padding:0 6px;border-radius:4px;background:light-dark(#fde7d9,#4a2a1a);color:light-dark(#b4441a,#ffb48a);font:700 11px/18px Rubik,sans-serif;font-style:normal;letter-spacing:.02em;vertical-align:1px}
 .fs h3 small .bgg{margin:0 2px}
-.intro{display:grid;grid-template-columns:128px minmax(0,1fr);gap:12px 16px;padding:16px 0 4px;align-items:start}
+.intro{display:grid;grid-template-columns:128px minmax(0,1fr);gap:10px 16px;padding:16px 0 4px;align-items:start}
+.intro .icv{grid-row:span 2}
+.intro .facts{grid-column:2}
 .icv{width:128px;height:128px;border-radius:8px;overflow:hidden;background:var(--c);box-shadow:5px 0 0 color-mix(in srgb,var(--c) 45%,#000)}
 .icv img{display:block;width:100%;height:100%;object-fit:cover}
 .icv .ph{display:flex;align-items:flex-end;width:100%;height:100%;padding:10px;color:#fff;font:900 16px/1.2 "Noto Sans TC",sans-serif;background:linear-gradient(150deg,color-mix(in srgb,var(--c) 70%,#fff),var(--c) 45%,color-mix(in srgb,var(--c) 70%,#000));word-break:break-all}
@@ -287,7 +309,7 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
 .demo .lnk{min-height:0;padding:0 0 0 6px;font-size:13px}
 .mh{font-size:20px;margin-top:18px;padding-top:18px;border-top:1px solid var(--line)}
 .mh+.fs{border-top:0}
-@media(max-width:520px){.intro{grid-template-columns:100px minmax(0,1fr)}.icv{width:100px;height:100px}}
+@media(max-width:520px){.intro{grid-template-columns:96px minmax(0,1fr)}.icv{width:96px;height:96px}.intro .icv{grid-row:auto}.intro .facts{grid-column:1/-1}}
 .sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px}
 .sw button{display:grid;justify-items:center;gap:2px;padding:8px 4px 6px;border:2px solid var(--line);border-radius:12px;background:var(--card);cursor:pointer;font-size:13px;color:var(--mute)}
 .sw button[aria-pressed=true]{border-color:var(--ink);color:var(--ink);font-weight:700}
@@ -385,6 +407,6 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
-<script type="module" src="app.js?v=8"></script>
+<script type="module" src="app.js?v=9"></script>
 </body>
 </html>

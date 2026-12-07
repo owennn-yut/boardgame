@@ -377,7 +377,7 @@ function renderIntro(){
   const note = t.src === "bgg"
     ? (t.demo ? '<p class="demo">類型、機制、最佳人數和 BGG 評分目前是示意資料，串上 BGG 後會換成真的。</p>' : "")
     : `<p class="demo">BGG 上沒有這款，資料由${who === "你" ? "你" : " " + who + " "}填寫。${canEditIntro && $("#introEdit").hidden ? '<button type="button" class="lnk" id="introEditBtn">編輯遊戲資料</button>' : ""}</p>`;
-  $("#intro").innerHTML = `<div class="icv" style="--c:${hue(id)}">${face}</div><div class="ith"><h3>${esc(t.zh || "未命名")}</h3>${sub(t) ? `<p class="ien">${esc(sub(t))}</p>` : ""}<div class="facts">${f.join("")}</div></div>${chips("類型", t.cats)}${chips("機制", t.mechs)}${note}`;
+  $("#intro").innerHTML = `<div class="icv" style="--c:${hue(id)}">${face}</div><div class="ith"><h3>${esc(t.zh || "未命名")}</h3>${sub(t) ? `<p class="ien">${esc(sub(t))}</p>` : ""}</div>${f.length ? `<div class="facts">${f.join("")}</div>` : ""}${chips("類型", t.cats)}${chips("機制", t.mechs)}${note}`;
 }
 function readIntroForm(){ const v = k => $("#f-"+k).value.trim(); return normMeta({zh:v("zh"), en:v("en"), year:v("year"), pmin:v("pmin"), pmax:v("pmax"), time:v("time"), wt:v("wt"), by:me.uid}); }
 function paintCover(){ $("#f-cvp").innerHTML = edCover ? `<img src="${esc(edCover)}" alt="封面">` : "<span>還沒有封面</span>"; $("#f-cvrm").hidden = !edCover; if (cur) renderIntro(); }
@@ -527,6 +527,7 @@ function profileDoc(ch){
 }
 function setMp(c){
   c = okColor(c) || MP0; document.documentElement.style.setProperty("--mp", c);
+  if (window.bgbIcon) window.bgbIcon(c);
   const mi = $("#meI"); mi.style.background = c; mi.style.color = inkOn(c);
   document.querySelectorAll("#ac-sw button").forEach(b => b.setAttribute("aria-pressed", b.dataset.c === c));
   $("#ac-color").value = c;
@@ -584,7 +585,7 @@ function signedIn(u){
   const err = e => { console.error(e); warn("讀不到雲端資料，請重新整理頁面。如果一直這樣，請截圖給網站管理者。"); };
   subs.push(api.watchMine(u.uid, (o, cache) => { const n = {}; for (const k in o) if (okId(k)) n[k] = norm(o[k]); mine = n; ready.mine = true; online = !cache; refresh(); }, err));
   subs.push(api.watchReviews(o => { const n = {}; for (const k in o) n[k] = normRev(o[k]); reviews = n; ready.rev = true; buildComm(); refresh(); }, err));
-  subs.push(api.watchProfiles(o => { const n = {}; for (const k in o) n[k] = {name:s0(o[k] && o[k].name, 20), created:numv(o[k] && o[k].created) || 0, color:okColor(o[k] && o[k].color)}; profiles = n; ensureProfile(); $("#meN").textContent = myName(); $("#meI").textContent = first(myName()); setMp(myColor()); refresh(); }, err));
+  subs.push(api.watchProfiles(o => { const n = {}; for (const k in o) n[k] = {name:s0(o[k] && o[k].name, 20), created:numv(o[k] && o[k].created) || 0, color:okColor(o[k] && o[k].color)}; profiles = n; ensureProfile(); { const mc = me && profiles[me.uid] && profiles[me.uid].color; if (mc) try { localStorage.setItem(MPKEY, mc); } catch (e) {} } $("#meN").textContent = myName(); $("#meI").textContent = first(myName()); setMp(myColor()); refresh(); }, err));
   subs.push(api.watchGames(o => { const n = {}; for (const k in o) if (okId(k)) n[k] = normMeta(o[k]); shared = n; }, err));
   $("#meN").textContent = myName(); $("#meI").textContent = first(myName()); setMp(myColor()); $("#mpBtn").disabled = false;
   route();
