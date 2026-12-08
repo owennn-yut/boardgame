@@ -72,14 +72,18 @@ function normRev(v){
   return {gameId:s0(v.gameId,120),uid:s0(v.uid,128),zh:s0(v.zh)||"未命名",en:s0(v.en),rating:rate0(v.rating),note:s0(v.note,2000),
     tags:Array.isArray(v.tags)?v.tags.filter(t=>typeof t==="string").slice(0,20):[],played:!!v.played,want:!!v.want,upd:numv(v.upd)||0};
 }
-function normMeta(v){ const n = norm(v); return {zh:n.zh,en:n.en,year:n.year,pmin:n.pmin,pmax:n.pmax,time:n.time,wt:n.wt,by:s0(v&&v.by,128)}; }
+function normMeta(v){
+  const n = norm(v), list = a => Array.isArray(a) ? a.filter(x => typeof x === "string" && x).map(x => x.slice(0, 12)).slice(0, 8) : [];
+  let best = numv(v && v.best); if (best !== null && (best < 1 || best > 100)) best = null;
+  return {zh:n.zh,en:n.en,year:n.year,pmin:n.pmin,pmax:n.pmax,best,time:n.time,wt:n.wt,cats:list(v && v.cats),mechs:list(v && v.mechs),cover:validCover(v && v.cover),by:s0(v&&v.by,128)};
+}
 
 /* ---------- state ---------- */
 let api = null, me = null, mine = {}, reviews = {}, profiles = {}, shared = {}, COMM = {};
 let ready = {mine:false, rev:false}, online = false, view = "home", fl = {}, tt = null, subs = [];
 const CORE = ["zh","en","year","pmin","pmax","time","wt"];
 function core(id){ const s = CATI[id] || shared[id]; const o = {}; if (s) CORE.forEach(k => { if (s[k] != null && s[k] !== "") o[k] = s[k]; }); return o; }
-const all = () => Object.keys(mine).map(id => Object.assign({id}, mine[id], core(id)));
+const all = () => Object.keys(mine).map(id => { const o = Object.assign({id}, mine[id], core(id)); if (!o.cover && shared[id] && shared[id].cover) o.cover = shared[id].cover; return o; });
 // 示意資料：串上 BGG 之前，內建遊戲的類型、機制、最佳人數和 BGG 評分先用固定的假資料
 const CATS = ["經濟","工業／製造","太空探索","動物","文明","城市建設","奇幻","科幻","歷史","探險","派對遊戲","推理","戰爭","農業","交通運輸","卡牌遊戲"];
 const MECHS = ["工人放置","手牌管理","引擎構築","牌庫構築","區域控制","拍賣競標","板塊放置","合作","網路建設","擲骰","行動選擇","集合收集","陣營對抗","推理","談判"];
@@ -165,7 +169,7 @@ function opsFor(id, o, meta){
   if (o.played || o.want || o.rating || o.note)
     ops.push({t:"set", p:["reviews", rid], data:{gameId:id, uid:me.uid, zh:o.zh, en:o.en, rating:o.rating, note:o.note, tags:o.tags, played:o.played, want:o.want, upd:o.upd}});
   else if (reviews[rid]) ops.push({t:"del", p:["reviews", rid]});
-  if (meta) ops.push({t:"set", p:["games", id], data:{zh:meta.zh, en:meta.en, year:meta.year, pmin:meta.pmin, pmax:meta.pmax, time:meta.time, wt:meta.wt, by:me.uid}});
+  if (meta) ops.push({t:"set", p:["games", id], data:{zh:meta.zh, en:meta.en, year:meta.year, pmin:meta.pmin, pmax:meta.pmax, best:meta.best, time:meta.time, wt:meta.wt, cats:meta.cats, mechs:meta.mechs, cover:meta.cover, by:me.uid}});
   else if (id.startsWith("c-") && !shared[id] && !COMM[id])
     ops.push({t:"set", p:["games", id], data:{zh:o.zh, en:o.en, year:o.year, pmin:o.pmin, pmax:o.pmax, time:o.time, wt:o.wt, by:me.uid}});
   return ops;
@@ -366,7 +370,8 @@ const ed = $("#ed"), add = $("#add"), acct = $("#acct");
 let cur = null, isNew = false, edRate = null, edTags = [], delArm = false, edCover = "", curIntro = {}, canEditIntro = false;
 function renderIntro(){
   const t = curIntro, id = cur;
-  const face = edCover ? `<img src="${esc(edCover)}" alt="">` : `<span class="ph">${esc(t.zh || "")}</span>`;
+  const pic = edCover || t.cover || "";
+  const face = pic ? `<img src="${esc(pic)}" alt="">` : `<span class="ph">${esc(t.zh || "")}</span>`;
   const f = [];
   if (players(t)) f.push(`<span>${esc(players(t))}${t.best ? `・最佳 ${t.best} 人` : ""}</span>`);
   if (t.time) f.push(`<span>${esc(t.time)} 分鐘</span>`);
@@ -379,7 +384,25 @@ function renderIntro(){
     : `<p class="demo">BGG 上沒有這款，資料由${who === "你" ? "你" : " " + who + " "}填寫。${canEditIntro && $("#introEdit").hidden ? '<button type="button" class="lnk" id="introEditBtn">編輯遊戲資料</button>' : ""}</p>`;
   $("#intro").innerHTML = `<div class="icv" style="--c:${hue(id)}">${face}</div><div class="ith"><h3>${esc(t.zh || "未命名")}</h3>${sub(t) ? `<p class="ien">${esc(sub(t))}</p>` : ""}</div>${f.length ? `<div class="facts">${f.join("")}</div>` : ""}${chips("類型", t.cats)}${chips("機制", t.mechs)}${note}`;
 }
-function readIntroForm(){ const v = k => $("#f-"+k).value.trim(); return normMeta({zh:v("zh"), en:v("en"), year:v("year"), pmin:v("pmin"), pmax:v("pmax"), time:v("time"), wt:v("wt"), by:me.uid}); }
+let inCats = [], inMechs = [], inCover = "";
+function paintIntroForm(){
+  const chips = (all, sel, key) => all.map(x => `<button type="button" data-${key}="${esc(x)}" aria-pressed="${sel.includes(x)}">${esc(x)}</button>`).join("");
+  $("#f-icats").innerHTML = chips(CATS, inCats, "icat"); $("#f-imechs").innerHTML = chips(MECHS, inMechs, "imech");
+  $("#f-icvrm").hidden = !inCover;
+}
+function readIntroForm(){ const v = k => $("#f-"+k).value.trim(); return normMeta({zh:v("zh"), en:v("en"), year:v("year"), pmin:v("pmin"), pmax:v("pmax"), best:v("best"), time:v("time"), wt:v("wt"), cats:inCats, mechs:inMechs, cover:inCover, by:me.uid}); }
+function introChanged(){ curIntro = Object.assign({}, curIntro, readIntroForm(), {by:me.uid}); renderIntro(); }
+$("#introEdit").addEventListener("click", e => {
+  const c = e.target.closest("[data-icat]"), m = e.target.closest("[data-imech]");
+  if (c) { const x = c.dataset.icat; inCats = inCats.includes(x) ? inCats.filter(y => y !== x) : [...inCats, x].slice(0, 8); c.setAttribute("aria-pressed", inCats.includes(x)); introChanged(); }
+  if (m) { const x = m.dataset.imech; inMechs = inMechs.includes(x) ? inMechs.filter(y => y !== x) : [...inMechs, x].slice(0, 8); m.setAttribute("aria-pressed", inMechs.includes(x)); introChanged(); }
+});
+$("#f-icvfile").addEventListener("change", async e => {
+  const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f) return;
+  try { inCover = await shrinkImage(f); $("#f-icvurl").value = ""; paintIntroForm(); introChanged(); } catch (x) { console.error(x); toast("讀不到這張照片，換一張試試"); }
+});
+$("#f-icvurl").addEventListener("change", e => { const u = e.target.value.trim(); if (!u) return; if (!validCover(u)) { toast("圖片網址要用 https:// 開頭"); return; } inCover = u; paintIntroForm(); introChanged(); });
+$("#f-icvrm").addEventListener("click", () => { inCover = ""; $("#f-icvurl").value = ""; paintIntroForm(); introChanged(); });
 function paintCover(){ $("#f-cvp").innerHTML = edCover ? `<img src="${esc(edCover)}" alt="封面">` : "<span>還沒有封面</span>"; $("#f-cvrm").hidden = !edCover; if (cur) renderIntro(); }
 async function shrinkImage(file){
   const url = URL.createObjectURL(file);
@@ -417,6 +440,8 @@ function openEd(id, base){
   canEditIntro = id.startsWith("c-") && (!shared[id] || shared[id].by === me.uid);
   $("#edT").textContent = isNew ? "加入我的記錄" : "遊戲";
   CORE.forEach(k => { $("#f-"+k).value = curIntro[k] ?? ""; });
+  $("#f-best").value = curIntro.best ?? ""; inCats = [...(curIntro.cats || [])]; inMechs = [...(curIntro.mechs || [])]; inCover = curIntro.cover || "";
+  $("#f-icvurl").value = inCover.startsWith("https://") ? inCover : ""; paintIntroForm();
   $("#introEdit").hidden = !(canEditIntro && isNew && !shared[id]);
   ["plays","last","note","price","bought","shop","budget"].forEach(k => { $("#f-"+k).value = g[k] ?? ""; });
   $("#f-prio").value = String(g.prio); $("#f-played").checked = g.played; $("#f-want").checked = g.want;
@@ -427,7 +452,7 @@ function openEd(id, base){
 }
 function openGame(id){ if (mine[id]) return openEd(id); const m = introFor(id); if (m && okId(id)) openEd(id, {zh:m.zh, en:m.en, year:m.year, pmin:m.pmin, pmax:m.pmax, time:m.time, wt:m.wt, tags:[]}); }
 $("#intro").addEventListener("click", e => { if (e.target.closest("#introEditBtn")) { $("#introEdit").hidden = false; renderIntro(); $("#f-zh").focus(); } });
-$("#introEdit").addEventListener("input", () => { curIntro = Object.assign({}, curIntro, readIntroForm(), {by:me.uid}); renderIntro(); });
+$("#introEdit").addEventListener("input", e => { if (e.target.id !== "f-icvurl") introChanged(); });
 $("#f-played").addEventListener("change", e => { if (e.target.checked && !$("#f-plays").value) $("#f-plays").value = 1; sync(); });
 document.querySelectorAll("[name=own]").forEach(r => r.addEventListener("change", () => { if (ownVal() === "owned" && !$("#f-bought").value) $("#f-bought").value = today(); sync(); }));
 $("#f-rc").addEventListener("click", () => { edRate = null; paintRate(); });
@@ -465,13 +490,14 @@ function renderAdd(){
   const mineHit = t ? all().filter(mt).slice(0,5) : [], cat = lib.slice(0, t ? 30 : 80);
   const info = c => [c.en && c.en !== c.zh ? c.en : "", c.year || "", players(c), commLine(c.id)].filter(Boolean).join(" · ");
   let h = mineHit.map(g => `<li><button type="button" data-open="${esc(g.id)}">${coverHTML(g, "sm")}<span><b>${esc(g.zh)}</b><small>${esc(sub(g))}</small></span><em class="have">已在記錄裡</em></button></li>`).join("");
-  h += cat.map(c => `<li><button type="button" data-pick="${esc(c.id)}"><span class="cover sm" style="--c:${hue(c.id)}"><span>${esc(first(c.zh))}</span></span><span><b>${esc(c.zh)}</b><small>${esc(info(c))}</small></span></button></li>`).join("");
+  h += cat.map(c => `<li><button type="button" data-pick="${esc(c.id)}">${coverHTML(c, "sm")}<span><b>${esc(c.zh)}</b><small>${esc(info(c))}</small></span></button></li>`).join("");
   if (raw && !cat.some(c => c.zh === raw) && !mineHit.some(g => g.zh === raw)) h += `<li><button type="button" data-custom><span class="cust">＋ 自訂新增「${esc(raw)}」</span></button></li>`;
   $("#a-res").innerHTML = h || '<li class="none">遊戲庫的都加過了。輸入名稱就能自訂新增。</li>';
   $("#a-hd").textContent = t ? "搜尋結果" : "遊戲庫（朋友評過的排前面）";
 }
 function openAdd(t){ $("#a-q").value = t || ""; renderAdd(); add.showModal(); $("#a-q").focus(); }
 $("#a-q").addEventListener("input", renderAdd);
+$("#addCustom").addEventListener("click", () => { const raw = $("#a-q").value.trim(); add.close(); openEd("c-" + Date.now().toString(36) + Math.random().toString(36).slice(2,5), {zh:raw}); if (!raw) $("#f-zh").focus(); });
 $("#addBtn").addEventListener("click", () => openAdd(""));
 
 /* ---------- stars ---------- */

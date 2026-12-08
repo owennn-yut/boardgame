@@ -5,6 +5,14 @@ service cloud.firestore {
     function me() { return request.auth.uid; }
     function optStr(d, k, n) { return !(k in d) || d[k] == null || (d[k] is string && d[k].size() <= n); }
     function optNum(d, k) { return !(k in d) || d[k] == null || d[k] is number; }
+    function optList(d, k) { return !(k in d) || d[k] == null || (d[k] is list && d[k].size() <= 8); }
+    function validGame(d) {
+      return d.keys().hasOnly(['zh', 'en', 'year', 'pmin', 'pmax', 'best', 'time', 'wt', 'cats', 'mechs', 'cover', 'by'])
+        && d.zh is string && d.zh.size() <= 200
+        && optStr(d, 'en', 200) && optStr(d, 'cover', 200000)
+        && optNum(d, 'year') && optNum(d, 'pmin') && optNum(d, 'pmax') && optNum(d, 'best') && optNum(d, 'time') && optNum(d, 'wt')
+        && optList(d, 'cats') && optList(d, 'mechs');
+    }
 
     // 暱稱：登入的人都看得到，只能改自己的
     match /profiles/{uid} {
@@ -43,14 +51,10 @@ service cloud.firestore {
       allow read: if signedIn();
       allow create: if signedIn()
         && request.resource.data.by == me()
-        && request.resource.data.keys().hasOnly(['zh', 'en', 'year', 'pmin', 'pmax', 'time', 'wt', 'by'])
-        && request.resource.data.zh is string && request.resource.data.zh.size() <= 200
-        && optStr(request.resource.data, 'en', 200)
-        && optNum(request.resource.data, 'year') && optNum(request.resource.data, 'pmin')
-        && optNum(request.resource.data, 'pmax') && optNum(request.resource.data, 'time') && optNum(request.resource.data, 'wt');
+        && validGame(request.resource.data);
       allow update: if signedIn() && resource.data.by == me()
         && request.resource.data.by == me()
-        && request.resource.data.keys().hasOnly(['zh', 'en', 'year', 'pmin', 'pmax', 'time', 'wt', 'by']);
+        && validGame(request.resource.data);
       allow delete: if false;
     }
   }
