@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "40";
+const APP_VERSION = "41";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -49,6 +49,11 @@ const EXTRA = {played:{last:"最近遊玩"},owned:{bought:"購買日期"},wish:{
 const DEF = {all:"upd",played:"rate",wantplay:"comm",owned:"bought",wish:"prio"};
 
 const $ = s => document.querySelector(s);
+// 使用說明（登入前後都能開）
+document.addEventListener("click", e => {
+  const h = e.target.closest("[data-help]"); if (h) { const d = $("#help"), a = $("#acct"); if (a && a.open) a.close(); d.showModal(); d.querySelector(".db").scrollTop = 0; d.scrollTop = 0; return; }
+  const g = e.target.closest("[data-goto]"); if (g) { const t = document.getElementById(g.dataset.goto); if (t) t.scrollIntoView({behavior:"smooth", block:"start"}); }
+});
 const MPS = [["紅","#d63a2a"],["藍","#2f6fd0"],["綠","#2f9a4a"],["黃","#f2c21b"],["紫","#7b4bb8"],["橘","#ee7a1f"],["粉","#e85d9a"],["青","#1fa5a0"],["黑","#2b2b2e"],["白","#f4f1ea"]];
 const MP0 = "#d63a2a", MPKEY = "bgb-meeple";
 const okColor = c => typeof c === "string" && /^#[0-9a-fA-F]{6}$/.test(c) ? c.toLowerCase() : "";

@@ -137,6 +137,7 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area
    <button class="btn gbtn" type="button" id="au-google">用 Google 帳號登入</button>
    <p class="err" id="au-err" role="alert"></p>
    <p class="fine">朋友會看到你的暱稱、評分、心得、玩過和想玩；價格、通路和想買清單只有你看得到。暱稱一開始用你的 Google 名字，登入後可以改。</p>
+   <p class="fine"><button type="button" class="lnk" data-help>第一次用？看使用說明</button></p>
   </div>
  </div>
 </section>
@@ -280,12 +281,17 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area
 .seg3.pf{grid-template-columns:repeat(3,auto)}
 .pf button{padding:0 16px;height:38px}
 </style>
-<footer class="band foot"><div class="in"><span id="mode">載入中…</span><span>BGG 評分和排名資料來源：<a href="https://boardgamegeek.com" target="_blank" rel="noopener">BoardGameGeek</a>（2026/12/7）・人數、時間、重度是約值</span></div></footer>
+<footer class="band foot"><div class="in"><span id="mode">載入中…</span><button type="button" class="lnk" data-help>使用說明</button><span>BGG 評分和排名資料來源：<a href="https://boardgamegeek.com" target="_blank" rel="noopener">BoardGameGeek</a>（2026/12/7）・人數、時間、重度是約值</span></div></footer>
 
 <style>
 dialog{width:min(620px,calc(100% - 24px));max-height:min(92svh,920px);padding:0;border:0;border-radius:18px;background:var(--bg);color:var(--ink);box-shadow:0 24px 70px rgba(0,0,0,.4)}
 dialog::backdrop{background:rgba(24,14,9,.58)}
 @media(max-width:600px){dialog{width:100%;max-width:100%;height:100%;max-height:100%;margin:0;border-radius:0}}
+.help{line-height:1.7}.help .fs{scroll-margin-top:80px}.help .hl{margin:14px 0 4px;font-size:15px}.help h4{margin:6px 0 -4px;font:900 15px "Noto Sans TC",sans-serif}
+.help ol,.help ul{margin:0;padding-left:1.3em;display:grid;gap:6px}.help p{margin:0}
+.htoc{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 6px}.htoc button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:5px 12px;font-size:14px;cursor:pointer;color:var(--ink)}
+.ht{width:100%;border-collapse:collapse;font-size:14px}.ht th,.ht td{text-align:left;vertical-align:top;padding:7px 8px;border-bottom:1px solid var(--line)}.ht th{color:var(--mute);font-weight:700}.ht td:first-child{white-space:nowrap;font-weight:700;padding-right:12px}
+@media(max-width:520px){.ht td:first-child{white-space:normal;min-width:5.5em}}
 .dh{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 20px;background:var(--bg);border-bottom:1px solid var(--line)}
 .dh h2{font-size:24px}
 .x{flex:none;width:44px;height:44px;border:0;background:var(--soft);border-radius:50%;font-size:22px;cursor:pointer}
@@ -485,6 +491,122 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
  </div>
 </dialog>
 
+<dialog id="help" aria-labelledby="hpT">
+ <div class="dh"><h2 id="hpT">使用說明</h2><button type="button" class="x" data-close aria-label="關閉">×</button></div>
+ <div class="db help">
+  <p class="hl">桌遊吧是朋友間共用的桌遊記錄：每個人記自己玩過、想玩、買了哪些遊戲，也能看到大家的平均分數和心得。</p>
+  <nav class="htoc" aria-label="章節"><button type="button" data-goto="h-start">開始使用</button><button type="button" data-goto="h-add">加入遊戲</button><button type="button" data-goto="h-rec">記錄一款遊戲</button><button type="button" data-goto="h-tabs">各個分頁</button><button type="button" data-goto="h-find">搜尋與篩選</button><button type="button" data-goto="h-priv">誰看得到什麼</button><button type="button" data-goto="h-help">遇到問題時</button></nav>
+
+  <section class="fs" id="h-start"><h3>開始使用</h3>
+   <ol>
+    <li><b>用 Google 登入。</b>按「用 Google 帳號登入」。資料存在雲端，換手機、清掉瀏覽器都不會不見。</li>
+    <li><b>用一般瀏覽器開。</b>從 LINE 點連結會自動改用外部瀏覽器開。其他 App 內建的瀏覽器沒辦法用 Google 登入，請改用 Safari 或 Chrome 開。</li>
+    <li><b>加到手機主畫面。</b>iPhone 在 Safari 按分享鍵，選「加入主畫面」。Android 在 Chrome 選單裡選「加到主畫面」。之後就像 App 一樣從桌面打開。</li>
+    <li><b>改暱稱和米寶顏色。</b>點右上角的頭像打開「我的帳號」。暱稱是朋友看到的名字。米寶顏色有 10 種，左上角的米寶、朋友頁的頭像和主畫面圖示都會換成這個顏色。</li>
+   </ol>
+   <p>頁尾顯示「☁ 已同步」就代表資料已經存到雲端。沒網路時也能記，連上網路後會自動上傳。</p>
+  </section>
+
+  <section class="fs" id="h-add"><h3>加入遊戲</h3>
+   <p>按上方的「＋ 新增遊戲」，從遊戲庫挑一款，或自己新增 BGG 上沒有的遊戲。</p>
+   <ul>
+    <li><b>遊戲庫：</b>目前內建約 70 款熱門遊戲。朋友評過的排最前面，其他照 BGG 排名排，每款都標有 BGG 評分。</li>
+    <li><b>搜尋：</b>輸入中文或原文名都可以。已經在你記錄裡的遊戲會標「已在記錄裡」。</li>
+    <li><b>篩選：</b>按「篩選」可以依人數、最佳人數、重度、類型、機制找同類型的遊戲。</li>
+    <li><b>自己新增：</b>找不到時按最下面的「自己新增這款遊戲」，填中文、原文、封面、人數、最佳人數、時間、重度、類型和機制。</li>
+   </ul>
+   <p>自己新增的遊戲大家都能補充和修改，遊戲頁上會寫是誰新增、誰最後修改。管理者可以刪除重複或錯誤的遊戲。</p>
+  </section>
+
+  <section class="fs" id="h-rec"><h3>記錄一款遊戲</h3>
+   <p>點任何一款遊戲會打開遊戲頁：上半部是遊戲介紹，下半部「我的記錄」是你自己填的，填完按「儲存」。</p>
+   <h4>遊戲介紹</h4>
+   <ul>
+    <li><b>基本資料：</b>人數、最佳人數、時間、重度、類型和機制。這部分不能改，資料來自 BGG。</li>
+    <li><b>BGG 評分和排名：</b>點一下會打開這款遊戲的 BGG 頁面。</li>
+    <li><b>大家的評分：</b>朋友的平均分數、幾人玩過、幾人想玩，以及大家的心得。</li>
+    <li><b>哪裡玩得到：</b>朋友玩過或說有這款的桌遊店，還有哪些朋友標了已購。</li>
+   </ul>
+   <h4>玩過或想玩</h4>
+   <p>「玩過」和「想玩」只能選一個，也可以都不選。給了評分會自動算玩過。</p>
+   <ul>
+    <li><b>玩過：</b>下面會出現「遊玩記錄」。按「＋ 新增一次」記日期、地點和當天玩幾場，同一款可以記很多次。地點選桌遊店就填店名，選家裡就填誰家。</li>
+    <li><b>想玩：</b>下面會出現「哪裡玩得到」。按「＋ 新增」記哪家桌遊店有，或哪個朋友有。之後改成玩過，第一筆遊玩記錄會先帶入這個地點。</li>
+   </ul>
+   <p>從玩過改成想玩，存檔後遊玩記錄和評分會被刪掉；從想玩改掉，「哪裡玩得到」會被刪掉。存檔前都會先跳提醒。</p>
+   <h4>評分、標籤、心得</h4>
+   <ul>
+    <li><b>評分：</b>1 到 5 顆星，可以給半顆。按「清除」取消評分。</li>
+    <li><b>標籤：</b>從 12 個標籤複選，例如燒腦、兩人好玩、適合新手。</li>
+    <li><b>心得：</b>寫哪裡好玩、適合幾個人、會不會再開。</li>
+   </ul>
+   <h4>收藏</h4>
+   <ul>
+    <li><b>已購買：</b>可以填價格、購買日期和通路。</li>
+    <li><b>想買：</b>可以填預算和優先度（高、中、低）。</li>
+    <li><b>我的封面照：</b>上傳照片或貼圖片網址，換成你自己那盒的封面，只有你看得到。</li>
+   </ul>
+   <p>不想要這筆記錄時，按「刪除」再確認一次。刪除後畫面下方會出現「復原」，可以馬上救回來。</p>
+  </section>
+
+  <section class="fs" id="h-tabs"><h3>各個分頁</h3>
+   <p>上方有 6 個分頁，「遊玩」和「收藏」點進去後還會再分成兩個小分頁。</p>
+   <table class="ht"><thead><tr><th>分頁</th><th>看得到什麼</th></tr></thead><tbody>
+    <tr><td>總覽</td><td>最近玩過和想玩的遊戲架；玩過幾款、平均給幾分、這個月玩幾場、去過幾個地點；待評分的遊戲、評分分布、我的排行榜</td></tr>
+    <tr><td>全部</td><td>你記錄的所有遊戲，可以照評分、最近更新、名稱、重度、價格、大家的評分排序</td></tr>
+    <tr><td>遊玩</td><td>分成「玩過」和「想玩」。玩過可以照最近遊玩排序，想玩卡片上會寫哪裡玩得到</td></tr>
+    <tr><td>收藏</td><td>分成「已購」和「想買」。已購可以照購買日期排序，想買可以照優先度排序</td></tr>
+    <tr><td>地點</td><td>每個桌遊店和朋友家玩過哪些遊戲、玩了幾場，也包含朋友去過的桌遊店和你想玩的遊戲在哪裡有。可以只看桌遊店或家裡</td></tr>
+    <tr><td>朋友</td><td>朋友的最新心得、大家的排行榜、最多人想玩的遊戲</td></tr>
+   </tbody></table>
+  </section>
+
+  <section class="fs" id="h-find"><h3>搜尋與篩選</h3>
+   <p>上方的搜尋框找的是你自己的記錄，每個分頁找的範圍不同。</p>
+   <table class="ht"><thead><tr><th>在哪裡搜尋</th><th>找得到什麼</th></tr></thead><tbody>
+    <tr><td>總覽、全部、遊玩、收藏</td><td>遊戲名稱（中文或原文）、心得、玩過的地點、想玩記的地點。在總覽打字會直接跳到「全部」</td></tr>
+    <tr><td>地點</td><td>地點名稱，或在那裡玩過的遊戲</td></tr>
+    <tr><td>朋友</td><td>大家評過的遊戲</td></tr>
+   </tbody></table>
+   <p>自己的記錄裡找不到時，下面會出現「到遊戲庫找」，點了就能從遊戲庫加入。</p>
+   <p>清單上方的「篩選」可以組合這些條件，選好後清單上方會列出目前的條件，點 × 可以拿掉單一條件：</p>
+   <ul>
+    <li><b>人數：</b>1 到 9 人以上。勾「只看最佳人數」只留下這個人數最好玩的遊戲。</li>
+    <li><b>重度：</b>輕度、中度、中重、重度。</li>
+    <li><b>類型和機制：</b>只列出你的遊戲裡有用到的標籤。</li>
+    <li><b>我的標籤：</b>你自己加過的標籤，例如燒腦、適合新手。</li>
+   </ul>
+  </section>
+
+  <section class="fs" id="h-priv"><h3>誰看得到什麼</h3>
+   <p>評分、心得和桌遊店是公開給朋友的；日期、誰家、價格這類個人資料只有你看得到。</p>
+   <table class="ht"><thead><tr><th>資料</th><th>誰看得到</th></tr></thead><tbody>
+    <tr><td>暱稱、米寶顏色</td><td>朋友</td></tr>
+    <tr><td>玩過或想玩</td><td>朋友</td></tr>
+    <tr><td>評分、標籤、心得</td><td>朋友</td></tr>
+    <tr><td>遊玩記錄的桌遊店名稱和場數</td><td>朋友</td></tr>
+    <tr><td>想玩記的桌遊店</td><td>朋友</td></tr>
+    <tr><td>有沒有標「已購買」</td><td>朋友</td></tr>
+    <tr><td>自己新增的遊戲資料</td><td>朋友，而且大家都能修改</td></tr>
+    <tr><td>遊玩記錄的日期、誰家</td><td>只有你</td></tr>
+    <tr><td>想玩記的「朋友有」</td><td>只有你</td></tr>
+    <tr><td>想買、預算、優先度</td><td>只有你</td></tr>
+    <tr><td>價格、購買日期、通路</td><td>只有你</td></tr>
+    <tr><td>我的封面照</td><td>只有你</td></tr>
+   </tbody></table>
+  </section>
+
+  <section class="fs" id="h-help"><h3>遇到問題時</h3>
+   <ul>
+    <li><b>存檔失敗：</b>畫面上會跳出提醒和原因。若寫著沒有權限，通常是資料庫規則還沒更新，請通知管理者。</li>
+    <li><b>畫面是舊的：</b>網站有新版時會自動重新整理一次。還是舊畫面的話，手動重新整理就好。</li>
+    <li><b>遊戲資料有錯：</b>內建遊戲的中文名、類型、人數有錯，請告訴管理者。自己新增的遊戲可以在遊戲頁按「編輯遊戲資料」直接改。</li>
+    <li><b>之後的更新：</b>BGG 的申請通過後，搜尋會擴大到 BGG 上所有遊戲，也會補上封面。類型、機制、人數和重度會改用 BGG 的資料。</li>
+   </ul>
+  </section>
+ </div>
+</dialog>
+
 <dialog id="acct" aria-labelledby="acT">
  <div class="dh"><h2 id="acT">我的帳號</h2><button type="button" class="x" data-close aria-label="關閉">×</button></div>
  <div class="db">
@@ -497,7 +619,7 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
    <div class="sw" id="ac-sw" role="group" aria-label="米寶顏色"></div>
   </section>
   <section class="fs"><h3>使用者 ID<small>設定管理者時用得到</small></h3><div class="row"><code class="uid" id="ac-uid"></code><button type="button" class="lnk" id="ac-uidcp">複製</button></div></section>
-  <section class="fs"><div class="row"><button type="button" class="btn ghost" id="ac-out">登出</button></div></section>
+  <section class="fs"><div class="row"><button type="button" class="btn ghost" data-help>使用說明</button><button type="button" class="btn ghost" id="ac-out">登出</button></div></section>
  </div>
 </dialog>
 
@@ -508,6 +630,6 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
-<script type="module" src="app.js?v=40"></script>
+<script type="module" src="app.js?v=41"></script>
 </body>
 </html>
