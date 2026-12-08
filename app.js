@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "25";
+const APP_VERSION = "26";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -170,7 +170,7 @@ function metaFor(id){
 
 /* ---------- backend ---------- */
 async function loadFirebase(){
-  const cfgMod = await import("./config.js?v=4");
+  const cfgMod = await import("./config.js?v=26");
   const cfg = cfgMod.firebaseConfig || {};
   ADMINS = Array.isArray(cfgMod.ADMINS) ? cfgMod.ADMINS.filter(x => typeof x === "string" && x && !/貼|PASTE/i.test(x)) : [];
   if (!cfg.apiKey || /貼|PASTE/i.test(cfg.apiKey)) throw Object.assign(new Error("no-config"), {code:"no-config"});

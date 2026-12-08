@@ -2,8 +2,8 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
-    // 管理者：把 PASTE_ADMIN_UID 換成管理者的使用者 ID（網站「我的帳號」裡可以複製）
-    function isAdmin() { return signedIn() && request.auth.uid in ['PASTE_ADMIN_UID']; }
+    // 管理者：把 bL9OyxjMtAdgZBAZNInlpMIzFpR2 換成管理者的使用者 ID（網站「我的帳號」裡可以複製）
+    function isAdmin() { return signedIn() && request.auth.uid in ['bL9OyxjMtAdgZBAZNInlpMIzFpR2']; }
     function me() { return request.auth.uid; }
     function optStr(d, k, n) { return !(k in d) || d[k] == null || (d[k] is string && d[k].size() <= n); }
     function optNum(d, k) { return !(k in d) || d[k] == null || d[k] is number; }

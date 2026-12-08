@@ -11,4 +11,4 @@ export const firebaseConfig = {
 };
 
 // 管理者的使用者 ID（在網站「我的帳號」裡可以複製）。也要填進 firestore.rules 的 isAdmin()。
-export const ADMINS = ["PASTE_ADMIN_UID"];
+export const ADMINS = ["bL9OyxjMtAdgZBAZNInlpMIzFpR2"];
