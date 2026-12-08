@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "60";
+const APP_VERSION = "61";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -369,7 +369,7 @@ const lastPlay = g => (g.log && g.log.find(x => x.d)) || (g.last ? {d:g.last} : 
 const hnum = id => { let h = 0; for (const c of String(id)) h = (h*31 + c.charCodeAt(0)) >>> 0; return h; };
 function boxHTML(g, cls, arranging){
   const w = g.wt ? Math.round(30 + (Math.min(5, Math.max(1, g.wt)) - 1) * 4) : 36, h = 160 + hnum(g.id) % 5 * 6;
-  return `<button type="button" class="sp ${cls}" style="--c:${hue(g.id)};--w:${w}px;--h:${h}px" ${arranging ? `data-sid="${esc(g.id)}"` : `data-open="${esc(g.id)}"`} aria-label="${esc(g.zh)}${g.rating ? "，" + g.rating + " 分" : ""}">${g.cover ? `<img class="cv" src="${esc(g.cover)}" alt="" loading="lazy" draggable="false">` : ""}<span class="t${[...g.zh].length > 8 ? " sm" : ""}">${esc(g.zh)}</span>${g.rating ? `<i class="r">${g.rating}</i>` : ""}</button>`;
+  return `<button type="button" class="bk ${cls}" style="--c:${hue(g.id)};--w:${w}px;--h:${h}px" ${arranging ? `data-sid="${esc(g.id)}"` : `data-open="${esc(g.id)}"`} aria-label="${esc(g.zh)}${g.rating ? "，" + g.rating + " 分" : ""}">${g.cover ? `<img class="cv" src="${esc(g.cover)}" alt="" loading="lazy" draggable="false">` : ""}<span class="t${[...g.zh].length > 8 ? " sm" : ""}">${esc(g.zh)}</span>${g.rating ? `<i class="r">${g.rating}</i>` : ""}</button>`;
 }
 // 書櫃自己排：順序存在 users/{uid}/games/__shelf，只有自己看得到（id 有「__」，不會被當成一款遊戲）。
 // 沒排過就照預設（玩過照最近玩、想玩照大家評分）；排過之後新加的書放最左邊
@@ -438,7 +438,7 @@ function autoScroll(){
   requestAnimationFrame(autoScroll);
 }
 $("#shelf").addEventListener("pointerdown", e => {
-  const sp = e.target.closest(".rshelf.arr .sp"); if (!sp || e.button > 0) return;
+  const sp = e.target.closest(".rshelf.arr .bk"); if (!sp || e.button > 0) return;
   e.preventDefault(); const row = sp.parentElement;
   drag = {sp, row, x0:e.clientX, x:e.clientX, s0:row.scrollLeft, off:0, id:e.pointerId};
   try { sp.setPointerCapture(e.pointerId); } catch (_) {}
