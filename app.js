@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "47";
+const APP_VERSION = "48";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -368,7 +368,7 @@ function renderShelf(){
   const want = L.filter(g => g.want).sort((a, b) => ((COMM[b.id] && COMM[b.id].avg) || 0) - ((COMM[a.id] && COMM[a.id].avg) || 0));
   const capPlay = g => { const lp = lastPlay(g), x = g.log && g.log[0]; return esc([lp && lp.d ? fmtD(lp.d).slice(5) : "", x ? placeText(x) : ""].filter(Boolean).join(" ")); };
   const capWant = g => commLine(g.id) ? esc("大家 " + COMM[g.id].avg.toFixed(1)) : "";
-  el.innerHTML = `<div class="shead"><h2>總共玩過 ${fmtCount(played.reduce((t, g) => t + pc(g), 0), played.some(g => g.pn))} 場</h2><a href="#played">看全部 →</a></div>
+  el.innerHTML = `<div class="shead"><h2>總共玩過 ${played.length} 款</h2><a href="#played">看全部 →</a></div>
   ${played.length ? `<div class="rshelf">${played.slice(0, 20).map(g => boxHTML(g, "own", capPlay(g))).join("")}</div>` : '<p class="empty-sh">還沒有玩過的記錄。按「＋」新增遊戲，勾「玩過」並記下日期和地點。</p>'}
   ${want.length ? `<div class="shead"><h2>許願清單<span class="cnt0">${want.length}</span></h2><a href="#wantplay">看全部 →</a></div><div class="rshelf">${want.slice(0, 20).map(g => boxHTML(g, "wp", capWant(g))).join("")}</div>` : ""}`;
 }
@@ -388,7 +388,7 @@ function renderHome(){
   const wantL = L.filter(g => g.want).sort((a, b) => ((COMM[b.id] && COMM[b.id].avg) || 0) - ((COMM[a.id] && COMM[a.id].avg) || 0)).slice(0, 6);
   v.innerHTML = `<section class="band"><div class="in">
  <div class="stats">
-  <div class="st"><span class="k">玩過</span><b>${played.length}</b><span class="u">款</span></div>
+  <div class="st"><span class="k">玩過</span><b>${plays}</b><span class="u">場</span></div>
   <div class="st"><span class="k">平均給分</span><b>${avg}</b><span class="u">${rated.length} 款</span></div>
   <div class="st"><span class="k">這個月</span><b>${monthPlays}</b><span class="u">場</span></div>
   <div class="st"><span class="k">去過</span><b>${placeN}</b><span class="u">個地點</span></div>
