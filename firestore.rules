@@ -38,8 +38,9 @@ service cloud.firestore {
       allow create, update: if signedIn()
         && request.resource.data.uid == me()
         && rid == request.resource.data.gameId + '__' + me()
-        && request.resource.data.keys().hasOnly(['gameId', 'uid', 'zh', 'en', 'rating', 'note', 'tags', 'played', 'want', 'upd', 'shops'])
+        && request.resource.data.keys().hasOnly(['gameId', 'uid', 'zh', 'en', 'rating', 'note', 'tags', 'played', 'want', 'upd', 'shops', 'has'])
         && (!('shops' in request.resource.data) || (request.resource.data.shops is list && request.resource.data.shops.size() <= 30))
+        && (!('has' in request.resource.data) || (request.resource.data.has is list && request.resource.data.has.size() <= 10))
         && request.resource.data.zh is string && request.resource.data.zh.size() <= 200
         && optStr(request.resource.data, 'en', 200)
         && optStr(request.resource.data, 'note', 2000)

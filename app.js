@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "38";
+const APP_VERSION = "39";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -106,7 +106,8 @@ function normRev(v){
   v = v && typeof v === "object" ? v : {};
   return {gameId:s0(v.gameId,120),uid:s0(v.uid,128),zh:s0(v.zh)||"未命名",en:s0(v.en),rating:rate0(v.rating),note:s0(v.note,2000),
     tags:Array.isArray(v.tags)?v.tags.filter(t=>typeof t==="string").slice(0,20):[],played:!!v.played,want:!!v.want && !v.played,upd:numv(v.upd)||0,
-    shops:Array.isArray(v.shops)?v.shops.filter(x=>x&&typeof x.n==="string"&&x.n.trim()).map(x=>({n:x.n.trim().slice(0,40),c:Math.min(999,Math.max(1,Math.round(numv(x.c)||1)))})).slice(0,30):[]};
+    shops:Array.isArray(v.shops)?v.shops.filter(x=>x&&typeof x.n==="string"&&x.n.trim()).map(x=>({n:x.n.trim().slice(0,40),c:Math.min(999,Math.max(1,Math.round(numv(x.c)||1)))})).slice(0,30):[],
+    has:Array.isArray(v.has)?v.has.filter(x=>typeof x==="string"&&x.trim()).map(x=>x.trim().slice(0,40)).slice(0,10):[]};
 }
 // 公開的只有桌遊店：店名和在那裡玩了幾場；日期和誰家不公開
 function shopsOf(log){
@@ -169,6 +170,16 @@ function buildComm(){
         ge.users.add(r.uid); ge.plays += x.c; sh.games.set(r.gameId, ge); SHOPS.set(k, sh);
       }
     }
+    for (const n of r.has || []) {
+      const k = "shop|" + n.toLowerCase();
+      const gs = g.shops || (g.shops = new Map()), e = gs.get(k) || {name:n, users:new Set(), plays:0};
+      (e.has || (e.has = new Set())).add(r.uid); gs.set(k, e);
+      if (me && r.uid !== me.uid) {
+        const sh = SHOPS.get(k) || {k, name:n, games:new Map(), users:new Set()};
+        const ge = sh.games.get(r.gameId) || {id:r.gameId, zh:r.zh, en:r.en, users:new Set(), plays:0};
+        (ge.has || (ge.has = new Set())).add(r.uid); sh.games.set(r.gameId, ge); SHOPS.set(k, sh);
+      }
+    }
   }
   for (const g of Object.values(m)){ g.n = g.rs.length; g.avg = g.n ? g.rs.reduce((a,b)=>a+b,0)/g.n : null; g.list.sort((a,b)=>b.upd-a.upd); }
   COMM = m;
@@ -218,11 +229,12 @@ async function loadFirebase(){
   };
 }
 
+const hasOf = o => { const h = o.want ? (o.avail || []).filter(x => x.w === "shop").map(x => x.n).slice(0, 10) : []; return h.length ? {has:h} : {}; };
 function opsFor(id, o, meta){
   const ops = [{t:"set", p:["users", me.uid, "games", id], data:o}];
   const rid = id + "__" + me.uid;
   if (o.played || o.want || o.rating || o.note)
-    ops.push({t:"set", p:["reviews", rid], data:{gameId:id, uid:me.uid, zh:o.zh, en:o.en, rating:o.rating, note:o.note, tags:o.tags, played:o.played, want:o.want, upd:o.upd, shops:shopsOf(o.log)}});
+    ops.push({t:"set", p:["reviews", rid], data:{gameId:id, uid:me.uid, zh:o.zh, en:o.en, rating:o.rating, note:o.note, tags:o.tags, played:o.played, want:o.want, upd:o.upd, shops:shopsOf(o.log), ...hasOf(o)}});
   else if (reviews[rid]) ops.push({t:"del", p:["reviews", rid]});
   if (meta) ops.push({t:"set", p:["games", id], data:{zh:meta.zh, en:meta.en, year:meta.year, pmin:meta.pmin, pmax:meta.pmax, best:meta.best, ...(meta.best2 ? {best2:meta.best2} : {}), time:meta.time, wt:meta.wt, cats:meta.cats, mechs:meta.mechs, cover:meta.cover, by:(shared[id] && shared[id].by) || me.uid, eby:me.uid, eupd:Date.now()}});
   else if (id.startsWith("c-") && !shared[id] && !COMM[id])
@@ -408,7 +420,7 @@ function renderPlaces(){
   for (const sh of SHOPS.values()) {
     const p = map.get(sh.k) || {k:sh.k, w:"shop", name:sh.name, plays:0, last:"", rows:new Map(), fusers:new Set()};
     sh.users.forEach(u => p.fusers.add(u));
-    for (const ge of sh.games.values()) { const r = p.rows.get(ge.id) || {id:ge.id, g:mine[ge.id] ? all().find(x => x.id === ge.id) : null, zh:ge.zh, en:ge.en, my:0, last:"", fu:0, fp:0}; r.fu = ge.users.size; r.fp = ge.plays; p.rows.set(ge.id, r); }
+    for (const ge of sh.games.values()) { const r = p.rows.get(ge.id) || {id:ge.id, g:mine[ge.id] ? all().find(x => x.id === ge.id) : null, zh:ge.zh, en:ge.en, my:0, last:"", fu:0, fp:0}; r.fu = ge.users.size; r.fp = ge.plays; r.fh = ge.has ? ge.has.size : 0; p.rows.set(ge.id, r); }
     map.set(sh.k, p);
   }
   // 想玩的遊戲：記在「哪裡玩得到」的桌遊店或朋友家
@@ -421,10 +433,10 @@ function renderPlaces(){
   P.sort((a, b) => b.score - a.score || (b.last || "").localeCompare(a.last || ""));
   const shown = P.filter(p => plf === "all" || p.w === plf);
   const owned = L.filter(g => g.own === "owned"), ownShown = owned.filter(g => hitName(g.zh, g.en));
-  const myPlays = P.reduce((a, p) => a + p.plays, 0), mine0 = P.filter(p => p.plays && p.name !== "沒填地點").length, friendsOnly = P.filter(p => !p.plays).length;
+  const myPlays = P.reduce((a, p) => a + p.plays, 0), mine0 = P.filter(p => p.plays && p.name !== "沒填地點").length, friendsOnly = P.filter(p => !p.plays && p.fusers.size).length;
   const cov = r => r.g ? coverHTML(r.g, "sm") : coverHTML({id:r.id, zh:r.zh, cover:(shared[r.id] && shared[r.id].cover) || ""}, "sm");
   const row = (r, info) => `<li><button type="button" ${r.g ? `data-open="${esc(r.id)}"` : `data-game="${esc(r.id)}"`}>${cov(r)}<span><b>${esc(r.zh)}</b><small>${esc(info)}</small></span></button></li>`;
-  const info = r => [r.want ? "想玩・" + (((r.g && r.g.avail || []).find(x => x.w === "home" && placeKey(x) === r.pk)) ? availText(r.g.avail.find(x => x.w === "home" && placeKey(x) === r.pk)) : "這裡有") : "", r.my ? `我 ${r.my} 場${r.last ? "（最近 " + fmtD(r.last) + "）" : ""}` : "", r.fu ? `朋友 ${r.fu} 人玩過` : "", r.g && r.g.rating ? `我給 ${r.g.rating.toFixed(1)}` : ""].filter(Boolean).join("・");
+  const info = r => [r.want ? "想玩・" + (((r.g && r.g.avail || []).find(x => x.w === "home" && placeKey(x) === r.pk)) ? availText(r.g.avail.find(x => x.w === "home" && placeKey(x) === r.pk)) : "這裡有") : "", r.my ? `我 ${r.my} 場${r.last ? "（最近 " + fmtD(r.last) + "）" : ""}` : "", r.fu ? `朋友 ${r.fu} 人玩過` : "", r.fh ? `朋友說這裡有` : "", r.g && r.g.rating ? `我給 ${r.g.rating.toFixed(1)}` : ""].filter(Boolean).join("・");
   const card = p => { const rows = [...p.rows.values()].map(r => Object.assign(r, {pk:p.k})).sort((a, b) => (b.want ? 1e6 : 0) + b.my * 10 + b.fu - ((a.want ? 1e6 : 0) + a.my * 10 + a.fu));
     const head = [p.w === "shop" ? "桌遊店" : p.w === "home" ? "家裡" : "其他", `${rows.length} 款`, p.plays ? `我 ${p.plays} 場` : "我還沒去過", p.fusers.size ? `朋友 ${p.fusers.size} 人` : "", p.nWant ? `想玩 ${p.nWant} 款` : ""].filter(Boolean).join("・");
     return `<article class="pc${p.plays ? "" : " fr"}"><header><i class="pi k-${p.w}">${ICON[p.w] || ICON.x}</i><div><h3>${esc(p.name)}</h3><p>${esc(head)}</p></div></header><ul class="pg">${rows.map(r => row(r, info(r))).join("")}</ul></article>`; };
@@ -694,7 +706,7 @@ $("#logList").addEventListener("input", e => {
 function sync(){ $("#playF").hidden = !$("#f-played").checked; $("#wantF").hidden = !$("#f-want").checked; const o = ownVal(); $("#ownF").hidden = o !== "owned"; $("#wishF").hidden = o !== "wish"; }
 function renderCommBox(id){
   const c = COMM[id], others = c ? c.list.filter(r => r.uid !== me.uid) : [];
-  $("#comm").innerHTML = `<div class="ch"><span class="big${c && c.n ? "" : " no"}">${c && c.n ? c.avg.toFixed(1) : "還沒有評分"}</span><p>${c ? `大家的評分 · ${c.n} 人評 · ${c.played} 人玩過 · ${c.want} 人想玩` : "朋友還沒評過這款，你可以當第一個。"}</p></div>${c && c.shops && c.shops.size ? `<p class="shops">可以在這些桌遊店玩到：${[...c.shops.values()].sort((a, b) => b.users.size - a.users.size || b.plays - a.plays).map(e => `<b>${esc(e.name)}</b>（${e.users.size} 人玩過）`).join("、")}</p>` : ""}${others.length ? `<ul class="feed">${others.slice(0,12).map(r => feedItem(r, false)).join("")}</ul>` : ""}`;
+  $("#comm").innerHTML = `<div class="ch"><span class="big${c && c.n ? "" : " no"}">${c && c.n ? c.avg.toFixed(1) : "還沒有評分"}</span><p>${c ? `大家的評分 · ${c.n} 人評 · ${c.played} 人玩過 · ${c.want} 人想玩` : "朋友還沒評過這款，你可以當第一個。"}</p></div>${c && c.shops && c.shops.size ? `<p class="shops">可以在這些桌遊店玩到：${[...c.shops.values()].sort((a, b) => b.users.size - a.users.size || b.plays - a.plays || ((b.has && b.has.size) || 0) - ((a.has && a.has.size) || 0)).map(e => `<b>${esc(e.name)}</b>（${[e.users.size ? e.users.size + " 人玩過" : "", e.has && e.has.size ? e.has.size + " 人說有" : ""].filter(Boolean).join("・")}）`).join("、")}</p>` : ""}${others.length ? `<ul class="feed">${others.slice(0,12).map(r => feedItem(r, false)).join("")}</ul>` : ""}`;
 }
 function openEd(id, base){
   const g = base ? norm(base) : mine[id]; if (!g) return; cur = id; isNew = !!base;
