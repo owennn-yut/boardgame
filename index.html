@@ -447,7 +447,7 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
    <section class="fs">
     <h3>我的評分<small>分數、標籤和心得朋友看得到</small></h3>
     <div class="rate"><span class="stars big" id="f-rate" role="slider" tabindex="0" aria-label="評分" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0" data-rate="__ed">★★★★★</span><b id="f-rv">未評分</b><button type="button" class="lnk" id="f-rc">清除</button></div>
-    <div class="row opts"><label class="tog"><input type="checkbox" id="f-firstOn"><span>這是第一次玩</span></label><label class="tog"><input type="checkbox" id="f-want"><span>丟進許願清單</span></label></div>
+    <div class="row opts"><label class="tog"><input type="checkbox" id="f-firstOn"><span>這是第一次玩</span></label><label class="tog"><input type="checkbox" id="f-want"><span>加到想玩</span></label></div>
     <div id="firstF" class="plog" hidden>
      <div class="logh"><h4>第一次玩</h4><span class="fine">記下第一次玩的日期和地點</span></div>
      <ul class="log" id="firstList"></ul>
@@ -540,7 +540,7 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
    <p>打了分數就算玩過。打分數時有兩個選項，可以只勾一個、兩個都勾，也可以都不勾：</p>
    <ul>
     <li><b>這是第一次玩：</b>可以記第一次玩的日期、地點和場數，日期預設今天，每一項都可以不填。</li>
-    <li><b>丟進許願清單：</b>期待之後再開這款。沒玩過的遊戲不用評分也能直接丟進去。</li>
+    <li><b>加到想玩：</b>期待之後再開這款。沒玩過的遊戲不用評分也能直接加。</li>
    </ul>
    <p>分數可以給半顆星，按「清除」取消。下面可以從 12 個標籤複選（例如燒腦、兩人好玩、適合新手），再寫心得。</p>
    <h4>遊玩記錄</h4>
@@ -551,7 +551,7 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
    </ul>
    <p>取消「這是第一次玩」，存檔後第一次玩的日期和地點會被刪掉，存檔前會先跳提醒。</p>
    <h4>哪裡玩得到</h4>
-   <p>按「＋ 新增」記哪家桌遊店有、哪個朋友有這款，不用丟進許願清單也能記。朋友有標「已購買」的，會自動列在上面。</p>
+   <p>按「＋ 新增」記哪家桌遊店有、哪個朋友有這款，不用加到想玩也能記。朋友有標「已購買」的，會自動列在上面。</p>
    <h4>收藏</h4>
    <ul>
     <li><b>已購買：</b>可以填價格、購買日期和通路。</li>
@@ -564,9 +564,9 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
   <section class="fs" id="h-tabs"><h3>各個分頁</h3>
    <p>上方有 6 個分頁，「遊玩」和「收藏」點進去後還會再分成兩個小分頁。</p>
    <table class="ht"><thead><tr><th>分頁</th><th>看得到什麼</th></tr></thead><tbody>
-    <tr><td>總覽</td><td>總共玩過幾款和玩過的遊戲架、許願清單；收藏幾款、平均給幾分、這個月玩了幾款、去過幾個地點；待評分的遊戲、評分分布、我的排行榜</td></tr>
+    <tr><td>總覽</td><td>總共玩過幾款和玩過的遊戲架、想玩的遊戲；已購幾款、平均給幾分、這個月玩了幾款、去過幾個地點；待評分的遊戲、評分分布、我的排行榜</td></tr>
     <tr><td>全部</td><td>你記錄的所有遊戲，可以照評分、最近更新、名稱、重度、價格、大家的評分排序</td></tr>
-    <tr><td>遊玩</td><td>分成「玩過」和「許願清單」。玩過可以照最近遊玩排序，許願清單的卡片上會寫哪裡玩得到</td></tr>
+    <tr><td>遊玩</td><td>分成「玩過」和「想玩」。玩過可以照最近遊玩排序，想玩的卡片上會寫哪裡玩得到</td></tr>
     <tr><td>收藏</td><td>分成「已購」和「想買」。已購可以照購買日期排序，想買可以照優先度排序</td></tr>
     <tr><td>地點</td><td>每個桌遊店和朋友家玩過哪些遊戲，也包含朋友去過的桌遊店，和你在「哪裡玩得到」記的地方。可以只看桌遊店或家裡</td></tr>
     <tr><td>朋友</td><td>朋友的最新心得、大家的排行榜、最多人想玩的遊戲</td></tr>
@@ -594,7 +594,7 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
    <p>評分、心得和桌遊店是公開給朋友的；日期、誰家、價格這類個人資料只有你看得到。</p>
    <table class="ht"><thead><tr><th>資料</th><th>誰看得到</th></tr></thead><tbody>
     <tr><td>暱稱、米寶顏色</td><td>朋友</td></tr>
-    <tr><td>玩過、許願清單</td><td>朋友</td></tr>
+    <tr><td>玩過、想玩</td><td>朋友</td></tr>
     <tr><td>評分、標籤、心得</td><td>朋友</td></tr>
     <tr><td>遊玩記錄的桌遊店名稱和場數</td><td>朋友</td></tr>
     <tr><td>「哪裡玩得到」記的桌遊店</td><td>朋友</td></tr>
@@ -643,6 +643,6 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
-<script type="module" src="app.js?v=50"></script>
+<script type="module" src="app.js?v=51"></script>
 </body>
 </html>

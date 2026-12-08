@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "50";
+const APP_VERSION = "51";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -39,7 +39,7 @@ const CAT = [
 ["奧拉帕221b","Orapa 221b",2026,2,4,60,null]];
 const TAGS = ["美術精美","機制創新","主題感強","燒腦","互動激烈","重開率高","兩人好玩","派對歡樂","規則簡單","適合新手","運氣成分高","收納麻煩"];
 const PAL = ["#c8402f","#2f5d8c","#3f7d4e","#cf8a1c","#6b4a8f","#1f7a7a","#a3432f","#2f6a5a","#b5662a","#24446b","#8a2f4f","#5b6b2a"];
-const VIEWS = {home:"總覽",all:"全部",played:"玩過",wantplay:"許願清單",owned:"已購",wish:"想買",places:"地點",friends:"朋友"};
+const VIEWS = {home:"總覽",all:"全部",played:"玩過",wantplay:"想玩",owned:"已購",wish:"想買",places:"地點",friends:"朋友"};
 // 上方分類：遊玩（玩過／想玩）和收藏（已購／想買）各合成一個，點進去再分
 const TOP = [["home","總覽"],["all","全部"],["play","遊玩",["played","wantplay"]],["coll","收藏",["owned","wish"]],["places","地點"],["friends","朋友"]];
 const GROUP = {played:"play", wantplay:"play", owned:"coll", wish:"coll"};
@@ -319,7 +319,7 @@ function stat(g){
   const lp = g.log && g.log.length ? g.log[0] : null, wh = lp ? placeText(lp) : "";
   const ww = g.want ? [...(g.avail || []).map(availText), ...ownersOf(g.id).map(n => n + "有")].filter((x, i, arr) => arr.indexOf(x) === i) : [];
   if (g.played) a.push(`<b>${playedTxt(g)}</b>${g.last ? " · 最近 "+esc(fmtD(g.last)) : ""}${wh ? " 在" + esc(wh) : ""}${g.want ? " · 想再玩" + (ww.length ? "（" + esc(ww.join("、")) + "）" : "") : ""}`);
-  else if (g.want) a.push("<b>許願清單</b>" + (ww.length ? " · " + esc(ww.join("、")) : ""));
+  else if (g.want) a.push("<b>想玩</b>" + (ww.length ? " · " + esc(ww.join("、")) : ""));
   else if (g.avail && g.avail.length) a.push("<b>玩得到</b> · " + esc(g.avail.map(availText).join("、")));
   if (g.own === "owned") a.push(`<b>已購</b>${g.price != null ? " "+nt(g.price) : ""}${g.shop ? " · "+esc(g.shop) : ""}${g.bought ? " · "+esc(fmtD(g.bought)) : ""}${g.played ? "" : " · 還沒玩過"}`);
   if (g.own === "wish") a.push(`<b>想買</b>${g.budget != null ? " · 預算 "+nt(g.budget) : ""} · 優先${["","高","中","低"][g.prio]}`);
@@ -360,7 +360,7 @@ function renderTabs(){
   if (st && GROUP[view]) { const subs = TOP.find(x => x[0] === GROUP[view])[2];
     st.innerHTML = subs.map(k => `<a href="#${k}"${k === view ? ' aria-current="page"' : ""}>${VIEWS[k]}${loading() ? "" : `<b>${c[k]}</b>`}</a>`).join(""); }
 }
-// 總覽最上面：玩過的遊戲（照最近一次的日期排，標題是玩過幾款）和許願清單
+// 總覽最上面：玩過的遊戲（照最近一次的日期排，標題是玩過幾款）和想玩
 const lastPlay = g => (g.log && g.log.find(x => x.d)) || (g.last ? {d:g.last} : null);
 function boxHTML(g, cls, cap){
   const face = g.cover ? `<img src="${esc(g.cover)}" alt="" loading="lazy">` : `<span class="ph">${esc(g.zh)}</span>`;
@@ -375,7 +375,7 @@ function renderShelf(){
   const capWant = g => commLine(g.id) ? esc("大家 " + COMM[g.id].avg.toFixed(1)) : "";
   el.innerHTML = `<div class="shead"><h2>總共玩過 ${played.length} 款</h2><a href="#played">看全部 →</a></div>
   ${played.length ? `<div class="rshelf">${played.slice(0, 20).map(g => boxHTML(g, "own", capPlay(g))).join("")}</div>` : '<p class="empty-sh">還沒有玩過的記錄。按「＋」新增遊戲，評分或記一次遊玩就會出現在這裡。</p>'}
-  ${want.length ? `<div class="shead"><h2>許願清單<span class="cnt0">${want.length}</span></h2><a href="#wantplay">看全部 →</a></div><div class="rshelf">${want.slice(0, 20).map(g => boxHTML(g, "wp", capWant(g))).join("")}</div>` : ""}`;
+  ${want.length ? `<div class="shead"><h2>想玩<span class="cnt0">${want.length}</span></h2><a href="#wantplay">看全部 →</a></div><div class="rshelf">${want.slice(0, 20).map(g => boxHTML(g, "wp", capWant(g))).join("")}</div>` : ""}`;
 }
 function renderHome(){
   const v = $("#view");
@@ -392,7 +392,7 @@ function renderHome(){
   const wantL = L.filter(g => g.want).sort((a, b) => ((COMM[b.id] && COMM[b.id].avg) || 0) - ((COMM[a.id] && COMM[a.id].avg) || 0)).slice(0, 6);
   v.innerHTML = `<section class="band"><div class="in">
  <div class="stats">
-  <div class="st"><span class="k">收藏</span><b>${owned.length}</b><span class="u">款</span></div>
+  <div class="st"><span class="k">已購</span><b>${owned.length}</b><span class="u">款</span></div>
   <div class="st"><span class="k">平均給分</span><b>${avg}</b><span class="u">${rated.length} 款</span></div>
   <div class="st"><span class="k">這個月玩了</span><b>${monthGames}</b><span class="u">款</span></div>
   <div class="st"><span class="k">去過</span><b>${placeN}</b><span class="u">個地點</span></div>
@@ -440,7 +440,7 @@ function renderPlaces(){
     for (const ge of sh.games.values()) { const r = p.rows.get(ge.id) || {id:ge.id, g:mine[ge.id] ? all().find(x => x.id === ge.id) : null, zh:ge.zh, en:ge.en, my:0, last:"", fu:0, fp:0}; r.fu = ge.users.size; r.fp = ge.plays; r.fh = ge.has ? ge.has.size : 0; p.rows.set(ge.id, r); }
     map.set(sh.k, p);
   }
-  // 記在「哪裡玩得到」的桌遊店或朋友家（許願清單上的標「想玩」）
+  // 記在「哪裡玩得到」的桌遊店或朋友家（有勾「想玩」的標「想玩・」）
   for (const g of L) for (const x of g.avail || []) {
     const k = placeKey(x), p = map.get(k) || {k, w:x.w, name:placeText(x), plays:0, last:"", rows:new Map(), fusers:new Set()};
     const r = p.rows.get(g.id) || {id:g.id, g, zh:g.zh, en:g.en, my:0, last:"", fu:0, fp:0}; r.av = true; r.want = !!g.want; p.rows.set(g.id, r); map.set(k, p);
@@ -785,7 +785,7 @@ $("#intro").addEventListener("click", async e => {
 });
 $("#intro").addEventListener("click", e => { if (e.target.closest("#introEditBtn")) { $("#introEdit").hidden = false; renderIntro(); $("#f-zh").focus(); } });
 $("#introEdit").addEventListener("input", e => { if (e.target.id !== "f-icvurl") introChanged(); });
-// 評分時的兩個選項：這是第一次玩（記下日期和地點）、丟進許願清單（之後想開）；有評分或遊玩記錄就算玩過
+// 評分時的兩個選項：這是第一次玩（記下日期和地點）、加到想玩（之後想開）；有評分或遊玩記錄就算玩過
 function pwarn(){
   const msgs = [], w = $("#pwarn"), had = cur && mine[cur];
   if (!$("#f-firstOn").checked && had && had.log && had.log.some(x => x.f)) msgs.push("取消「這是第一次玩」存檔後，會刪掉第一次玩的日期和地點。");
