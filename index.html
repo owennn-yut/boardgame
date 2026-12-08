@@ -168,7 +168,8 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area
 .rshelf{--bw:104px;display:flex;gap:16px;overflow-x:auto;padding:14px 8px 4px;margin:0 0 18px;scroll-snap-type:x proximity;scrollbar-width:thin;background:linear-gradient(#d6a06a,#d6a06a) 0 calc(14px + var(--bw)) / 100% 3px no-repeat,linear-gradient(#9b6439,#673f22) 0 calc(17px + var(--bw)) / 100% 10px no-repeat;background-attachment:local}
 .ri{flex:none;width:var(--bw);scroll-snap-align:start}
 .ri .bx{display:block}
-.ri .cap{display:block;margin-top:18px;font-size:13px;line-height:1.35;color:#e2d3c5;text-align:left}
+.ri .cap{display:block;margin-top:2px;font-size:13px;line-height:1.35;color:#e2d3c5;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ri .bx+.cap{margin-top:18px}
 .ri .cap b{display:block;color:#fff;font:700 14px "Noto Sans TC",sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:600px){.rshelf{--bw:86px;gap:12px}}
 .empty-sh{margin:0;padding-top:46px;color:#cdb9a6;height:calc(var(--row) - 16px)}
@@ -498,6 +499,6 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
-<script type="module" src="app.js?v=23"></script>
+<script type="module" src="app.js?v=24"></script>
 </body>
 </html>
