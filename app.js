@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "59";
+const APP_VERSION = "60";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -367,19 +367,91 @@ const lastPlay = g => (g.log && g.log.find(x => x.d)) || (g.last ? {d:g.last} : 
 // 書背：名字直排在書背上；越重的遊戲書背越厚，高度依遊戲微調，看起來像一排真的書。
 // 有封面就在書背上方放一小塊縮圖，評分像圖書館的標籤貼在書背下面
 const hnum = id => { let h = 0; for (const c of String(id)) h = (h*31 + c.charCodeAt(0)) >>> 0; return h; };
-function boxHTML(g, cls){
+function boxHTML(g, cls, arranging){
   const w = g.wt ? Math.round(30 + (Math.min(5, Math.max(1, g.wt)) - 1) * 4) : 36, h = 160 + hnum(g.id) % 5 * 6;
-  return `<button type="button" class="sp ${cls}" style="--c:${hue(g.id)};--w:${w}px;--h:${h}px" data-open="${esc(g.id)}" aria-label="${esc(g.zh)}${g.rating ? "，" + g.rating + " 分" : ""}">${g.cover ? `<img class="cv" src="${esc(g.cover)}" alt="" loading="lazy">` : ""}<span class="t${[...g.zh].length > 8 ? " sm" : ""}">${esc(g.zh)}</span>${g.rating ? `<i class="r">${g.rating}</i>` : ""}</button>`;
+  return `<button type="button" class="sp ${cls}" style="--c:${hue(g.id)};--w:${w}px;--h:${h}px" ${arranging ? `data-sid="${esc(g.id)}"` : `data-open="${esc(g.id)}"`} aria-label="${esc(g.zh)}${g.rating ? "，" + g.rating + " 分" : ""}">${g.cover ? `<img class="cv" src="${esc(g.cover)}" alt="" loading="lazy" draggable="false">` : ""}<span class="t${[...g.zh].length > 8 ? " sm" : ""}">${esc(g.zh)}</span>${g.rating ? `<i class="r">${g.rating}</i>` : ""}</button>`;
+}
+// 書櫃自己排：順序存在 users/{uid}/games/__shelf，只有自己看得到（id 有「__」，不會被當成一款遊戲）。
+// 沒排過就照預設（玩過照最近玩、想玩照大家評分）；排過之後新加的書放最左邊
+let SHELF = {played:[], want:[]}, arr = null, drag = null;
+const ids0 = a => Array.isArray(a) ? a.filter(x => typeof x === "string" && okId(x)).slice(0, 1000) : [];
+const SHELF_SORTS = {played:[["recent", "最近玩"], ["rate", "評分"], ["name", "名稱"], ["wt", "重度"], ["color", "顏色"]],
+  want:[["comm", "大家評分"], ["name", "名稱"], ["wt", "重度"], ["color", "顏色"]]};
+const hueDeg = c => { const [r, g, b] = [1, 3, 5].map(k => parseInt(c.slice(k, k + 2), 16) / 255), mx = Math.max(r, g, b), d = mx - Math.min(r, g, b);
+  if (!d) return 0; const h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return (h * 60 + 360) % 360; };
+function shelfSort(list, how){
+  const nm = (a, b) => a.zh.localeCompare(b.zh, "zh-Hant"), ca = g => (COMM[g.id] && COMM[g.id].avg) || 0;
+  const f = {recent:(a, b) => ((lastPlay(b) || {}).d || "").localeCompare((lastPlay(a) || {}).d || "") || (b.upd || 0) - (a.upd || 0),
+    rate:(a, b) => (b.rating || 0) - (a.rating || 0) || nm(a, b), name:nm, wt:(a, b) => (b.wt || 0) - (a.wt || 0) || nm(a, b),
+    color:(a, b) => hueDeg(hue(a.id)) - hueDeg(hue(b.id)) || nm(a, b), comm:(a, b) => ca(b) - ca(a) || nm(a, b)}[how] || nm;
+  return [...list].sort(f);
+}
+const applyOrder = (list, ids) => { if (!ids || !ids.length) return list; const pos = new Map(ids.map((id, i) => [id, i]));
+  return [...list.filter(g => !pos.has(g.id)), ...list.filter(g => pos.has(g.id)).sort((a, b) => pos.get(a.id) - pos.get(b.id))]; };
+function shelfLists(){
+  const L = all();
+  return {played:shelfSort(L.filter(g => g.played), "recent"), want:shelfSort(L.filter(g => g.want), "comm")};
+}
+function shelfBlock(k, title, list, link){
+  const on = !!(arr && arr.k === k), L = applyOrder(list, on ? arr.ids : SHELF[k]);
+  const head = `<div class="shead"><h2>${title}</h2><span class="sha">${on || !list.length ? "" : `<button type="button" class="lnk2" data-arr="${k}">整理</button>`}<a href="#${link}">看全部 →</a></span></div>`;
+  const bar = on ? `<div class="arrbar"><p>按住書背左右拖曳，或一鍵排好：</p><div class="sorts">${SHELF_SORTS[k].map(([s, t]) => `<button type="button" data-sort="${s}">${t}</button>`).join("")}</div><div class="arract"><button type="button" class="ab" data-arrx>取消</button><button type="button" class="ab ok" data-arrok>完成</button></div></div>` : "";
+  return head + bar + (list.length ? `<div class="rshelf${on ? " arr" : ""}" data-k="${k}">${(on ? L : L.slice(0, 60)).map(g => boxHTML(g, k === "played" ? "own" : "wp", on)).join("")}</div>` : "");
 }
 function renderShelf(){
-  const el = $("#shelf"), L = all();
+  if (drag) return;
+  const el = $("#shelf");
   if (loading()) { el.innerHTML = '<div class="shead"><h2>總共玩過</h2></div><p class="empty-sh">載入中…</p>'; return; }
-  const played = L.filter(g => g.played).sort((a, b) => ((lastPlay(b) || {}).d || "").localeCompare((lastPlay(a) || {}).d || "") || (b.upd || 0) - (a.upd || 0));
-  const want = L.filter(g => g.want).sort((a, b) => ((COMM[b.id] && COMM[b.id].avg) || 0) - ((COMM[a.id] && COMM[a.id].avg) || 0));
-  el.innerHTML = `<div class="shead"><h2>總共玩過 ${played.length} 款</h2><a href="#played">看全部 →</a></div>
-  ${played.length ? `<div class="rshelf">${played.slice(0, 60).map(g => boxHTML(g, "own")).join("")}</div>` : '<p class="empty-sh">還沒有玩過的記錄。按「＋」新增遊戲，評分或記一次遊玩就會出現在這裡。</p>'}
-  ${want.length ? `<div class="shead"><h2>想玩<span class="cnt0">${want.length}</span></h2><a href="#wantplay">看全部 →</a></div><div class="rshelf">${want.slice(0, 60).map(g => boxHTML(g, "wp")).join("")}</div>` : ""}`;
+  const {played, want} = shelfLists();
+  el.innerHTML = shelfBlock("played", `總共玩過 ${played.length} 款`, played, "played")
+    + (played.length ? "" : '<p class="empty-sh">還沒有玩過的記錄。按「＋」新增遊戲，評分或記一次遊玩就會出現在這裡。</p>')
+    + (want.length ? shelfBlock("want", `想玩<span class="cnt0">${want.length}</span>`, want, "wantplay") : "");
 }
+$("#shelf").addEventListener("click", e => {
+  const a = e.target.closest("[data-arr]"); if (a) { const k = a.dataset.arr; arr = {k, ids:applyOrder(shelfLists()[k], SHELF[k]).map(g => g.id)}; renderShelf(); return; }
+  if (!arr) return;
+  const s = e.target.closest("[data-sort]"); if (s) { arr.ids = shelfSort(shelfLists()[arr.k], s.dataset.sort).map(g => g.id); renderShelf(); return; }
+  if (e.target.closest("[data-arrx]")) { arr = null; renderShelf(); return; }
+  if (e.target.closest("[data-arrok]")) {
+    SHELF = Object.assign({}, SHELF, {[arr.k]:arr.ids}); arr = null; renderShelf();
+    api.commit([{t:"set", p:["users", me.uid, "games", "__shelf"], data:{played:SHELF.played, want:SHELF.want, upd:Date.now()}}])
+      .then(() => toast("書櫃排好了")).catch(err => toast(dbWhy(err)));
+  }
+});
+// 拖曳：書背跟著手指走，越過隔壁那本的中線就換位置；拖到兩端會自動捲動
+function dragStep(){
+  const {sp, row} = drag, gap = parseFloat(getComputedStyle(row).columnGap) || 0;
+  const place = () => { sp.style.transform = `translate(${drag.x - drag.x0 + (row.scrollLeft - drag.s0) - drag.off}px,-10px)`; };
+  place();
+  for (let n = 0; n < 80; n++) {
+    const r = sp.getBoundingClientRect(), c = r.left + r.width / 2, nx = sp.nextElementSibling, pv = sp.previousElementSibling;
+    if (nx) { const q = nx.getBoundingClientRect(); if (c > q.left + q.width / 2) { row.insertBefore(nx, sp); drag.off += q.width + gap; place(); continue; } }
+    if (pv) { const q = pv.getBoundingClientRect(); if (c < q.left + q.width / 2) { row.insertBefore(sp, pv); drag.off -= q.width + gap; place(); continue; } }
+    break;
+  }
+}
+function autoScroll(){
+  if (!drag) return;
+  const {row} = drag, r = row.getBoundingClientRect(), edge = 40;
+  const v = drag.x < r.left + edge ? -Math.ceil((r.left + edge - drag.x) / 4) : drag.x > r.right - edge ? Math.ceil((drag.x - r.right + edge) / 4) : 0;
+  if (v) { const before = row.scrollLeft; row.scrollLeft += v; if (row.scrollLeft !== before) dragStep(); }
+  requestAnimationFrame(autoScroll);
+}
+$("#shelf").addEventListener("pointerdown", e => {
+  const sp = e.target.closest(".rshelf.arr .sp"); if (!sp || e.button > 0) return;
+  e.preventDefault(); const row = sp.parentElement;
+  drag = {sp, row, x0:e.clientX, x:e.clientX, s0:row.scrollLeft, off:0, id:e.pointerId};
+  try { sp.setPointerCapture(e.pointerId); } catch (_) {}
+  sp.classList.add("drag"); dragStep(); requestAnimationFrame(autoScroll);
+});
+$("#shelf").addEventListener("pointermove", e => { if (drag && e.pointerId === drag.id) { drag.x = e.clientX; dragStep(); } });
+const endDrag = e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const {sp, row} = drag; sp.style.transform = ""; sp.classList.remove("drag");
+  if (arr) arr.ids = [...row.children].map(x => x.dataset.sid);
+  drag = null;
+};
+$("#shelf").addEventListener("pointerup", endDrag); $("#shelf").addEventListener("pointercancel", endDrag);
 function renderHome(){
   const v = $("#view");
   if (loading()) { v.innerHTML = '<section class="band"><div class="in"><p class="ls">載入你的記錄中…</p></div></section>'; return; }
@@ -1029,7 +1101,7 @@ function ensureProfile(){
 function signedOut(){
   subs.forEach(u => { try { u(); } catch (e) {} }); subs = [];
   setMp(MP0); $("#mpBtn").disabled = true;
-  me = null; madeProfile = false; mine = {}; reviews = {}; profiles = {}; shared = {}; COMM = {}; ready = {mine:false, rev:false}; online = false;
+  me = null; madeProfile = false; mine = {}; SHELF = {played:[], want:[]}; arr = null; reviews = {}; profiles = {}; shared = {}; COMM = {}; ready = {mine:false, rev:false}; online = false;
   document.querySelectorAll(".in-only").forEach(x => { x.hidden = true; });
   $("#authBand").hidden = false; $("#shelfBand").hidden = true; $("#view").innerHTML = ""; warn(""); setMode();
   $("#demoShelf").innerHTML = shelfHTML(catalog.slice(0, 12).map((c, i) => Object.assign({}, c, {own:i % 4 === 3 ? "wish" : i % 3 ? "owned" : "", played:i % 4 !== 3, rating:[4.5,5,4,3.5,0,4.5,4,0,5,3,4,0][i] || null})), true);
@@ -1039,7 +1111,7 @@ function signedIn(u){
   document.querySelectorAll(".in-only").forEach(x => { x.hidden = false; });
   $("#authBand").hidden = true;
   const err = e => { console.error(e); warn("讀不到雲端資料（" + ((e && e.code) || "unknown") + "）。" + (e && e.code === "permission-denied" ? "資料庫規則可能還沒發布，請到 Firebase → Firestore Database →「規則」貼上最新版並發布。" : "請重新整理頁面，一直這樣的話截圖給網站管理者。")); };
-  subs.push(api.watchMine(u.uid, (o, cache) => { const n = {}; for (const k in o) if (okId(k)) n[k] = norm(o[k]); mine = n; ready.mine = true; online = !cache; refresh(); }, err));
+  subs.push(api.watchMine(u.uid, (o, cache) => { const n = {}; for (const k in o) if (okId(k)) n[k] = norm(o[k]); mine = n; const sh = o.__shelf || {}; SHELF = {played:ids0(sh.played), want:ids0(sh.want)}; ready.mine = true; online = !cache; refresh(); }, err));
   subs.push(api.watchReviews(o => { const n = {}; for (const k in o) n[k] = normRev(o[k]); reviews = n; ready.rev = true; buildComm(); refresh(); }, err));
   subs.push(api.watchProfiles(o => { const n = {}; for (const k in o) n[k] = {name:s0(o[k] && o[k].name, 20), created:numv(o[k] && o[k].created) || 0, color:okColor(o[k] && o[k].color)}; profiles = n; ensureProfile(); { const mc = me && profiles[me.uid] && profiles[me.uid].color; if (mc) try { localStorage.setItem(MPKEY, mc); } catch (e) {} } $("#meN").textContent = myName(); $("#meI").textContent = first(myName()); setMp(myColor()); refresh(); }, err));
   subs.push(api.watchGames(o => { const n = {}; for (const k in o) if (okId(k)) n[k] = normMeta(o[k]); shared = n; }, err));
