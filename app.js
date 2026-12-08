@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "45";
+const APP_VERSION = "46";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -368,7 +368,7 @@ function renderShelf(){
   const want = L.filter(g => g.want).sort((a, b) => ((COMM[b.id] && COMM[b.id].avg) || 0) - ((COMM[a.id] && COMM[a.id].avg) || 0));
   const capPlay = g => { const lp = lastPlay(g), x = g.log && g.log[0]; return esc([lp && lp.d ? fmtD(lp.d).slice(5) : "", x ? placeText(x) : ""].filter(Boolean).join(" ")); };
   const capWant = g => commLine(g.id) ? esc("大家 " + COMM[g.id].avg.toFixed(1)) : "";
-  el.innerHTML = `<div class="shead"><h2>總共玩過 ${fmtCount(played.reduce((t, g) => t + pc(g), 0), played.some(g => g.pn))} 場<span class="cnt0">${played.length} 款</span></h2><a href="#played">看全部 →</a></div>
+  el.innerHTML = `<div class="shead"><h2>總共玩過 ${fmtCount(played.reduce((t, g) => t + pc(g), 0), played.some(g => g.pn))} 場</h2><a href="#played">看全部 →</a></div>
   ${played.length ? `<div class="rshelf">${played.slice(0, 20).map(g => boxHTML(g, "own", capPlay(g))).join("")}</div>` : '<p class="empty-sh">還沒有玩過的記錄。按「＋」新增遊戲，勾「玩過」並記下日期和地點。</p>'}
   ${want.length ? `<div class="shead"><h2>許願清單<span class="cnt0">${want.length}</span></h2><a href="#wantplay">看全部 →</a></div><div class="rshelf">${want.slice(0, 20).map(g => boxHTML(g, "wp", capWant(g))).join("")}</div>` : ""}`;
 }
@@ -388,7 +388,7 @@ function renderHome(){
   const wantL = L.filter(g => g.want).sort((a, b) => ((COMM[b.id] && COMM[b.id].avg) || 0) - ((COMM[a.id] && COMM[a.id].avg) || 0)).slice(0, 6);
   v.innerHTML = `<section class="band"><div class="in">
  <div class="stats">
-  <div class="st"><span class="k">玩過</span><b>${played.length}</b><span class="u">款・${plays} 場</span></div>
+  <div class="st"><span class="k">玩過</span><b>${played.length}</b><span class="u">款</span></div>
   <div class="st"><span class="k">平均給分</span><b>${avg}</b><span class="u">${rated.length} 款</span></div>
   <div class="st"><span class="k">這個月</span><b>${monthPlays}</b><span class="u">場</span></div>
   <div class="st"><span class="k">去過</span><b>${placeN}</b><span class="u">個地點</span></div>
@@ -674,8 +674,15 @@ function paintRate(){ const s = $("#f-rate"); s.style.setProperty("--p", (edRate
 function paintTags(){ const extra = edTags.filter(t => !TAGS.includes(t)); $("#f-tags").innerHTML = [...TAGS, ...extra].map(t => `<button type="button" data-tag="${esc(t)}" aria-pressed="${edTags.includes(t)}">${esc(t)}</button>`).join(""); }
 const CNT_OPTS = c => `<option value="0"${c === 0 ? " selected" : ""}>n</option>` + Array.from({length:99}, (_, k) => `<option value="${k + 1}"${c === k + 1 ? " selected" : ""}>${k + 1}</option>`).join("");
 let edLog = [], edFirstE = {d:"", w:"", n:"", c:1};
+const LPH = {"":"地點名稱", shop:"店家名稱", home:"誰家"};
 // 一筆遊玩：日期、地點（桌遊店／家裡＋名稱）、場數（n＝不可考）；每一項都可以清掉
-const rowHTML = (x, key, del) => `<li class="lr plr${del ? "" : " nodel"}" data-i="${key}"><span class="ldw${x.d ? " has" : ""}"><input type="date" class="ld" value="${esc(x.d)}" aria-label="日期"><button type="button" class="clr" data-clr="d" aria-label="清除日期">×</button></span><span class="seg3" role="group" aria-label="地點">${Object.entries(WHERE).map(([k, t]) => `<button type="button" data-w="${k}" aria-pressed="${x.w === k}">${t}</button>`).join("")}</span>${x.w ? `<span class="locw"><input class="ln" value="${esc(x.n)}" list="${x.w === "home" ? "dl-home" : "dl-shop"}" placeholder="${x.w === "home" ? "誰家" : "店家名稱"}" aria-label="${x.w === "home" ? "誰家" : "店家名稱"}" autocomplete="off" autocorrect="off" spellcheck="false"><button type="button" class="clr" data-clr="loc" aria-label="清除地點">×</button></span>` : ""}<span class="cnt"><select class="cn" aria-label="這次玩了幾場（n＝不可考）">${CNT_OPTS(x.c === 0 ? 0 : x.c || 1)}</select>場</span>${del ? `<button type="button" class="lx" aria-label="刪除這筆">×</button>` : ""}</li>`;
+const rowHTML = (x, key, del) => `<li class="lr plr${del ? "" : " nodel"}" data-i="${key}"><span class="ldw${x.d ? " has" : ""}"><input type="date" class="ld" value="${esc(x.d)}" aria-label="日期"><button type="button" class="clr" data-clr="d" aria-label="清除日期">×</button></span><span class="seg3" role="group" aria-label="地點">${Object.entries(WHERE).map(([k, t]) => `<button type="button" data-w="${k}" aria-pressed="${x.w === k}">${t}</button>`).join("")}</span><span class="locw${x.w || x.n ? " has" : ""}"><input class="ln" value="${esc(x.n)}" list="${x.w === "home" ? "dl-home" : "dl-shop"}" placeholder="${LPH[x.w || ""]}" aria-label="${LPH[x.w || ""]}" autocomplete="off" autocorrect="off" spellcheck="false"><button type="button" class="clr" data-clr="loc" aria-label="清除地點">×</button></span><span class="cnt"><select class="cn" aria-label="這次玩了幾場（n＝不可考）">${CNT_OPTS(x.c === 0 ? 0 : x.c || 1)}</select>場</span>${del ? `<button type="button" class="lx" aria-label="刪除這筆">×</button>` : ""}</li>`;
+function renderLogSum(){
+  const all0 = [...($("#f-firstOn").checked ? [edFirstE] : []), ...edLog];
+  $("#logN").textContent = edLog.length ? `${edLog.length} 次・${fmtCount(logSum(edLog), logUnk(edLog))} 場` : "";
+  const ws = placesFrom([{id:cur, log:log0(all0)}]).filter(p => p.name !== "沒填地點");
+  $("#whereSum").innerHTML = ws.length ? "在這些地方玩過：" + ws.map(p => `<b>${esc(p.name)}</b> ${fmtCount(p.plays, p.pu)} 場`).join("、") : "";
+}
 function renderLog(){
   const all0 = [...($("#f-firstOn").checked ? [edFirstE] : []), ...edLog];
   $("#logN").textContent = edLog.length ? `${edLog.length} 次・${fmtCount(logSum(edLog), logUnk(edLog))} 場` : "";
@@ -686,17 +693,26 @@ function renderLog(){
 }
 function renderFirst(){ $("#firstList").innerHTML = rowHTML(edFirstE, "f", false); }
 function bindRows(el, get, rerender){
+  const paintLoc = (li, x) => {
+    li.querySelectorAll("[data-w]").forEach(b => b.setAttribute("aria-pressed", String(x.w === b.dataset.w)));
+    const n = li.querySelector(".ln"); n.value = x.n; n.placeholder = LPH[x.w || ""]; n.setAttribute("aria-label", LPH[x.w || ""]); n.setAttribute("list", x.w === "home" ? "dl-home" : "dl-shop");
+    li.querySelector(".locw").classList.toggle("has", !!(x.w || x.n));
+  };
   el.addEventListener("click", e => {
     const li = e.target.closest(".lr"); if (!li) return; const k = li.dataset.i, x = get(k);
-    const w = e.target.closest("[data-w]"); if (w) { if (x.w === w.dataset.w) { x.w = ""; x.n = ""; } else x.w = w.dataset.w; rerender(); if (x.w && !x.n) { const f = el.querySelector(`li[data-i="${k}"] .ln`); if (f) f.focus(); } return; }
-    const c = e.target.closest("[data-clr]"); if (c) { if (c.dataset.clr === "d") x.d = ""; else { x.w = ""; x.n = ""; } rerender(); return; }
+    const w = e.target.closest("[data-w]"); if (w) { if (x.w === w.dataset.w) { x.w = ""; x.n = ""; } else x.w = w.dataset.w; paintLoc(li, x); renderLogSum(); return; }
+    const c = e.target.closest("[data-clr]"); if (c) {
+      if (c.dataset.clr === "d") { x.d = ""; li.querySelector(".ld").value = ""; li.querySelector(".ldw").classList.remove("has"); }
+      else { x.w = ""; x.n = ""; paintLoc(li, x); }
+      renderLogSum(); return;
+    }
     if (e.target.closest(".lx")) { edLog.splice(+k, 1); rerender(); pwarn(); }
   });
-  el.addEventListener("change", e => { const li = e.target.closest(".lr"); if (li && e.target.classList.contains("cn")) { get(li.dataset.i).c = Number(e.target.value); rerender(); } });
+  el.addEventListener("change", e => { const li = e.target.closest(".lr"); if (li && e.target.classList.contains("cn")) { get(li.dataset.i).c = Number(e.target.value); renderLogSum(); } });
   el.addEventListener("input", e => {
     const li = e.target.closest(".lr"); if (!li) return; const x = get(li.dataset.i);
-    if (e.target.classList.contains("ld")) { x.d = e.target.value; e.target.parentElement.classList.toggle("has", !!e.target.value); if (li.dataset.i === "f") $("#firstErr").hidden = true; }
-    if (e.target.classList.contains("ln")) x.n = e.target.value.slice(0, 40);
+    if (e.target.classList.contains("ld")) { x.d = e.target.value; e.target.parentElement.classList.toggle("has", !!e.target.value); }
+    if (e.target.classList.contains("ln")) { x.n = e.target.value.slice(0, 40); li.querySelector(".locw").classList.toggle("has", !!(x.w || x.n)); renderLogSum(); }
   });
 }
 let edAvail = [];
@@ -721,7 +737,7 @@ function fillPlaceLists(){
 }
 $("#logAdd").addEventListener("click", () => { edLog.unshift({d:"", w:"", n:"", c:1}); renderLog(); pwarn(); });
 bindRows($("#logList"), k => edLog[+k], () => renderLog());
-bindRows($("#firstList"), () => edFirstE, () => { $("#firstErr").hidden = true; renderFirst(); renderLog(); });
+bindRows($("#firstList"), () => edFirstE, () => { renderFirst(); renderLogSum(); });
 function sync(){ $("#firstF").hidden = !$("#f-firstOn").checked; $("#wantF").hidden = !$("#f-want").checked; const o = ownVal(); $("#ownF").hidden = o !== "owned"; $("#wishF").hidden = o !== "wish"; }
 function renderCommBox(id){
   const c = COMM[id], others = c ? c.list.filter(r => r.uid !== me.uid) : [];
@@ -740,7 +756,7 @@ function openEd(id, base){
   const L0 = g.log && g.log.length ? g.log.map(x => Object.assign({}, x)) : (g.last ? [{d:g.last, w:"", n:"", c:1}] : []), fe = L0.find(x => x.f);
   edLog = L0.filter(x => !x.f); edFirstE = fe ? Object.assign({}, fe) : {d:g.first || today(), w:"", n:"", c:1}; $("#f-firstOn").checked = !!(fe || g.first);
   edAvail = (g.avail || []).map(x => Object.assign({}, x));
-  fillPlaceLists(); renderLog(); renderFirst(); renderAvail(); $("#pwarn").hidden = true; $("#firstErr").hidden = true;
+  fillPlaceLists(); renderLog(); renderFirst(); renderAvail(); $("#pwarn").hidden = true;
   $("#f-prio").value = String(g.prio); $("#f-want").checked = g.want;
   document.querySelectorAll("[name=own]").forEach(r => { r.checked = r.value === g.own; });
   edRate = g.rating; edTags = [...g.tags]; edCover = g.cover || ""; $("#f-cvurl").value = edCover.startsWith("https://") ? edCover : ""; paintCover(); paintRate(); paintTags(); sync(); renderCommBox(id);
@@ -768,7 +784,7 @@ function pwarn(){
   if (!$("#f-want").checked && nAv) msgs.push(`取消「丟進許願清單」存檔後，會刪掉 ${nAv} 個「哪裡玩得到」。`);
   w.textContent = msgs.join(" "); w.hidden = !w.textContent;
 }
-$("#f-firstOn").addEventListener("change", e => { if (e.target.checked && !edFirstE.d) edFirstE.d = today(); $("#firstErr").hidden = true; renderFirst(); renderLog(); sync(); pwarn(); });
+$("#f-firstOn").addEventListener("change", () => { renderFirst(); renderLogSum(); sync(); pwarn(); });
 $("#f-want").addEventListener("change", () => { sync(); pwarn(); });
 document.querySelectorAll("[name=own]").forEach(r => r.addEventListener("change", () => { if (ownVal() === "owned" && !$("#f-bought").value) $("#f-bought").value = today(); sync(); }));
 $("#f-rc").addEventListener("click", () => { edRate = null; paintRate(); });
@@ -781,7 +797,6 @@ $("#edF").addEventListener("submit", e => {
   const zh = t.zh || "未命名";
   const old = isNew ? null : mine[cur], own = ownVal();
   const wantOn = $("#f-want").checked, firstOn = $("#f-firstOn").checked;
-  if (firstOn && (!edFirstE.d || !edFirstE.w)) { const er = $("#firstErr"); er.textContent = !edFirstE.d && !edFirstE.w ? "第一次玩要填日期和地點。" : !edFirstE.d ? "第一次玩要填日期。" : "第一次玩要選地點（桌遊店或家裡）。"; er.hidden = false; er.scrollIntoView({block:"center"}); return; }
   const log = log0([...(firstOn ? [Object.assign({}, edFirstE, {f:1})] : []), ...edLog]).sort((a, b) => (b.d || "").localeCompare(a.d || ""));
   const played = !!edRate || log.length > 0, unk = played && logUnk(log);
   const o = norm({zh, en:t.en, year:t.year, pmin:t.pmin, pmax:t.pmax, time:t.time, wt:t.wt, tags:edTags, played, plays:played ? (unk ? logSum(log) : Math.max(1, logSum(log))) : "", pn:unk, first:firstOn ? edFirstE.d : "", last:played ? ((log.find(x => x.d) || {}).d || "") : "", log:played ? log : [],

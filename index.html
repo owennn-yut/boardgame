@@ -379,7 +379,7 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
 .log .none{color:var(--mute);font-size:14px;padding:4px 0}
 .ldw,.locw{display:flex;align-items:center;gap:4px;min-width:0}.ldw .ld,.locw .ln{flex:1 1 auto;min-width:0;width:100%}
 .clr{flex:none;width:30px;height:30px;border:0;border-radius:50%;background:var(--soft);color:var(--mute);font-size:16px;line-height:1;cursor:pointer}.clr:hover{color:var(--red)}
-.ldw .clr{display:none}.ldw.has .clr{display:block}.ldw:not(.has) .ld:not(:focus)::-webkit-datetime-edit{color:transparent}
+.ldw .clr,.locw .clr{visibility:hidden}.ldw.has .clr,.locw.has .clr{visibility:visible}.ldw:not(.has) .ld:not(:focus)::-webkit-datetime-edit{color:transparent}
 .plr .ldw{grid-column:1;grid-row:1}.plr .seg3{grid-row:1}.plr .locw{grid-column:1;grid-row:2}.plr .cnt{grid-column:2;grid-row:2}.plr .lx{grid-column:3;grid-row:2}.plr.nodel .cnt{grid-column:2/4}
 .cnt select.cn{min-height:36px;padding:4px 8px;margin-right:4px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:700 16px Rubik,sans-serif}
 .plrow{align-items:center}.vsep{width:1px;height:28px;background:var(--line);margin:0 4px}
@@ -451,7 +451,6 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
     <div id="firstF" class="plog" hidden>
      <div class="logh"><h4>第一次玩</h4><span class="fine">記下第一次玩的日期和地點</span></div>
      <ul class="log" id="firstList"></ul>
-     <p class="pwarn" id="firstErr" role="alert" hidden></p>
     </div>
     <div id="wantF" class="plog" hidden>
      <div class="logh"><h4>哪裡玩得到</h4><span class="fine">桌遊店大家看得到，朋友有只有你看得到</span><button type="button" class="btn ghost sm" id="availAdd">＋ 新增</button></div>
@@ -465,8 +464,8 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
    <section class="fs">
     <div id="playF" class="plog">
      <div class="logh"><h4>遊玩記錄<small id="logN"></small></h4><span class="fine">日期和誰家只有你看得到，桌遊店名稱和場數大家看得到</span><button type="button" class="btn ghost sm" id="logAdd">＋ 新增一次</button></div>
-     <p class="where" id="whereSum"></p>
      <ul class="log" id="logList"></ul>
+     <p class="where" id="whereSum"></p>
      <datalist id="dl-shop"></datalist><datalist id="dl-home"></datalist>
     </div>
    </section>
@@ -538,7 +537,7 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
    <h4>評分和兩個選項</h4>
    <p>打了分數就算玩過。打分數時有兩個選項，可以只勾一個、兩個都勾，也可以都不勾：</p>
    <ul>
-    <li><b>這是第一次玩：</b>要填第一次玩的日期和地點，日期預設今天，也可以選那次玩了幾場。</li>
+    <li><b>這是第一次玩：</b>可以記第一次玩的日期、地點和場數，日期預設今天，每一項都可以不填。</li>
     <li><b>丟進許願清單：</b>期待之後再開這款。沒玩過的遊戲不用評分也能直接丟進去，下面可以記哪家桌遊店有、哪個朋友有。</li>
    </ul>
    <p>分數可以給半顆星，按「清除」取消。下面可以從 12 個標籤複選（例如燒腦、兩人好玩、適合新手），再寫心得。</p>
@@ -640,6 +639,6 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
-<script type="module" src="app.js?v=45"></script>
+<script type="module" src="app.js?v=46"></script>
 </body>
 </html>
