@@ -375,6 +375,7 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
 .lx:hover{background:var(--soft);color:var(--red)}
 .log .none{color:var(--mute);font-size:14px;padding:4px 0}
 .lr .ld{grid-column:1}.lr .seg3{grid-column:2/4}.lr .ln{grid-column:1}.lr .cnt{grid-column:2}.lr .lx{grid-column:3}
+.lr.avl{grid-template-columns:auto minmax(0,1fr) 40px}.lr.avl .seg3{grid-column:1}.lr.avl .an{grid-column:2;min-width:0}.lr.avl .lx{grid-column:3}
 .fbtn{display:inline-flex;align-items:center;gap:6px}
 .fbtn b{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--red);color:#fff;font:700 13px Rubik,sans-serif}
 .fbtn b:empty{display:none}
@@ -443,6 +444,10 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
      <ul class="log" id="logList"></ul>
      <datalist id="dl-shop"></datalist><datalist id="dl-home"></datalist>
     </div>
+    <div id="wantF" class="plog" hidden>
+     <div class="logh"><h4>哪裡玩得到</h4><span class="fine">哪家桌遊店有、哪個朋友有，只有你看得到</span><button type="button" class="btn ghost sm" id="availAdd">＋ 新增</button></div>
+     <ul class="log" id="availList"></ul>
+    </div>
    </section>
    <section class="fs">
     <h3>我的評分<small>分數、標籤和心得朋友看得到</small></h3>
@@ -502,6 +507,6 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
-<script type="module" src="app.js?v=37"></script>
+<script type="module" src="app.js?v=38"></script>
 </body>
 </html>
