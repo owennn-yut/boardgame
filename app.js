@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "49";
+const APP_VERSION = "50";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -72,6 +72,8 @@ const pc = g => g.played ? (g.pn ? (g.plays || 0) : Math.max(1, g.plays || 0)) :
 // 場數：0 代表「n（不可考）」；某款只要有一筆是 n，這款的總場數就顯示 n；加總時顯示「已知場數+」
 const fmtCount = (k, u) => u ? (k ? k + "+" : "n") : String(k);
 const playsTxt = g => g.pn ? "n" : String(pc(g));
+// 總數一律用「款」；場數是個人想記才記，只在那一款有遊玩記錄時顯示
+const playedTxt = g => "玩過" + (g.log && g.log.length ? " " + playsTxt(g) + " 場" : "");
 const okId = id => typeof id === "string" && /^[A-Za-z0-9_\-~:@+][A-Za-z0-9_\-.~:@+]{0,119}$/.test(id) && !id.includes("__");
 const catalog = CAT.map(r => ({id:slug(r[1]),zh:r[0],en:r[1],year:r[2],pmin:r[3],pmax:r[4],time:r[5],wt:r[6]}));
 const CATI = Object.fromEntries(catalog.map(c => [c.id, c]));
@@ -316,7 +318,7 @@ function stat(g){
   const a = [];
   const lp = g.log && g.log.length ? g.log[0] : null, wh = lp ? placeText(lp) : "";
   const ww = g.want ? [...(g.avail || []).map(availText), ...ownersOf(g.id).map(n => n + "有")].filter((x, i, arr) => arr.indexOf(x) === i) : [];
-  if (g.played) a.push(`<b>玩過 ${playsTxt(g)} 場</b>${g.last ? " · 最近 "+esc(fmtD(g.last)) : ""}${wh ? " 在" + esc(wh) : ""}${g.want ? " · 想再玩" + (ww.length ? "（" + esc(ww.join("、")) + "）" : "") : ""}`);
+  if (g.played) a.push(`<b>${playedTxt(g)}</b>${g.last ? " · 最近 "+esc(fmtD(g.last)) : ""}${wh ? " 在" + esc(wh) : ""}${g.want ? " · 想再玩" + (ww.length ? "（" + esc(ww.join("、")) + "）" : "") : ""}`);
   else if (g.want) a.push("<b>許願清單</b>" + (ww.length ? " · " + esc(ww.join("、")) : ""));
   else if (g.avail && g.avail.length) a.push("<b>玩得到</b> · " + esc(g.avail.map(availText).join("、")));
   if (g.own === "owned") a.push(`<b>已購</b>${g.price != null ? " "+nt(g.price) : ""}${g.shop ? " · "+esc(g.shop) : ""}${g.bought ? " · "+esc(fmtD(g.bought)) : ""}${g.played ? "" : " · 還沒玩過"}`);
@@ -358,7 +360,7 @@ function renderTabs(){
   if (st && GROUP[view]) { const subs = TOP.find(x => x[0] === GROUP[view])[2];
     st.innerHTML = subs.map(k => `<a href="#${k}"${k === view ? ' aria-current="page"' : ""}>${VIEWS[k]}${loading() ? "" : `<b>${c[k]}</b>`}</a>`).join(""); }
 }
-// 總覽最上面：玩過的遊戲（照最近一次的日期排，標題是總場數）和想玩
+// 總覽最上面：玩過的遊戲（照最近一次的日期排，標題是玩過幾款）和許願清單
 const lastPlay = g => (g.log && g.log.find(x => x.d)) || (g.last ? {d:g.last} : null);
 function boxHTML(g, cls, cap){
   const face = g.cover ? `<img src="${esc(g.cover)}" alt="" loading="lazy">` : `<span class="ph">${esc(g.zh)}</span>`;
@@ -372,33 +374,32 @@ function renderShelf(){
   const capPlay = g => { const lp = lastPlay(g), x = g.log && g.log[0]; return esc([lp && lp.d ? fmtD(lp.d).slice(5) : "", x ? placeText(x) : ""].filter(Boolean).join(" ")); };
   const capWant = g => commLine(g.id) ? esc("大家 " + COMM[g.id].avg.toFixed(1)) : "";
   el.innerHTML = `<div class="shead"><h2>總共玩過 ${played.length} 款</h2><a href="#played">看全部 →</a></div>
-  ${played.length ? `<div class="rshelf">${played.slice(0, 20).map(g => boxHTML(g, "own", capPlay(g))).join("")}</div>` : '<p class="empty-sh">還沒有玩過的記錄。按「＋」新增遊戲，勾「玩過」並記下日期和地點。</p>'}
+  ${played.length ? `<div class="rshelf">${played.slice(0, 20).map(g => boxHTML(g, "own", capPlay(g))).join("")}</div>` : '<p class="empty-sh">還沒有玩過的記錄。按「＋」新增遊戲，評分或記一次遊玩就會出現在這裡。</p>'}
   ${want.length ? `<div class="shead"><h2>許願清單<span class="cnt0">${want.length}</span></h2><a href="#wantplay">看全部 →</a></div><div class="rshelf">${want.slice(0, 20).map(g => boxHTML(g, "wp", capWant(g))).join("")}</div>` : ""}`;
 }
 function renderHome(){
   const v = $("#view");
   if (loading()) { v.innerHTML = '<section class="band"><div class="in"><p class="ls">載入你的記錄中…</p></div></section>'; return; }
   const L = all(), played = L.filter(g=>g.played), rated = L.filter(g=>g.rating), owned = L.filter(g=>g.own==="owned"), wish = L.filter(g=>g.own==="wish");
-  const plays = fmtCount(played.reduce((s,g)=>s+pc(g),0), played.some(g=>g.pn)), avg = rated.length ? (rated.reduce((s,g)=>s+g.rating,0)/rated.length).toFixed(1) : "–";
+  const avg = rated.length ? (rated.reduce((s,g)=>s+g.rating,0)/rated.length).toFixed(1) : "–";
   const spent = owned.reduce((s,g)=>s+(g.price||0),0), budget = wish.reduce((s,g)=>s+(g.budget||0),0), unplayed = owned.filter(g=>!g.played).length;
   const toRate = played.filter(g=>!g.rating).sort(sorter("upd"));
   const top = [...rated].sort(sorter("rate")).slice(0,10);
   const bins = [.5,1,1.5,2,2.5,3,3.5,4,4.5,5].map(x => ({x, n:rated.filter(g=>g.rating===x).length})), mx = Math.max(1, ...bins.map(b=>b.n));
-  const ym = today().slice(0, 7); let monthPlays = 0, monthUnk = false; const mg = new Set();
-  for (const g of L) for (const x of g.log || []) if ((x.d || "").startsWith(ym)) { if (x.c === 0) monthUnk = true; else monthPlays += x.c || 1; mg.add(g.id); }
-  monthPlays = fmtCount(monthPlays, monthUnk);
+  const ym = today().slice(0, 7), mg = new Set();
+  for (const g of L) for (const x of g.log || []) if ((x.d || "").startsWith(ym)) mg.add(g.id);
   const monthGames = mg.size, PL = placesData().filter(p => p.name !== "沒填地點"), placeN = PL.length, topPlace = PL.length ? PL[0].name : "";
   const wantL = L.filter(g => g.want).sort((a, b) => ((COMM[b.id] && COMM[b.id].avg) || 0) - ((COMM[a.id] && COMM[a.id].avg) || 0)).slice(0, 6);
   v.innerHTML = `<section class="band"><div class="in">
  <div class="stats">
-  <div class="st"><span class="k">玩過</span><b>${plays}</b><span class="u">場</span></div>
+  <div class="st"><span class="k">收藏</span><b>${owned.length}</b><span class="u">款</span></div>
   <div class="st"><span class="k">平均給分</span><b>${avg}</b><span class="u">${rated.length} 款</span></div>
-  <div class="st"><span class="k">這個月</span><b>${monthPlays}</b><span class="u">場</span></div>
+  <div class="st"><span class="k">這個月玩了</span><b>${monthGames}</b><span class="u">款</span></div>
   <div class="st"><span class="k">去過</span><b>${placeN}</b><span class="u">個地點</span></div>
  </div>
  <div class="home"><div>
   <section class="panel"><h2>待評分${toRate.length ? `<small>${toRate.length}</small>` : ""}</h2><p class="hint">點星星直接評分</p>
-   <ul class="rows">${toRate.length ? toRate.map(g => `<li><button type="button" class="nm" data-open="${esc(g.id)}"><b>${esc(g.zh)}</b></button>${starsHTML(0, g.id)}</li>`).join("") : `<li class="none">${played.length ? "玩過的都評完了。" : "還沒有玩過的記錄，新增遊戲時勾「玩過」就會出現在這裡。"}</li>`}</ul></section>
+   <ul class="rows">${toRate.length ? toRate.map(g => `<li><button type="button" class="nm" data-open="${esc(g.id)}"><b>${esc(g.zh)}</b></button>${starsHTML(0, g.id)}</li>`).join("") : `<li class="none">${played.length ? "玩過的都評完了。" : "還沒有玩過的記錄，評分或記一次遊玩就會出現在這裡。"}</li>`}</ul></section>
   <section class="panel"><h2>評分分布</h2>
    <div class="hist" role="img" aria-label="評分分布">${bins.map(b => `<div><em>${b.n || ""}</em><i style="height:${Math.round(b.n/mx*88)}px"></i><small>${Number.isInteger(b.x) ? b.x+"★" : ""}</small></div>`).join("")}</div></section>
  </div><div>
@@ -422,7 +423,7 @@ function placesFrom(list){
     let e = p.games.get(g.id); if (!e) { e = {g, plays:0, pu:false, last:""}; p.games.set(g.id, e); }
     if (x.c === 0) e.pu = true; else e.plays += c; if ((x.d || "") > e.last) e.last = x.d;
   }
-  return [...m.values()].map(p => Object.assign(p, {been:p.plays > 0 || p.pu})).sort((a, b) => b.plays - a.plays || b.pu - a.pu || (b.last || "").localeCompare(a.last || ""));
+  return [...m.values()].map(p => Object.assign(p, {been:p.plays > 0 || p.pu})).sort((a, b) => b.games.size - a.games.size || (b.last || "").localeCompare(a.last || ""));
 }
 const placesData = () => placesFrom(all());
 let plf = "all";
@@ -444,22 +445,22 @@ function renderPlaces(){
     const k = placeKey(x), p = map.get(k) || {k, w:x.w, name:placeText(x), plays:0, last:"", rows:new Map(), fusers:new Set()};
     const r = p.rows.get(g.id) || {id:g.id, g, zh:g.zh, en:g.en, my:0, last:"", fu:0, fp:0}; r.av = true; r.want = !!g.want; p.rows.set(g.id, r); map.set(k, p);
   }
-  let P = [...map.values()].map(p => Object.assign(p, {nWant:[...p.rows.values()].filter(r => r.want).length})).map(p => Object.assign(p, {score:(p.plays + (p.pu ? 1 : 0)) * 10 + p.fusers.size + p.nWant * 3}));
+  let P = [...map.values()].map(p => Object.assign(p, {nWant:[...p.rows.values()].filter(r => r.want).length})).map(p => Object.assign(p, {score:[...p.rows.values()].filter(r => r.been).length * 10 + p.fusers.size + p.nWant * 3}));
   if (t) P = P.map(p => p.name.toLowerCase().includes(t) ? p : Object.assign({}, p, {rows:new Map([...p.rows].filter(([, r]) => hitName(r.zh, r.en)))})).filter(p => p.rows.size);
   P.sort((a, b) => b.score - a.score || (b.last || "").localeCompare(a.last || ""));
   const shown = P.filter(p => plf === "all" || p.w === plf);
   const owned = L.filter(g => g.own === "owned"), ownShown = owned.filter(g => hitName(g.zh, g.en));
-  const myPlays = fmtCount(P.reduce((a, p) => a + p.plays, 0), P.some(p => p.pu)), mine0 = P.filter(p => p.been).length, friendsOnly = P.filter(p => !p.been && p.fusers.size).length;
+  const mine0 = P.filter(p => p.been).length, friendsOnly = P.filter(p => !p.been && p.fusers.size).length;
   const cov = r => r.g ? coverHTML(r.g, "sm") : coverHTML({id:r.id, zh:r.zh, cover:(shared[r.id] && shared[r.id].cover) || ""}, "sm");
   const row = (r, info) => `<li><button type="button" ${r.g ? `data-open="${esc(r.id)}"` : `data-game="${esc(r.id)}"`}>${cov(r)}<span><b>${esc(r.zh)}</b><small>${esc(info)}</small></span></button></li>`;
-  const info = r => [r.av ? (r.want ? "想玩・" : "") + (((r.g && r.g.avail || []).find(x => x.w === "home" && placeKey(x) === r.pk)) ? availText(r.g.avail.find(x => x.w === "home" && placeKey(x) === r.pk)) : "這裡有") : "", r.been ? `我 ${fmtCount(r.my, r.mu)} 場${r.last ? "（最近 " + fmtD(r.last) + "）" : ""}` : "", r.fu ? `朋友 ${r.fu} 人玩過` : "", r.fh ? `朋友說這裡有` : "", r.g && r.g.rating ? `我給 ${r.g.rating.toFixed(1)}` : ""].filter(Boolean).join("・");
-  const card = p => { const rows = [...p.rows.values()].map(r => Object.assign(r, {pk:p.k})).sort((a, b) => (b.want ? 1e6 : 0) + (b.av ? 1e5 : 0) + (b.my + (b.mu ? 1 : 0)) * 10 + b.fu - ((a.want ? 1e6 : 0) + (a.av ? 1e5 : 0) + (a.my + (a.mu ? 1 : 0)) * 10 + a.fu));
-    const head = [p.w === "shop" ? "桌遊店" : p.w === "home" ? "家裡" : "其他", `${rows.length} 款`, p.been ? `我 ${fmtCount(p.plays, p.pu)} 場` : "我還沒去過", p.fusers.size ? `朋友 ${p.fusers.size} 人` : "", p.nWant ? `想玩 ${p.nWant} 款` : ""].filter(Boolean).join("・");
+  const info = r => [r.av ? (r.want ? "想玩・" : "") + (((r.g && r.g.avail || []).find(x => x.w === "home" && placeKey(x) === r.pk)) ? availText(r.g.avail.find(x => x.w === "home" && placeKey(x) === r.pk)) : "這裡有") : "", r.been ? `我玩過 ${fmtCount(r.my, r.mu)} 場${r.last ? "（最近 " + fmtD(r.last) + "）" : ""}` : "", r.fu ? `朋友 ${r.fu} 人玩過` : "", r.fh ? `朋友說這裡有` : "", r.g && r.g.rating ? `我給 ${r.g.rating.toFixed(1)}` : ""].filter(Boolean).join("・");
+  const card = p => { const rows = [...p.rows.values()].map(r => Object.assign(r, {pk:p.k})).sort((a, b) => (b.want ? 1e6 : 0) + (b.av ? 1e5 : 0) + (b.been ? 10 : 0) + b.fu - ((a.want ? 1e6 : 0) + (a.av ? 1e5 : 0) + (a.been ? 10 : 0) + a.fu));
+    const head = [p.w === "shop" ? "桌遊店" : p.w === "home" ? "家裡" : "其他", `${rows.length} 款`, p.been ? `我玩過 ${rows.filter(r => r.been).length} 款` : "我還沒去過", p.fusers.size ? `朋友 ${p.fusers.size} 人` : "", p.nWant ? `想玩 ${p.nWant} 款` : ""].filter(Boolean).join("・");
     return `<article class="pc${p.been ? "" : " fr"}"><header><i class="pi k-${p.w}">${ICON[p.w] || ICON.x}</i><div><h3>${esc(p.name)}</h3><p>${esc(head)}</p></div></header><ul class="pg">${rows.map(r => row(r, info(r))).join("")}</ul></article>`; };
   const ownCard = (plf !== "shop" && ownShown.length) ? `<article class="pc mine"><header><i class="pi k-home">${ICON.home}</i><div><h3>我的收藏</h3><p>已購的遊戲，在家就能玩・${ownShown.length} 款</p></div></header>
-    <ul class="pg">${ownShown.sort(sorter("name")).map(g => row({id:g.id, g, zh:g.zh}, g.played ? `玩過 ${playsTxt(g)} 場` : "還沒玩過")).join("")}</ul></article>` : "";
+    <ul class="pg">${ownShown.sort(sorter("name")).map(g => row({id:g.id, g, zh:g.zh}, g.played ? playedTxt(g) : "還沒玩過")).join("")}</ul></article>` : "";
   v.innerHTML = `<section class="band"><div class="in">
- <div class="lh"><h2>地點</h2><p class="ls">我去過 ${mine0} 個地點・${myPlays} 場${friendsOnly ? `・朋友另外去過 ${friendsOnly} 家桌遊店` : ""}${t ? `・搜尋「${esc(raw)}」` : ""}</p></div>
+ <div class="lh"><h2>地點</h2><p class="ls">我去過 ${mine0} 個地點${friendsOnly ? `・朋友另外去過 ${friendsOnly} 家桌遊店` : ""}${t ? `・搜尋「${esc(raw)}」` : ""}</p></div>
  <div class="fl"><span class="seg3 pf" role="group" aria-label="地點類型">${[["all","全部"],["shop","桌遊店"],["home","家裡"]].map(([k, l]) => `<button type="button" data-pf="${k}" aria-pressed="${plf === k}">${l}</button>`).join("")}</span><span class="fine">桌遊店大家看得到，家裡只有你看得到</span></div>
  <div class="pgrid">${ownCard}${shown.map(card).join("") || (ownCard ? "" : `<p class="empty">${t ? "沒有符合的地點或遊戲。" : "還沒有地點。在遊戲的「遊玩記錄」新增一次並填上桌遊店或誰家，就會出現在這裡。"}</p>`)}</div>
 </div></section>`;
@@ -580,13 +581,13 @@ function renderList(){
   $("#lt").textContent = GROUP[view] ? (GROUP[view] === "play" ? "遊玩" : "收藏") : VIEWS[view];
   if (loading()) { $("#ls").textContent = ""; grid.innerHTML = '<p class="empty">載入中…</p>'; return; }
   const L = all().filter(g => inView(g, view)), raw = $("#q").value.trim(), t = raw.toLowerCase(), rated = L.filter(g=>g.rating);
-  $("#ls").textContent = view === "played" ? `${L.length} 款 · 共 ${fmtCount(L.reduce((s,g)=>s+pc(g),0), L.some(g=>g.pn))} 場 · 平均 ${rated.length ? (rated.reduce((s,g)=>s+g.rating,0)/rated.length).toFixed(1) : "–"} 分`
+  $("#ls").textContent = view === "played" ? `${L.length} 款 · 平均 ${rated.length ? (rated.reduce((s,g)=>s+g.rating,0)/rated.length).toFixed(1) : "–"} 分`
     : view === "owned" ? `${L.length} 款 · 花費 ${nt(L.reduce((s,g)=>s+(g.price||0),0))} · 還沒玩過 ${L.filter(g=>!g.played).length} 款`
     : view === "wish" ? `${L.length} 款 · 預算合計 ${nt(L.reduce((s,g)=>s+(g.budget||0),0))}` : `共 ${L.length} 款`;
   renderFilterChips();
   const R = listRows().sort(sorter(fl.s));
   if (R.length) { grid.innerHTML = R.map(card).join(""); return; }
-  const msg = {all:"還沒有任何記錄。", played:"還沒有玩過的記錄。新增遊戲時勾「玩過」，或在總覽直接打分。", wantplay:"還沒有想玩的遊戲。到「朋友」看看大家推薦什麼。", owned:"還沒有記錄買了什麼。在遊戲裡選「已購買」就會放上櫃子。", wish:"還沒有想買的遊戲。"}[view];
+  const msg = {all:"還沒有任何記錄。", played:"還沒有玩過的記錄。新增遊戲時評分或記一次遊玩就會出現在這裡。", wantplay:"還沒有想玩的遊戲。到「朋友」看看大家推薦什麼。", owned:"還沒有記錄買了什麼。在遊戲裡選「已購買」就會放上櫃子。", wish:"還沒有想買的遊戲。"}[view];
   grid.innerHTML = L.length
     ? `<div class="empty"><span>沒有符合條件的遊戲。</span>${t ? `<button type="button" class="btn ghost" data-add="${esc(raw)}">到遊戲庫找「${esc(raw)}」</button>` : ""}</div>`
     : `<div class="empty"><span>${msg}</span><button type="button" class="btn" data-add="">＋ 新增遊戲</button></div>`;

@@ -546,7 +546,7 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
    <h4>遊玩記錄</h4>
    <ul>
     <li><b>其他場次：</b>想記再按「＋ 新增一次」，同一款可以記很多次。日期、地點、場數都可以不填；填了想拿掉就按旁邊的 ×，地點再點一次同一個也會取消。</li>
-    <li><b>場數：</b>記不得的話選「n」，這款的總場數就會顯示 n，加總時顯示成「12+」這樣。</li>
+    <li><b>場數：</b>想記才記，記不得的話選「n」。網站上的總數都用「款」算，場數只會出現在有記錄的那一款。</li>
     <li><b>算不算玩過：</b>有評分或有任何一筆遊玩記錄，就算玩過。</li>
    </ul>
    <p>取消「這是第一次玩」，存檔後第一次玩的日期和地點會被刪掉，存檔前會先跳提醒。</p>
@@ -564,11 +564,11 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
   <section class="fs" id="h-tabs"><h3>各個分頁</h3>
    <p>上方有 6 個分頁，「遊玩」和「收藏」點進去後還會再分成兩個小分頁。</p>
    <table class="ht"><thead><tr><th>分頁</th><th>看得到什麼</th></tr></thead><tbody>
-    <tr><td>總覽</td><td>總共玩過幾款和玩過的遊戲架、許願清單；玩過幾場、平均給幾分、這個月玩幾場、去過幾個地點；待評分的遊戲、評分分布、我的排行榜</td></tr>
+    <tr><td>總覽</td><td>總共玩過幾款和玩過的遊戲架、許願清單；收藏幾款、平均給幾分、這個月玩了幾款、去過幾個地點；待評分的遊戲、評分分布、我的排行榜</td></tr>
     <tr><td>全部</td><td>你記錄的所有遊戲，可以照評分、最近更新、名稱、重度、價格、大家的評分排序</td></tr>
     <tr><td>遊玩</td><td>分成「玩過」和「許願清單」。玩過可以照最近遊玩排序，許願清單的卡片上會寫哪裡玩得到</td></tr>
     <tr><td>收藏</td><td>分成「已購」和「想買」。已購可以照購買日期排序，想買可以照優先度排序</td></tr>
-    <tr><td>地點</td><td>每個桌遊店和朋友家玩過哪些遊戲、玩了幾場，也包含朋友去過的桌遊店，和你在「哪裡玩得到」記的地方。可以只看桌遊店或家裡</td></tr>
+    <tr><td>地點</td><td>每個桌遊店和朋友家玩過哪些遊戲，也包含朋友去過的桌遊店，和你在「哪裡玩得到」記的地方。可以只看桌遊店或家裡</td></tr>
     <tr><td>朋友</td><td>朋友的最新心得、大家的排行榜、最多人想玩的遊戲</td></tr>
    </tbody></table>
   </section>
@@ -643,6 +643,6 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
-<script type="module" src="app.js?v=49"></script>
+<script type="module" src="app.js?v=50"></script>
 </body>
 </html>
