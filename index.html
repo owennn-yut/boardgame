@@ -262,9 +262,11 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area
 .pc header p{margin:2px 0 0;font-size:13px;color:var(--mute)}
 .pi{flex:none;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-style:normal;background:var(--soft);color:var(--ink)}
 .pi svg{width:24px;height:24px}
-.pi.shop{background:light-dark(#fde7d9,#3a2418);color:var(--red)}
-.pi.home{background:light-dark(#e3eefc,#1d2a3c);color:light-dark(#2f6fd0,#8fb8f0)}
+.pi.k-shop{background:light-dark(#fde7d9,#3a2418);color:var(--red)}
+.pi.k-home{background:light-dark(#e3eefc,#1d2a3c);color:light-dark(#2f6fd0,#8fb8f0)}
 .pc.mine{border-style:dashed}
+.pc.fr{background:var(--soft)}
+.fl .fine{font-size:13px;color:var(--mute)}
 .pg{list-style:none;margin:4px 0 0;padding:0}
 .pg button{display:flex;gap:12px;align-items:center;width:100%;min-height:56px;padding:7px 4px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;cursor:pointer}
 .pg li:last-child button{border-bottom:0}
@@ -378,6 +380,8 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 #fltBody .tog input:disabled+span{opacity:.4;cursor:default}
 .where{margin:0;font-size:14px;color:var(--mute)}
+.shops{margin:10px 0 0;font-size:14px;color:var(--mute)}
+.shops b{color:var(--ink)}
 .where:empty{display:none}
 .where b{color:var(--ink)}
 #edDel.armed{background:var(--red);border-color:var(--red);color:#fff}
@@ -416,7 +420,7 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
     <h3>遊玩<small>玩過、想玩朋友看得到</small></h3>
     <div class="row"><label class="tog"><input type="checkbox" id="f-played"><span>玩過</span></label><label class="tog"><input type="checkbox" id="f-want"><span>想玩</span></label></div>
     <div id="playF" class="plog">
-     <div class="logh"><h4>遊玩記錄<small id="logN"></small></h4><span class="fine">日期和地點只有你看得到</span><button type="button" class="btn ghost sm" id="logAdd">＋ 新增一次</button></div>
+     <div class="logh"><h4>遊玩記錄<small id="logN"></small></h4><span class="fine">日期和誰家只有你看得到，桌遊店名稱和場數大家看得到</span><button type="button" class="btn ghost sm" id="logAdd">＋ 新增一次</button></div>
      <p class="where" id="whereSum"></p>
      <ul class="log" id="logList"></ul>
      <datalist id="dl-shop"></datalist><datalist id="dl-home"></datalist>
@@ -478,6 +482,6 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
-<script type="module" src="app.js?v=17"></script>
+<script type="module" src="app.js?v=18"></script>
 </body>
 </html>
