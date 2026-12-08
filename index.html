@@ -295,8 +295,9 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
 .fs h3{font-size:17px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
 .fs h3 small{font:400 13px "Noto Sans TC",sans-serif;color:var(--mute)}
 .g2,.g3,.g4{display:grid;gap:12px}
+.rg{display:grid;gap:6px;min-width:0}.rg>span{font-size:13px;font-weight:700;color:var(--mute)}.rg>div{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:6px;align-items:center;color:var(--mute)}
 .g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
-@media(max-width:520px){.g3,.g4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .db label:not(.tog){display:grid;gap:4px;font-size:13px;font-weight:700;color:var(--mute)}
 .db input:not([type=checkbox]):not([type=radio]),.db textarea,.db select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:8px 12px;font-size:16px;font-weight:400;color:var(--ink)}
 .db textarea{resize:vertical;line-height:1.5}
@@ -425,8 +426,8 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
     <div class="g2"><label>中文<input id="f-zh" required autocomplete="off" autocorrect="off" spellcheck="false" placeholder="例如：奧拉帕宇宙"></label><label>原文（英文等）<input id="f-en" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="例如：Orapa Space"></label></div>
     <div class="row"><label class="btn ghost upl">上傳封面<input type="file" id="f-icvfile" accept="image/*"></label><button type="button" class="lnk" id="f-icvrm">移除封面</button></div>
     <label>或貼封面圖片網址<input id="f-icvurl" type="url" inputmode="url" placeholder="https://…" autocomplete="off"></label>
-    <div class="g4"><label>年份<input id="f-year" type="number" inputmode="numeric"></label><label>最少人數<input id="f-pmin" type="number" min="1" inputmode="numeric"></label><label>最多人數<input id="f-pmax" type="number" min="1" inputmode="numeric"></label><label>最佳人數<input id="f-best" type="number" min="1" inputmode="numeric"></label></div>
-    <div class="g2"><label>時間（分）<input id="f-time" type="number" min="1" inputmode="numeric"></label><label>重度 1–5<input id="f-wt" type="number" step="0.1" min="1" max="5" inputmode="decimal"></label></div>
+    <div class="g2"><div class="rg"><span>人數</span><div><input id="f-pmin" type="number" min="1" inputmode="numeric" aria-label="最少人數" placeholder="最少">–<input id="f-pmax" type="number" min="1" inputmode="numeric" aria-label="最多人數" placeholder="最多"></div></div><div class="rg"><span>最佳人數</span><div><input id="f-best" type="number" min="1" inputmode="numeric" aria-label="最佳人數（從）" placeholder="從">–<input id="f-best2" type="number" min="1" inputmode="numeric" aria-label="最佳人數（到）" placeholder="到"></div></div></div>
+    <div class="g3"><label>年份<input id="f-year" type="number" inputmode="numeric"></label><label>時間（分）<input id="f-time" type="number" min="1" inputmode="numeric"></label><label>重度 1–5<input id="f-wt" type="number" step="0.1" min="1" max="5" inputmode="decimal"></label></div>
     <p class="pl">類型（可複選）</p><div class="tp" id="f-icats"></div>
     <p class="pl">機制（可複選）</p><div class="tp" id="f-imechs"></div>
    </section>
@@ -501,6 +502,6 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
-<script type="module" src="app.js?v=30"></script>
+<script type="module" src="app.js?v=31"></script>
 </body>
 </html>
