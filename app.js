@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "32";
+const APP_VERSION = "33";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -15,8 +15,8 @@ fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.jso
 const CAT = [
 ["殖民火星","Terraforming Mars",2016,1,5,120,3.3],["蓋亞計畫","Gaia Project",2017,1,4,150,4.4],["強國爭壩","Barrage",2019,1,4,120,4.0],
 ["工業革命：伯明翰","Brass: Birmingham",2018,2,4,120,3.9],["天文鐘","Orloj",2025,1,4,120,3.6],["方舟動物園","Ark Nova",2021,1,4,150,3.8],
-["Nucleum","Nucleum",2023,1,4,150,4.2],["里斯本","Lisboa",2017,1,4,120,4.5],["SETI","SETI: Search for Extraterrestrial Intelligence",2024,1,4,null,null],
-["奮進號：深海","Endeavor: Deep Sea",2024,1,4,null,null],["神秘大地","Terra Mystica",2012,2,5,150,4.0],["農家樂","Agricola",2007,1,4,120,3.6],
+["Nucleum","Nucleum",2023,1,4,150,4.2],["里斯本","Lisboa",2017,1,4,120,4.5],["SETI","SETI: Search for Extraterrestrial Intelligence",2024,1,4,160,null],
+["奮進號：深海","Endeavor: Deep Sea",2024,1,4,120,null],["神秘大地","Terra Mystica",2012,2,5,150,4.0],["農家樂","Agricola",2007,1,4,120,3.6],
 ["奧丁的盛宴","A Feast for Odin",2016,1,4,120,3.9],["大西部之路","Great Western Trail",2016,2,4,150,3.7],["歷史巨輪","Through the Ages: A New Story of Civilization",2015,2,4,240,4.4],
 ["電力公司","Power Grid",2004,2,6,120,3.3],["波多黎各","Puerto Rico",2002,3,5,120,3.3],["康考迪亞","Concordia",2013,2,5,100,3.0],
 ["勃艮第城堡","The Castles of Burgundy",2011,2,4,90,3.0],["鐮刀戰爭","Scythe",2016,1,5,115,3.4],["茂林源記","Root",2018,2,4,90,3.7],
