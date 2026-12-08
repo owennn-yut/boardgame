@@ -395,6 +395,7 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
 .ldw .clr,.locw .clr{visibility:hidden}.ldw.has .clr,.locw.has .clr{visibility:visible}.ldw:not(.has) .ld:not(:focus)::-webkit-datetime-edit{color:transparent}
 .plr .ldw{grid-column:1;grid-row:1}.plr .cnt{grid-column:2;grid-row:1}.plr .lx{grid-column:3;grid-row:1}.plr .lp{grid-column:1/-1;grid-row:2}.plr.nodel .cnt{grid-column:2/4}
 .db select.lp{min-height:40px;padding:6px 10px;color:var(--mute)}.db select.lp.on{color:var(--ink)}.db select.lp option,.db select.lp optgroup{color:var(--ink)}
+#playedF{display:grid;gap:12px}.wantr{padding-top:12px;border-top:1px dashed var(--line)}.wantr .tog span::before{content:"♡ "}.wantr .tog input:checked+span::before{content:"♥ "}#playedF .pl{margin-top:4px}.rh{margin:8px 0 0;font-size:16px}.rh small{margin-left:8px;font-size:12px;font-weight:400;color:var(--mute)}
 #availChips:empty{display:none}#availChips{display:grid;gap:10px}.avc .pl{margin-bottom:6px}.avc .tp button{height:36px;padding:0 12px;font-size:14px}
 .plr .nwp{grid-column:1/-1;grid-row:3;display:flex;gap:8px;align-items:center;min-width:0}.plr .nwp .seg3{flex:none}.plr .nwp .seg3 button{padding:0 12px}.plr .nwp .ln{flex:1 1 auto;min-width:0}
 .cnt select.cn{min-height:36px;padding:4px 8px;margin-right:4px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:700 16px Rubik,sans-serif}
@@ -460,6 +461,24 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
    </section>
    <div class="comm" id="comm"></div>
    <h2 class="mh">我的記錄</h2>
+   <section class="fs" id="plS">
+    <h3>你玩過這款嗎？</h3>
+    <div class="row" role="radiogroup" aria-label="你玩過這款嗎"><label class="tog"><input type="radio" name="pl" value="no"><span>還沒玩過</span></label><label class="tog"><input type="radio" name="pl" value="yes"><span>玩過了</span></label></div>
+    <div id="playedF" hidden>
+     <p class="pl">是第一次玩嗎？</p>
+     <div class="row" role="radiogroup" aria-label="是第一次玩嗎"><label class="tog"><input type="radio" name="fp" value="first"><span>第一次玩</span></label><label class="tog"><input type="radio" name="fp" value="before"><span>之前就玩過</span></label></div>
+     <div id="firstF" class="plog" hidden>
+      <div class="logh"><h4>第一次玩</h4><span class="fine">第一次的回憶最珍貴，記下日期、地點和場數，都可以不填</span></div>
+      <ul class="log" id="firstList"></ul>
+     </div>
+     <h4 class="rh">我的評分<small>可以不評；分數、標籤和心得朋友看得到</small></h4>
+     <div class="rate"><span class="stars big" id="f-rate" role="slider" tabindex="0" aria-label="評分" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0" data-rate="__ed">★★★★★</span><b id="f-rv">未評分</b><button type="button" class="lnk" id="f-rc">清除</button></div>
+     <div class="tp" id="f-tags" aria-label="標籤"></div>
+     <label>心得<textarea id="f-note" rows="3" placeholder="哪裡好玩、適合幾個人、會不會再開…"></textarea></label>
+    </div>
+    <div class="row wantr"><label class="tog"><input type="checkbox" id="f-want"><span id="f-wantL">加到想玩</span></label></div>
+    <p class="pwarn" id="pwarn" role="status" hidden></p>
+   </section>
    <section class="fs">
     <div id="availF" class="plog">
      <div class="logh"><h4>哪裡玩得到</h4><span class="fine">這款在哪裡有，點一下就能標記。桌遊店大家看得到，朋友有只有你看得到</span><button type="button" class="btn ghost sm" id="availAdd">＋ 新增</button></div>
@@ -468,19 +487,7 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
      <ul class="log" id="availList"></ul>
     </div>
    </section>
-   <section class="fs">
-    <h3>我的評分<small>分數、標籤和心得朋友看得到</small></h3>
-    <div class="rate"><span class="stars big" id="f-rate" role="slider" tabindex="0" aria-label="評分" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0" data-rate="__ed">★★★★★</span><b id="f-rv">未評分</b><button type="button" class="lnk" id="f-rc">清除</button></div>
-    <div class="row opts"><label class="tog"><input type="checkbox" id="f-firstOn"><span>這是第一次玩</span></label><label class="tog"><input type="checkbox" id="f-want"><span>加到想玩</span></label></div>
-    <div id="firstF" class="plog" hidden>
-     <div class="logh"><h4>第一次玩</h4><span class="fine">記下第一次玩的日期和地點</span></div>
-     <ul class="log" id="firstList"></ul>
-    </div>
-    <p class="pwarn" id="pwarn" role="status" hidden></p>
-    <div class="tp" id="f-tags" aria-label="標籤"></div>
-    <label>心得<textarea id="f-note" rows="3" placeholder="哪裡好玩、適合幾個人、會不會再開…"></textarea></label>
-   </section>
-   <section class="fs">
+   <section class="fs" id="logS">
     <div id="playF" class="plog">
      <div class="logh"><h4>紀錄有多愛玩這款遊戲<small id="logN"></small></h4><span class="fine">日期和誰家只有你看得到，桌遊店名稱和場數大家看得到</span><button type="button" class="btn ghost sm" id="logAdd">＋ 新增一次</button></div>
      <ul class="log" id="logList"></ul>
@@ -556,11 +563,16 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
    <h4>哪裡玩得到</h4>
    <p>「我的記錄」最上面，記的是這款在哪裡有，不用加到想玩也能記。你記過的桌遊店和朋友，還有朋友去過的桌遊店，會先列出來，點一下就標記這裡有，再點一次取消。沒列到的按「＋ 新增」輸入。你標了「已購買」會自動顯示「我有」，朋友標了已購的也會列在上面。</p>
    <p>「在哪裡有」和「在哪裡玩」是分開的：帶自己的遊戲去桌遊店玩，遊玩記錄選那家店就好，不會把店加進這裡，朋友也不會以為那家店有。</p>
-   <h4>評分和兩個選項</h4>
-   <p>打了分數就算玩過。打分數時有兩個選項，可以只勾一個、兩個都勾，也可以都不勾：</p>
+   <h4>你玩過這款嗎？</h4>
+   <p>「我的記錄」最上面先選玩過了沒：</p>
    <ul>
-    <li><b>這是第一次玩：</b>可以記第一次玩的日期、地點和場數，日期預設今天，每一項都可以不填。地點和遊玩記錄一樣從選單選。</li>
-    <li><b>加到想玩：</b>期待之後再開這款。沒玩過的遊戲不用評分也能直接加。</li>
+    <li><b>還沒玩過：</b>看看上面的類型和介紹，想玩就勾「加到想玩」，知道哪裡有也可以記在「哪裡玩得到」。</li>
+    <li><b>玩過了：</b>可以評分，也可以不評分、只記在哪裡玩。勾「還想再玩」會放進想玩。</li>
+   </ul>
+   <p>選了玩過，會再問是不是第一次玩：</p>
+   <ul>
+    <li><b>第一次玩：</b>新遊戲的第一次最值得記，會出現一列記第一次的日期、地點和場數，日期預設今天，每一項都可以不填。</li>
+    <li><b>之前就玩過：</b>在用這個網站以前就玩過了，不用記第一次，照一般流程評分或記遊玩就好。</li>
    </ul>
    <p>分數可以給半顆星，按「清除」取消。下面可以從 12 個標籤複選（例如燒腦、兩人好玩、適合新手），再寫心得。</p>
    <h4>紀錄有多愛玩這款遊戲</h4>
@@ -568,9 +580,9 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
     <li><b>其他場次：</b>想記再按「＋ 新增一次」，同一款可以記很多次。日期、地點、場數都可以不填。</li>
     <li><b>地點：</b>選單裡有這款玩得到的地方、我家、你去過的桌遊店和朋友家，都沒有就選「＋ 其他地點」自己輸入。想拿掉就選回「地點」；日期想拿掉就按旁邊的 ×。</li>
     <li><b>場數：</b>想記才記，記不得的話選「n」。網站上的總數都用「款」算，場數只會出現在有記錄的那一款。</li>
-    <li><b>算不算玩過：</b>有評分或有任何一筆遊玩記錄，就算玩過。</li>
+    <li><b>算不算玩過：</b>選了「玩過了」就算，不一定要評分或記遊玩。</li>
    </ul>
-   <p>取消「這是第一次玩」，存檔後第一次玩的日期和地點會被刪掉，存檔前會先跳提醒。</p>
+   <p>把「第一次玩」改成「之前就玩過」，或把「玩過了」改回「還沒玩過」，存檔後相關的記錄會被刪掉，存檔前會先跳提醒。</p>
    <h4>收藏</h4>
    <ul>
     <li><b>已購買：</b>可以填價格、購買日期和通路，都可以不填，日期填了想拿掉就按旁邊的 ×。</li>
@@ -662,6 +674,6 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
-<script type="module" src="app.js?v=63"></script>
+<script type="module" src="app.js?v=64"></script>
 </body>
 </html>

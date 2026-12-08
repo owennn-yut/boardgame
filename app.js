@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "63";
+const APP_VERSION = "64";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -814,7 +814,7 @@ function refreshPlaceSelects(){
   renderLogSum();
 }
 function renderLogSum(){
-  const all0 = [...($("#f-firstOn").checked ? [edFirstE] : []), ...edLog].map(rowOut);
+  const all0 = [...(firstOn() ? [edFirstE] : []), ...edLog].map(rowOut);
   $("#logN").textContent = edLog.length ? `${edLog.length} 次・${fmtCount(logSum(edLog), logUnk(edLog))} 場` : "";
   const ws = placesFrom([{id:cur, log:log0(all0)}]).filter(p => p.name !== "沒填地點");
   $("#whereSum").innerHTML = ws.length ? "在這些地方玩過：" + ws.map(p => `<b>${esc(p.name)}</b> ${fmtCount(p.plays, p.pu)} 場`).join("、") : "";
@@ -911,7 +911,11 @@ function fillPlaceLists(){
 $("#logAdd").addEventListener("click", () => { edLog.unshift({d:"", w:"", n:"", c:1, p:null, nw:false}); renderLog(); pwarn(); });
 bindRows($("#logList"), k => edLog[+k], () => renderLog());
 bindRows($("#firstList"), () => edFirstE, () => { renderFirst(); renderLogSum(); });
-function sync(){ renderOwners(); $("#firstF").hidden = !$("#f-firstOn").checked;  const o = ownVal(); $("#ownF").hidden = o !== "owned"; $("#wishF").hidden = o !== "wish"; }
+// 你玩過這款嗎：還沒玩過 → 只有「加到想玩」；玩過了 → 問是不是第一次玩，再評分（可不評）和記遊玩
+const radioVal = n => (document.querySelector(`[name=${n}]:checked`) || {}).value || "";
+const playedOn = () => radioVal("pl") === "yes", firstOn = () => playedOn() && radioVal("fp") === "first";
+function sync(){ renderOwners(); const yes = playedOn();
+  $("#playedF").hidden = !yes; $("#logS").hidden = !yes; $("#firstF").hidden = !firstOn(); $("#f-wantL").textContent = yes ? "還想再玩" : "加到想玩";  const o = ownVal(); $("#ownF").hidden = o !== "owned"; $("#wishF").hidden = o !== "wish"; }
 function renderCommBox(id){
   const c = COMM[id], others = c ? c.list.filter(r => r.uid !== me.uid) : [];
   $("#comm").innerHTML = `<div class="ch"><span class="big${c && c.n ? "" : " no"}">${c && c.n ? c.avg.toFixed(1) : "還沒有評分"}</span><p>${c ? `大家的評分 · ${c.n} 人評 · ${c.played} 人玩過 · ${c.want} 人想玩` : "朋友還沒評過這款，你可以當第一個。"}</p></div>${c && c.shops && c.shops.size ? `<p class="shops">朋友提到的桌遊店：${[...c.shops.values()].sort((a, b) => b.users.size - a.users.size || b.plays - a.plays || ((b.has && b.has.size) || 0) - ((a.has && a.has.size) || 0)).map(e => `<b>${esc(e.name)}</b>（${[e.has && e.has.size ? e.has.size + " 人說有" : "", e.users.size ? e.users.size + " 人在這裡玩過" : ""].filter(Boolean).join("・")}）`).join("、")}</p>` : ""}${others.length ? `<ul class="feed">${others.slice(0,12).map(r => feedItem(r, false)).join("")}</ul>` : ""}`;
@@ -927,7 +931,9 @@ function openEd(id, base){
   $("#introEdit").hidden = !(canEditIntro && isNew && !shared[id]);
   ["note","price","bought","shop","budget"].forEach(k => { $("#f-"+k).value = g[k] ?? ""; }); paintBought();
   const L0 = g.log && g.log.length ? g.log.map(x => Object.assign({}, x)) : (g.last ? [{d:g.last, w:"", n:"", c:1}] : []), fe = L0.find(x => x.f);
-  edLog = L0.filter(x => !x.f); edFirstE = fe ? Object.assign({}, fe) : {d:g.first || today(), w:"", n:"", c:1}; $("#f-firstOn").checked = !!(fe || g.first);
+  edLog = L0.filter(x => !x.f); edFirstE = fe ? Object.assign({}, fe) : {d:g.first || today(), w:"", n:"", c:1};
+  const pl0 = g.played ? "yes" : base ? "" : "no", fp0 = fe || g.first ? "first" : g.played ? "before" : "";
+  document.querySelectorAll("[name=pl]").forEach(r => { r.checked = r.value === pl0; }); document.querySelectorAll("[name=fp]").forEach(r => { r.checked = r.value === fp0; });
   edAvail = (g.avail || []).map(x => Object.assign({}, x)); edKnown = knownPlaces();
   for (const x of [edFirstE, ...edLog]) {
     x.p = null; x.nw = false; if (!x.w && !x.n) continue;
@@ -955,13 +961,14 @@ $("#intro").addEventListener("click", async e => {
 });
 $("#intro").addEventListener("click", e => { if (e.target.closest("#introEditBtn")) { $("#introEdit").hidden = false; renderIntro(); $("#f-zh").focus(); } });
 $("#introEdit").addEventListener("input", e => { if (e.target.id !== "f-icvurl") introChanged(); });
-// 評分時的兩個選項：這是第一次玩（記下日期和地點）、加到想玩（之後想開）；有評分或遊玩記錄就算玩過
+// 存檔前提醒會刪掉的東西：改回「還沒玩過」、或把「第一次玩」改成「之前就玩過」
 function pwarn(){
   const msgs = [], w = $("#pwarn"), had = cur && mine[cur];
-  if (!$("#f-firstOn").checked && had && had.log && had.log.some(x => x.f)) msgs.push("取消「這是第一次玩」存檔後，會刪掉第一次玩的日期和地點。");
+  if (had && had.played && radioVal("pl") === "no") msgs.push("改成「還沒玩過」存檔後，會刪掉你的評分、標籤、心得和遊玩記錄。");
+  else if (playedOn() && !firstOn() && had && had.log && had.log.some(x => x.f)) msgs.push("改成「之前就玩過」存檔後，會刪掉第一次玩的日期和地點。");
   w.textContent = msgs.join(" "); w.hidden = !w.textContent;
 }
-$("#f-firstOn").addEventListener("change", () => { renderFirst(); renderLogSum(); sync(); pwarn(); });
+document.querySelectorAll("[name=pl],[name=fp]").forEach(r => r.addEventListener("change", () => { renderFirst(); renderLogSum(); sync(); pwarn(); }));
 $("#f-want").addEventListener("change", () => { sync(); pwarn(); });
 document.querySelectorAll("[name=own]").forEach(r => r.addEventListener("change", sync));
 // 購買日期選填：空著就不顯示，填了旁邊有 × 可以清掉
@@ -977,11 +984,11 @@ $("#edF").addEventListener("submit", e => {
   if (editing) { meta = readIntroForm(); if (!$("#f-zh").value.trim()) { $("#f-zh").focus(); return; } if (meta.pmin != null && meta.pmax != null && meta.pmin > meta.pmax) [meta.pmin, meta.pmax] = [meta.pmax, meta.pmin]; t = meta; }
   const zh = t.zh || "未命名";
   const old = isNew ? null : mine[cur], own = ownVal();
-  const wantOn = $("#f-want").checked, firstOn = $("#f-firstOn").checked;
-  const log = log0([...(firstOn ? [Object.assign(rowOut(edFirstE), {f:1})] : []), ...edLog.map(rowOut)]).sort((a, b) => (b.d || "").localeCompare(a.d || ""));
-  const played = !!edRate || log.length > 0, unk = played && logUnk(log);
-  const o = norm({zh, en:t.en, year:t.year, pmin:t.pmin, pmax:t.pmax, time:t.time, wt:t.wt, tags:edTags, played, plays:played ? (unk ? logSum(log) : Math.max(1, logSum(log))) : "", pn:unk, first:firstOn ? edFirstE.d : "", last:played ? ((log.find(x => x.d) || {}).d || "") : "", log:played ? log : [],
-    want:wantOn, rating:played ? edRate : null, note:v("note"), own, price:own === "owned" ? v("price") : "", bought:own === "owned" ? v("bought") : "", shop:own === "owned" ? v("shop") : "",
+  const wantOn = $("#f-want").checked, played = playedOn(), fOn = firstOn();
+  const log = played ? log0([...(fOn ? [Object.assign(rowOut(edFirstE), {f:1})] : []), ...edLog.map(rowOut)]).sort((a, b) => (b.d || "").localeCompare(a.d || "")) : [];
+  const unk = played && logUnk(log), keepOld = old && !old.played;   // 沒玩過的舊記錄若本來有標籤、心得，原樣留著
+  const o = norm({zh, en:t.en, year:t.year, pmin:t.pmin, pmax:t.pmax, time:t.time, wt:t.wt, tags:played ? edTags : keepOld ? old.tags : [], played, plays:played ? (unk ? logSum(log) : Math.max(1, logSum(log))) : "", pn:unk, first:fOn ? edFirstE.d : "", last:played ? ((log.find(x => x.d) || {}).d || "") : "", log,
+    want:wantOn, rating:played ? edRate : null, note:played ? v("note") : keepOld ? old.note : "", own, price:own === "owned" ? v("price") : "", bought:own === "owned" ? v("bought") : "", shop:own === "owned" ? v("shop") : "",
     budget:own === "wish" ? v("budget") : "", prio:$("#f-prio").value, avail:edAvail, added:old ? old.added : Date.now(), upd:Date.now(), cover:edCover});
   const id = cur; ed.close();
   put(id, o, meta).then(r => { if (r === "ok") toast(`「${zh}」已存到雲端`); });
