@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "11";
+const APP_VERSION = "12";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -501,8 +501,8 @@ function renderAdd(){
   const info = c => [c.en && c.en !== c.zh ? c.en : "", c.year || "", players(c), commLine(c.id)].filter(Boolean).join(" · ");
   let h = mineHit.map(g => `<li><button type="button" data-open="${esc(g.id)}">${coverHTML(g, "sm")}<span><b>${esc(g.zh)}</b><small>${esc(sub(g))}</small></span><em class="have">已在記錄裡</em></button></li>`).join("");
   h += cat.map(c => `<li><button type="button" data-pick="${esc(c.id)}">${coverHTML(c, "sm")}<span><b>${esc(c.zh)}</b><small>${esc(info(c))}</small></span></button></li>`).join("");
-  if (raw && !cat.some(c => c.zh === raw) && !mineHit.some(g => g.zh === raw)) h += `<li><button type="button" data-custom><span class="cust">＋ 自訂新增「${esc(raw)}」</span></button></li>`;
-  $("#a-res").innerHTML = h || '<li class="none">遊戲庫的都加過了。輸入名稱就能自訂新增。</li>';
+  $("#addCustom").innerHTML = raw ? `<b>找不到「${esc(raw)}」？</b>自己新增這款遊戲` : "<b>BGG 上找不到？</b>自己新增一款遊戲";
+  $("#a-res").innerHTML = h || '<li class="none">遊戲庫的都加過了。</li>';
   $("#a-hd").textContent = t ? "搜尋結果" : "遊戲庫（朋友評過的排前面）";
 }
 function openAdd(t){ $("#a-q").value = t || ""; renderAdd(); add.showModal(); $("#a-q").focus(); }
@@ -539,7 +539,6 @@ document.addEventListener("click", e => {
   const o = el.closest("[data-open]"); if (o) { if (add.open) add.close(); openEd(o.dataset.open); return; }
   const gm = el.closest("[data-game]"); if (gm) { openGame(gm.dataset.game); return; }
   const p = el.closest("[data-pick]"); if (p) { const c = libItems().find(x => x.id === p.dataset.pick); if (c) { add.close(); openGame(c.id); } return; }
-  if (el.closest("[data-custom]")) { const raw = $("#a-q").value.trim(); add.close(); openEd("c-" + Date.now().toString(36) + Math.random().toString(36).slice(2,5), {zh:raw}); return; }
   const ad = el.closest("[data-add]"); if (ad) { openAdd(ad.dataset.add); return; }
   const x = el.closest("[data-close]"); if (x) { x.closest("dialog").close(); return; }
   if (el.tagName === "DIALOG") el.close();
