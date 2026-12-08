@@ -280,7 +280,7 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area
 .seg3.pf{grid-template-columns:repeat(3,auto)}
 .pf button{padding:0 16px;height:38px}
 </style>
-<footer class="band foot"><div class="in"><span id="mode">載入中…</span><span>內建遊戲庫的人數、時間、重度（BGG）都是約值，可在遊戲裡修改</span></div></footer>
+<footer class="band foot"><div class="in"><span id="mode">載入中…</span><span>BGG 評分和排名資料來源：<a href="https://boardgamegeek.com" target="_blank" rel="noopener">BoardGameGeek</a>（2026/12/7）・人數、時間、重度是約值</span></div></footer>
 
 <style>
 dialog{width:min(620px,calc(100% - 24px));max-height:min(92svh,920px);padding:0;border:0;border-radius:18px;background:var(--bg);color:var(--ink);box-shadow:0 24px 70px rgba(0,0,0,.4)}
@@ -326,7 +326,9 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
 .ith h3{font-size:clamp(22px,5vw,28px);line-height:1.15}
 .ien{margin:3px 0 10px;color:var(--mute);font-size:14px}
 .facts{display:flex;flex-wrap:wrap;gap:6px;font-size:14px}
-.facts span{padding:3px 10px;border-radius:8px;background:var(--soft);white-space:nowrap}
+.facts span,.facts a{padding:3px 10px;border-radius:8px;background:var(--soft);white-space:nowrap}
+.facts a{color:inherit;text-decoration:none}.facts a::after{content:" ↗";color:var(--mute)}
+.foot a{color:inherit}
 .facts .bg{background:light-dark(#fde7d9,#3a2418)}
 .chips{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0;font-size:13px}
 .chips b{color:var(--mute);margin-right:4px}
@@ -499,6 +501,6 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
-<script type="module" src="app.js?v=28"></script>
+<script type="module" src="app.js?v=29"></script>
 </body>
 </html>

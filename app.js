@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "28";
+const APP_VERSION = "29";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -14,7 +14,7 @@ fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.jso
 
 const CAT = [
 ["殖民火星","Terraforming Mars",2016,1,5,120,3.3],["蓋亞計畫","Gaia Project",2017,1,4,150,4.4],["強國爭壩","Barrage",2019,1,4,120,4.0],
-["工業革命：伯明翰","Brass: Birmingham",2018,2,4,120,3.9],["天文鐘","Orloj",null,null,null,null,null],["方舟動物園","Ark Nova",2021,1,4,150,3.8],
+["工業革命：伯明翰","Brass: Birmingham",2018,2,4,120,3.9],["天文鐘","Orloj",2025,null,null,null,null],["方舟動物園","Ark Nova",2021,1,4,150,3.8],
 ["Nucleum","Nucleum",2023,1,4,150,4.2],["里斯本","Lisboa",2017,1,4,120,4.5],["SETI","SETI: Search for Extraterrestrial Intelligence",2024,1,4,null,null],
 ["奮進號：深海","Endeavor: Deep Sea",2024,1,4,null,null],["神秘大地","Terra Mystica",2012,2,5,150,4.0],["農家樂","Agricola",2007,1,4,120,3.6],
 ["奧丁的盛宴","A Feast for Odin",2016,1,4,120,3.9],["大西部之路","Great Western Trail",2016,2,4,150,3.7],["歷史巨輪","Through the Ages: A New Story of Civilization",2015,2,4,240,4.4],
@@ -33,9 +33,9 @@ const CAT = [
 ["機密代號","Codenames",2015,2,8,15,1.3],["截碼戰","Decrypto",2018,3,8,45,1.8],["阿瓦隆","The Resistance: Avalon",2012,5,10,30,1.7],
 ["一夜終極狼人","One Night Ultimate Werewolf",2014,3,10,10,1.3],["妙語說書人","Dixit",2008,3,6,30,1.2],["矮人礦坑","Saboteur",2004,3,10,30,1.2],
 ["印加寶藏","Incan Gold",2005,3,8,30,1.1],["誰是牛頭王","6 nimmt!",1994,2,10,45,1.2],["德國心臟病","Halli Galli",1990,2,6,15,1.0],
-["達文西密碼","Coda",2002,2,4,15,1.4],["拉密","Rummikub",1977,2,4,60,1.7],["爆炸貓","Exploding Kittens",2015,2,5,15,1.1],
+["達文西密碼","Coda",2002,2,4,15,1.4],["拉密","Rummikub",1950,2,4,60,1.7],["爆炸貓","Exploding Kittens",2015,2,5,15,1.1],
 ["犯罪現場","Deception: Murder in Hong Kong",2014,4,12,20,1.6],["妙探尋兇","Cluedo",1949,2,6,45,1.7],["EXIT 密室逃脫系列","EXIT: The Game",2016,1,4,90,2.3],
-["UNLOCK! 解鎖系列","Unlock!",2017,1,6,60,2.0],["奧拉帕礦井","Orapa Mine",null,null,null,null,null],["奧拉帕宇宙","Orapa Space",null,null,null,null,null],
+["UNLOCK! 解鎖系列","Unlock!",2017,1,6,60,2.0],["奧拉帕礦井","Orapa Mine",2024,null,null,null,null],["奧拉帕宇宙","Orapa Space",2025,null,null,null,null],
 ["奧拉帕221b","Orapa 221b",null,null,null,null,null]];
 const TAGS = ["美術精美","機制創新","主題感強","燒腦","互動激烈","重開率高","兩人好玩","派對歡樂","規則簡單","適合新手","運氣成分高","收納麻煩"];
 const PAL = ["#c8402f","#2f5d8c","#3f7d4e","#cf8a1c","#6b4a8f","#1f7a7a","#a3432f","#2f6a5a","#b5662a","#24446b","#8a2f4f","#5b6b2a"];
@@ -67,6 +67,10 @@ const pc = g => g.played ? Math.max(1, g.plays || 0) : 0;
 const okId = id => typeof id === "string" && /^[A-Za-z0-9_\-~:@+][A-Za-z0-9_\-.~:@+]{0,119}$/.test(id) && !id.includes("__");
 const catalog = CAT.map(r => ({id:slug(r[1]),zh:r[0],en:r[1],year:r[2],pmin:r[3],pmax:r[4],time:r[5],wt:r[6]}));
 const CATI = Object.fromEntries(catalog.map(c => [c.id, c]));
+// BGG 官方排名檔（boardgames_ranks.csv）：[BGG 編號, 平均評分, 排名（0＝未排名）, 評分人數]
+const BGG_DATE = "2026/12/7";
+const BGG = {"terraforming-mars":[167791, 8.33, 9, 116147],"gaia-project":[220308, 8.35, 13, 32182],"barrage":[251247, 8.13, 38, 22618],"brass-birmingham":[224517, 8.56, 1, 61369],"orloj":[429405, 7.93, 878, 2621],"ark-nova":[342942, 8.54, 2, 64425],"nucleum":[396790, 8.11, 128, 9346],"lisboa":[161533, 8.16, 71, 13276],"seti-search-for-extraterrestrial-intelligence":[418059, 8.41, 14, 23568],"endeavor-deep-sea":[367966, 8.2, 62, 12527],"terra-mystica":[120677, 8.03, 36, 51649],"agricola":[31260, 7.85, 66, 77607],"a-feast-for-odin":[177736, 8.16, 26, 34589],"great-western-trail":[193738, 8.14, 21, 44363],"through-the-ages-a-new-story-of-civilization":[182028, 8.24, 19, 35395],"power-grid":[2651, 7.8, 76, 70466],"puerto-rico":[3076, 7.9, 58, 75078],"concordia":[124361, 8.07, 30, 46878],"the-castles-of-burgundy":[84876, 8.16, 17, 71198],"scythe":[169786, 8.09, 27, 95410],"root":[237182, 8.07, 34, 67294],"dune-imperium":[316554, 8.41, 6, 60752],"lost-ruins-of-arnak":[312484, 8.09, 29, 59909],"spirit-island":[162886, 8.34, 11, 65723],"gloomhaven":[174430, 8.53, 4, 68095],"eclipse-second-dawn-for-the-galaxy":[246900, 8.38, 23, 18180],"twilight-struggle":[12333, 8.22, 16, 52715],"hansa-teutonica":[43015, 7.76, 146, 17753],"stone-age":[34635, 7.51, 191, 56547],"wingspan":[266192, 7.99, 40, 117124],"7-wonders":[68448, 7.66, 118, 114459],"7-wonders-duel":[173346, 8.07, 24, 111709],"dominion":[36218, 7.6, 147, 97947],"catan":[13, 7.09, 623, 145850],"carcassonne":[822, 7.42, 240, 142730],"ticket-to-ride":[9209, 7.38, 264, 100269],"splendor":[148228, 7.42, 245, 92505],"splendor-duel":[364073, 7.88, 110, 21268],"azul":[230802, 7.71, 101, 112550],"pandemic":[30549, 7.51, 176, 137138],"cartographers":[263918, 7.54, 187, 37466],"patchwork":[163412, 7.57, 150, 75638],"lost-cities":[50, 7.26, 351, 51921],"machi-koro":[143884, 6.59, 1419, 36477],"kingdomino":[204583, 7.29, 337, 54204],"sushi-go":[133473, 6.98, 667, 53636],"citadels":[478, 7.05, 594, 57683],"coup":[131357, 6.97, 729, 53488],"love-letter":[129622, 7.23, 377, 72699],"hanabi":[98778, 7.03, 606, 53519],"the-crew-the-quest-for-planet-nine":[284083, 7.74, 98, 49950],"codenames":[178900, 7.52, 162, 106749],"decrypto":[225694, 7.76, 116, 28575],"the-resistance-avalon":[128882, 7.49, 241, 37329],"one-night-ultimate-werewolf":[147949, 7.03, 698, 31627],"dixit":[39856, 7.18, 444, 72758],"saboteur":[9220, 6.54, 1583, 37224],"incan-gold":[15512, 6.85, 909, 24823],"6-nimmt":[432, 6.99, 672, 33444],"halli-galli":[2944, 5.8, 8129, 3828],"coda":[8946, 6.13, 5102, 2366],"rummikub":[811, 6.54, 1741, 22776],"exploding-kittens":[172225, 6.07, 4077, 43225],"deception-murder-in-hong-kong":[156129, 7.41, 303, 25698],"cluedo":[1294, 5.69, 11096, 22958],"orapa-mine":[424152, 7.52, 1443, 2231],"orapa-space":[448740, 7.95, 3097, 658]};
+const bggOf = id => { const b = BGG[id]; return b ? {bggId:b[0], bggRating:b[1], bggRank:b[2], bggUsers:b[3]} : {}; };
 
 const validCover = x => typeof x === "string" && ((x.length < 200000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(x)) || (x.length < 1000 && /^https:\/\/[^\s"'<>]+$/.test(x))) ? x : "";
 const s0 = (x, m) => typeof x === "string" ? x.slice(0, m || 200) : "";
@@ -113,7 +117,7 @@ let ready = {mine:false, rev:false}, online = false, view = "home", fl = {}, tt 
 const CORE = ["zh","en","year","pmin","pmax","time","wt"];
 function core(id){ const s = CATI[id] || shared[id]; const o = {}; if (s) CORE.forEach(k => { if (s[k] != null && s[k] !== "") o[k] = s[k]; }); return o; }
 const all = () => Object.keys(mine).map(id => { const o = Object.assign({id}, mine[id], core(id)); if (!o.cover && shared[id] && shared[id].cover) o.cover = shared[id].cover; return o; });
-// 示意資料：串上 BGG 之前，內建遊戲的類型、機制、最佳人數和 BGG 評分先用固定的假資料
+// 示意資料：串上 BGG API 之前，內建遊戲的類型、機制和最佳人數先用固定的假資料（BGG 評分和排名已經是真的）
 const CATS = ["經濟","工業／製造","太空探索","動物","文明","城市建設","奇幻","科幻","歷史","探險","派對遊戲","推理","戰爭","農業","交通運輸","卡牌遊戲"];
 const MECHS = ["工人放置","手牌管理","引擎構築","牌庫構築","區域控制","拍賣競標","板塊放置","合作","網路建設","擲骰","行動選擇","集合收集","陣營對抗","推理","談判"];
 function demoExtra(id, b){
@@ -121,10 +125,10 @@ function demoExtra(id, b){
   const r = () => (h = (Math.imul(h, 1103515245) + 12345) >>> 0);
   const pick = (arr, n) => { const a = [...arr], o = []; while (o.length < n && a.length) o.push(a.splice(r() % a.length, 1)[0]); return o; };
   const best = b.pmin && b.pmax ? Math.max(b.pmin, Math.min(b.pmax, Math.round((b.pmin + Math.min(b.pmax, 6)) / 2))) : null;
-  return {cats:pick(CATS, 2), mechs:pick(MECHS, 3), best, bggRating:Math.round(64 + r() % 25) / 10, bggRank:1 + r() % 2500, demo:true};
+  return {cats:pick(CATS, 2), mechs:pick(MECHS, 3), best, demo:true};
 }
 function introFor(id){
-  if (CATI[id]) return Object.assign({}, CATI[id], demoExtra(id, CATI[id]), {src:"bgg"});
+  if (CATI[id]) return Object.assign({}, CATI[id], demoExtra(id, CATI[id]), bggOf(id), {src:"bgg"});
   if (shared[id]) return Object.assign({id}, shared[id], {src:"custom"});
   if (mine[id]) { const m = mine[id]; return {id, zh:m.zh, en:m.en, year:m.year, pmin:m.pmin, pmax:m.pmax, time:m.time, wt:m.wt, src:"custom", by:me && me.uid}; }
   const c = COMM[id]; if (c) return {id, zh:c.zh, en:c.en, src:"custom"};
@@ -570,12 +574,12 @@ function renderIntro(){
   if (players(t)) f.push(`<span>${esc(players(t))}${t.best ? `・最佳 ${t.best} 人` : ""}</span>`);
   if (t.time) f.push(`<span>${esc(t.time)} 分鐘</span>`);
   if (t.wt) f.push(`<span>${wl(t.wt)} ${t.wt.toFixed(1)}</span>`);
-  if (t.bggRating) f.push(`<span class="bg"><i class="bgg">BGG</i> ${t.bggRating.toFixed(1)} 分・第 ${t.bggRank} 名</span>`);
+  if (t.bggRating) f.push(`<a class="bg" href="https://boardgamegeek.com/boardgame/${t.bggId}" target="_blank" rel="noopener"><i class="bgg">BGG</i> ${t.bggRating.toFixed(1)} 分・${t.bggRank ? `第 ${t.bggRank.toLocaleString("en-US")} 名` : "未排名"}</a>`);
   const chips = (lab, arr) => arr && arr.length ? `<p class="chips"><b>${lab}</b>${arr.map(x => `<i>${esc(x)}</i>`).join("")}</p>` : "";
   const nm = uid => !uid || (me && uid === me.uid) ? "你" : esc(nameOf(uid)) + (isAdmin(uid) ? "（管理者）" : "");
   const byLine = !shared[id] ? "由你新增" : `${nm(t.by)}新增` + (t.eby && t.eby !== t.by ? `・${nm(t.eby)}最後修改` : t.eupd ? "・最後修改" : "") + (t.eupd ? `（${fmtT(t.eupd)}）` : "");
   const note = t.src === "bgg"
-    ? (t.demo ? '<p class="demo">類型、機制、最佳人數和 BGG 評分目前是示意資料，串上 BGG 後會換成真的。</p>' : "")
+    ? (t.demo ? `<p class="demo">${t.bggRating ? `BGG 評分和排名是 ${BGG_DATE} 的資料，點一下可以到 BGG 看這款。` : "這款在 BGG 上沒有單一條目。"}類型、機制、最佳人數目前是示意資料，串上 BGG 後會換成真的。</p>` : "")
     : `<p class="demo">BGG 上沒有這款・${byLine}${canEditIntro && $("#introEdit").hidden ? '<button type="button" class="lnk" id="introEditBtn">編輯遊戲資料</button>' : ""}${shared[id] && me && isAdmin(me.uid) ? '<button type="button" class="lnk" id="introDelBtn">刪除這款遊戲</button>' : ""}</p>`;
   $("#intro").innerHTML = `<div class="icv" style="--c:${hue(id)}">${face}</div><div class="ith"><h3>${esc(t.zh || "未命名")}</h3>${sub(t) ? `<p class="ien">${esc(sub(t))}</p>` : ""}</div>${f.length ? `<div class="facts">${f.join("")}</div>` : ""}${chips("類型", t.cats)}${chips("機制", t.mechs)}${note}`;
 }
@@ -736,14 +740,15 @@ function renderAdd(){
   const raw = $("#a-q").value.trim(), t = raw.toLowerCase(), mt = x => !t || (x.zh||"").toLowerCase().includes(t) || (x.en||"").toLowerCase().includes(t);
   const lib = libItems().filter(c => !mine[c.id] && mt(c) && matchF(c, lfl));
   $("#libChips").innerHTML = chipsHTML(lfl); $("#libFltN").textContent = fCount(lfl) || "";
-  lib.sort((a,b) => ((COMM[b.id] && COMM[b.id].n) || 0) - ((COMM[a.id] && COMM[a.id].n) || 0));
+  const rk = c => (BGG[c.id] && BGG[c.id][2]) || 1e9;
+  lib.sort((a,b) => (((COMM[b.id] && COMM[b.id].n) || 0) - ((COMM[a.id] && COMM[a.id].n) || 0)) || rk(a) - rk(b));
   const fOn = fCount(lfl) > 0, mineHit = t ? all().filter(g => mt(g) && matchF(g, lfl)).slice(0,5) : [], cat = lib.slice(0, t || fOn ? 60 : 80);
-  const info = c => [c.en && c.en !== c.zh ? c.en : "", c.year || "", players(c), commLine(c.id)].filter(Boolean).join(" · ");
+  const info = c => [c.en && c.en !== c.zh ? c.en : "", c.year || "", players(c), BGG[c.id] ? "BGG " + BGG[c.id][1].toFixed(1) : "", commLine(c.id)].filter(Boolean).join(" · ");
   let h = mineHit.map(g => `<li><button type="button" data-open="${esc(g.id)}">${coverHTML(g, "sm")}<span><b>${esc(g.zh)}</b><small>${esc(sub(g))}</small></span><em class="have">已在記錄裡</em></button></li>`).join("");
   h += cat.map(c => `<li><button type="button" data-pick="${esc(c.id)}">${coverHTML(c, "sm")}<span><b>${esc(c.zh)}</b><small>${esc(info(c))}</small></span></button></li>`).join("");
   $("#addCustom").innerHTML = raw ? `<b>找不到「${esc(raw)}」？</b>自己新增這款遊戲` : "<b>BGG 上找不到？</b>自己新增一款遊戲";
   $("#a-res").innerHTML = h || '<li class="none">遊戲庫的都加過了。</li>';
-  $("#a-hd").textContent = t || fOn ? `符合的遊戲 ${lib.length} 款` : "遊戲庫（朋友評過的排前面）";
+  $("#a-hd").textContent = t || fOn ? `符合的遊戲 ${lib.length} 款` : "遊戲庫（朋友評過的排前面，其餘照 BGG 排名）";
 }
 function openAdd(t){ $("#a-q").value = t || ""; renderAdd(); add.showModal(); $("#a-q").focus(); }
 $("#a-q").addEventListener("input", renderAdd);
