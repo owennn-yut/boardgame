@@ -348,7 +348,7 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
    <section class="intro" id="intro" aria-label="遊戲介紹"></section>
    <section class="fs" id="introEdit" hidden>
     <h3>遊戲資料<small>BGG 上沒有的遊戲，由新增的人填寫，大家都看得到</small></h3>
-    <div class="g2"><label>中文名稱<input id="f-zh" required autocomplete="off"></label><label>原文名稱<input id="f-en" autocomplete="off"></label></div>
+    <div class="g2"><label>中文<input id="f-zh" required autocomplete="off" autocorrect="off" spellcheck="false" placeholder="例如：奧拉帕宇宙"></label><label>原文（英文等）<input id="f-en" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="例如：Orapa Space"></label></div>
     <div class="row"><label class="btn ghost upl">上傳封面<input type="file" id="f-icvfile" accept="image/*"></label><button type="button" class="lnk" id="f-icvrm">移除封面</button></div>
     <label>或貼封面圖片網址<input id="f-icvurl" type="url" inputmode="url" placeholder="https://…" autocomplete="off"></label>
     <div class="g4"><label>年份<input id="f-year" type="number" inputmode="numeric"></label><label>最少人數<input id="f-pmin" type="number" min="1" inputmode="numeric"></label><label>最多人數<input id="f-pmax" type="number" min="1" inputmode="numeric"></label><label>最佳人數<input id="f-best" type="number" min="1" inputmode="numeric"></label></div>
@@ -390,7 +390,7 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
 <dialog id="add" aria-labelledby="adT">
  <div class="dh"><h2 id="adT">新增遊戲</h2><button type="button" class="x" data-close aria-label="關閉">×</button></div>
  <div class="db">
-  <label>遊戲名稱<input id="a-q" type="search" placeholder="輸入中文或英文，例如：方舟、Brass" autocomplete="off"></label>
+  <label>搜尋遊戲<input id="a-q" type="search" placeholder="輸入中文或英文，例如：方舟、Brass" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label>
   <button type="button" class="mk" id="addCustom"><b>BGG 上找不到？</b>自己新增一款遊戲，大家都能找到</button>
   <p id="a-hd">遊戲庫</p>
   <ul class="res" id="a-res"></ul>
