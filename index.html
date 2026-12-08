@@ -452,11 +452,6 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
      <div class="logh"><h4>第一次玩</h4><span class="fine">記下第一次玩的日期和地點</span></div>
      <ul class="log" id="firstList"></ul>
     </div>
-    <div id="wantF" class="plog" hidden>
-     <div class="logh"><h4>哪裡玩得到</h4><span class="fine">桌遊店大家看得到，朋友有只有你看得到</span><button type="button" class="btn ghost sm" id="availAdd">＋ 新增</button></div>
-     <p class="where" id="ownersSum" hidden></p>
-     <ul class="log" id="availList"></ul>
-    </div>
     <p class="pwarn" id="pwarn" role="status" hidden></p>
     <div class="tp" id="f-tags" aria-label="標籤"></div>
     <label>心得<textarea id="f-note" rows="3" placeholder="哪裡好玩、適合幾個人、會不會再開…"></textarea></label>
@@ -467,6 +462,13 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
      <ul class="log" id="logList"></ul>
      <p class="where" id="whereSum"></p>
      <datalist id="dl-shop"></datalist><datalist id="dl-home"></datalist>
+    </div>
+   </section>
+   <section class="fs">
+    <div id="availF" class="plog">
+     <div class="logh"><h4>哪裡玩得到</h4><span class="fine">桌遊店大家看得到，朋友有只有你看得到</span><button type="button" class="btn ghost sm" id="availAdd">＋ 新增</button></div>
+     <p class="where" id="ownersSum" hidden></p>
+     <ul class="log" id="availList"></ul>
     </div>
    </section>
    <section class="fs">
@@ -538,7 +540,7 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
    <p>打了分數就算玩過。打分數時有兩個選項，可以只勾一個、兩個都勾，也可以都不勾：</p>
    <ul>
     <li><b>這是第一次玩：</b>可以記第一次玩的日期、地點和場數，日期預設今天，每一項都可以不填。</li>
-    <li><b>丟進許願清單：</b>期待之後再開這款。沒玩過的遊戲不用評分也能直接丟進去，下面可以記哪家桌遊店有、哪個朋友有。</li>
+    <li><b>丟進許願清單：</b>期待之後再開這款。沒玩過的遊戲不用評分也能直接丟進去。</li>
    </ul>
    <p>分數可以給半顆星，按「清除」取消。下面可以從 12 個標籤複選（例如燒腦、兩人好玩、適合新手），再寫心得。</p>
    <h4>遊玩記錄</h4>
@@ -547,7 +549,9 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
     <li><b>場數：</b>記不得的話選「n」，這款的總場數就會顯示 n，加總時顯示成「12+」這樣。</li>
     <li><b>算不算玩過：</b>有評分或有任何一筆遊玩記錄，就算玩過。</li>
    </ul>
-   <p>取消「這是第一次玩」，存檔後第一次玩的日期和地點會被刪掉；取消「丟進許願清單」，「哪裡玩得到」會被刪掉。存檔前都會先跳提醒。</p>
+   <p>取消「這是第一次玩」，存檔後第一次玩的日期和地點會被刪掉，存檔前會先跳提醒。</p>
+   <h4>哪裡玩得到</h4>
+   <p>按「＋ 新增」記哪家桌遊店有、哪個朋友有這款，不用丟進許願清單也能記。朋友有標「已購買」的，會自動列在上面。</p>
    <h4>收藏</h4>
    <ul>
     <li><b>已購買：</b>可以填價格、購買日期和通路。</li>
@@ -564,7 +568,7 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
     <tr><td>全部</td><td>你記錄的所有遊戲，可以照評分、最近更新、名稱、重度、價格、大家的評分排序</td></tr>
     <tr><td>遊玩</td><td>分成「玩過」和「許願清單」。玩過可以照最近遊玩排序，許願清單的卡片上會寫哪裡玩得到</td></tr>
     <tr><td>收藏</td><td>分成「已購」和「想買」。已購可以照購買日期排序，想買可以照優先度排序</td></tr>
-    <tr><td>地點</td><td>每個桌遊店和朋友家玩過哪些遊戲、玩了幾場，也包含朋友去過的桌遊店和你許願清單上的遊戲在哪裡有。可以只看桌遊店或家裡</td></tr>
+    <tr><td>地點</td><td>每個桌遊店和朋友家玩過哪些遊戲、玩了幾場，也包含朋友去過的桌遊店，和你在「哪裡玩得到」記的地方。可以只看桌遊店或家裡</td></tr>
     <tr><td>朋友</td><td>朋友的最新心得、大家的排行榜、最多人想玩的遊戲</td></tr>
    </tbody></table>
   </section>
@@ -572,7 +576,7 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
   <section class="fs" id="h-find"><h3>搜尋與篩選</h3>
    <p>上方的搜尋框找的是你自己的記錄，每個分頁找的範圍不同。</p>
    <table class="ht"><thead><tr><th>在哪裡搜尋</th><th>找得到什麼</th></tr></thead><tbody>
-    <tr><td>總覽、全部、遊玩、收藏</td><td>遊戲名稱（中文或原文）、心得、玩過的地點、許願清單記的地點。在總覽打字會直接跳到「全部」</td></tr>
+    <tr><td>總覽、全部、遊玩、收藏</td><td>遊戲名稱（中文或原文）、心得、玩過的地點、「哪裡玩得到」記的地點。在總覽打字會直接跳到「全部」</td></tr>
     <tr><td>地點</td><td>地點名稱，或在那裡玩過的遊戲</td></tr>
     <tr><td>朋友</td><td>大家評過的遊戲</td></tr>
    </tbody></table>
@@ -593,12 +597,12 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
     <tr><td>玩過、許願清單</td><td>朋友</td></tr>
     <tr><td>評分、標籤、心得</td><td>朋友</td></tr>
     <tr><td>遊玩記錄的桌遊店名稱和場數</td><td>朋友</td></tr>
-    <tr><td>許願清單記的桌遊店</td><td>朋友</td></tr>
+    <tr><td>「哪裡玩得到」記的桌遊店</td><td>朋友</td></tr>
     <tr><td>有沒有標「已購買」</td><td>朋友</td></tr>
     <tr><td>自己新增的遊戲資料</td><td>朋友，而且大家都能修改</td></tr>
     <tr><td>遊玩記錄的日期、誰家</td><td>只有你</td></tr>
     <tr><td>第一次玩的日期</td><td>只有你</td></tr>
-    <tr><td>許願清單記的「朋友有」</td><td>只有你</td></tr>
+    <tr><td>「哪裡玩得到」記的「朋友有」</td><td>只有你</td></tr>
     <tr><td>想買、預算、優先度</td><td>只有你</td></tr>
     <tr><td>價格、購買日期、通路</td><td>只有你</td></tr>
     <tr><td>我的封面照</td><td>只有你</td></tr>
@@ -639,6 +643,6 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
-<script type="module" src="app.js?v=48"></script>
+<script type="module" src="app.js?v=49"></script>
 </body>
 </html>
