@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "20";
+const APP_VERSION = "21";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -85,14 +85,14 @@ function norm(v){
   let wt = numv(v.wt); if (wt !== null && (wt < 1 || wt > 5)) wt = null;
   return {zh:s0(v.zh)||"未命名",en:s0(v.en),year:numv(v.year),pmin:numv(v.pmin),pmax:numv(v.pmax),time:numv(v.time),wt,
     tags:Array.isArray(v.tags)?v.tags.filter(t=>typeof t==="string").map(t=>t.slice(0,20)).slice(0,20):[],
-    played:!!v.played,plays:numv(v.plays),last:s0(v.last,10),want:!!v.want,rating:rate0(v.rating),note:s0(v.note,2000),
+    played:!!v.played,plays:numv(v.plays),last:s0(v.last,10),want:!!v.want && !v.played,rating:rate0(v.rating),note:s0(v.note,2000),
     own:v.own==="owned"||v.own==="wish"?v.own:"",price:numv(v.price),bought:s0(v.bought,10),shop:s0(v.shop,60),
     budget:numv(v.budget),prio,added:numv(v.added)||0,upd:numv(v.upd)||0,cover:validCover(v.cover),log:log0(v.log)};
 }
 function normRev(v){
   v = v && typeof v === "object" ? v : {};
   return {gameId:s0(v.gameId,120),uid:s0(v.uid,128),zh:s0(v.zh)||"未命名",en:s0(v.en),rating:rate0(v.rating),note:s0(v.note,2000),
-    tags:Array.isArray(v.tags)?v.tags.filter(t=>typeof t==="string").slice(0,20):[],played:!!v.played,want:!!v.want,upd:numv(v.upd)||0,
+    tags:Array.isArray(v.tags)?v.tags.filter(t=>typeof t==="string").slice(0,20):[],played:!!v.played,want:!!v.want && !v.played,upd:numv(v.upd)||0,
     shops:Array.isArray(v.shops)?v.shops.filter(x=>x&&typeof x.n==="string"&&x.n.trim()).map(x=>({n:x.n.trim().slice(0,40),c:Math.min(999,Math.max(1,Math.round(numv(x.c)||1)))})).slice(0,30):[]};
 }
 // 公開的只有桌遊店：店名和在那裡玩了幾場；日期和誰家不公開
@@ -624,7 +624,7 @@ function fillPlaceLists(){
 $("#logAdd").addEventListener("click", () => {
   const prev = edLog[0] || {w:"shop", n:""};
   edLog.unshift({d:today(), w:prev.w || "shop", n:prev.n || "", c:1});
-  if (!$("#f-played").checked) $("#f-played").checked = true;
+  setPlayed(true); pwarn();
   renderLog(); sync(); const f = $("#logList .ld"); if (f) f.focus();
 });
 $("#logList").addEventListener("click", e => {
@@ -654,7 +654,7 @@ function openEd(id, base){
   $("#introEdit").hidden = !(canEditIntro && isNew && !shared[id]);
   ["note","price","bought","shop","budget"].forEach(k => { $("#f-"+k).value = g[k] ?? ""; });
   edLog = g.log && g.log.length ? g.log.map(x => Object.assign({}, x)) : (g.last ? [{d:g.last, w:"", n:"", c:1}] : []);
-  fillPlaceLists(); renderLog();
+  fillPlaceLists(); renderLog(); $("#pwarn").hidden = true;
   $("#f-prio").value = String(g.prio); $("#f-played").checked = g.played; $("#f-want").checked = g.want;
   document.querySelectorAll("[name=own]").forEach(r => { r.checked = r.value === g.own; });
   edRate = g.rating; edTags = [...g.tags]; edCover = g.cover || ""; $("#f-cvurl").value = edCover.startsWith("https://") ? edCover : ""; paintCover(); paintRate(); paintTags(); sync(); renderCommBox(id);
@@ -664,7 +664,14 @@ function openEd(id, base){
 function openGame(id){ if (mine[id]) return openEd(id); const m = introFor(id); if (m && okId(id)) openEd(id, {zh:m.zh, en:m.en, year:m.year, pmin:m.pmin, pmax:m.pmax, time:m.time, wt:m.wt, tags:[]}); }
 $("#intro").addEventListener("click", e => { if (e.target.closest("#introEditBtn")) { $("#introEdit").hidden = false; renderIntro(); $("#f-zh").focus(); } });
 $("#introEdit").addEventListener("input", e => { if (e.target.id !== "f-icvurl") introChanged(); });
-$("#f-played").addEventListener("change", () => sync());
+// 玩過和想玩只能選一個（也可以都不選）
+function setPlayed(on){ $("#f-played").checked = on; if (on) $("#f-want").checked = false; sync(); }
+function pwarn(){
+  const lost = [edLog.length ? `${edLog.length} 天的遊玩記錄` : "", edRate ? "評分" : ""].filter(Boolean);
+  const w = $("#pwarn"); w.textContent = $("#f-want").checked && lost.length ? `選「想玩」存檔後，會刪掉${lost.join("和")}。要保留的話請改回「玩過」。` : ""; w.hidden = !w.textContent;
+}
+$("#f-played").addEventListener("change", e => { if (e.target.checked) $("#f-want").checked = false; sync(); pwarn(); });
+$("#f-want").addEventListener("change", e => { if (e.target.checked) $("#f-played").checked = false; sync(); pwarn(); });
 document.querySelectorAll("[name=own]").forEach(r => r.addEventListener("change", () => { if (ownVal() === "owned" && !$("#f-bought").value) $("#f-bought").value = today(); sync(); }));
 $("#f-rc").addEventListener("click", () => { edRate = null; paintRate(); });
 $("#edF").addEventListener("submit", e => {
@@ -675,11 +682,12 @@ $("#edF").addEventListener("submit", e => {
   if (editing) { meta = readIntroForm(); if (!$("#f-zh").value.trim()) { $("#f-zh").focus(); return; } if (meta.pmin != null && meta.pmax != null && meta.pmin > meta.pmax) [meta.pmin, meta.pmax] = [meta.pmax, meta.pmin]; t = meta; }
   const zh = t.zh || "未命名";
   const old = isNew ? null : mine[cur], own = ownVal();
-  let played = $("#f-played").checked || !!edRate;
+  const wantOn = $("#f-want").checked;
+  let played = !wantOn && ($("#f-played").checked || !!edRate);
   const log = log0(edLog).sort((a, b) => (b.d || "").localeCompare(a.d || ""));
-  if (log.length) played = true;
+  if (log.length && !wantOn) played = true;
   const o = norm({zh, en:t.en, year:t.year, pmin:t.pmin, pmax:t.pmax, time:t.time, wt:t.wt, tags:edTags, played, plays:played ? Math.max(1, logSum(log)) : "", last:played ? ((log.find(x => x.d) || {}).d || "") : "", log:played ? log : [],
-    want:$("#f-want").checked, rating:edRate, note:v("note"), own, price:own === "owned" ? v("price") : "", bought:own === "owned" ? v("bought") : "", shop:own === "owned" ? v("shop") : "",
+    want:wantOn && !played, rating:played ? edRate : null, note:v("note"), own, price:own === "owned" ? v("price") : "", bought:own === "owned" ? v("bought") : "", shop:own === "owned" ? v("shop") : "",
     budget:own === "wish" ? v("budget") : "", prio:$("#f-prio").value, added:old ? old.added : Date.now(), upd:Date.now(), cover:edCover});
   const id = cur; ed.close();
   put(id, o, meta).then(r => { if (r === "ok") toast(`「${zh}」已存到雲端`); });
@@ -721,9 +729,9 @@ $("#addBtn").addEventListener("click", () => openAdd(""));
 /* ---------- stars ---------- */
 function setRate(s, v){
   const k = s.dataset.rate;
-  if (k === "__ed") { edRate = v || null; if (v && !$("#f-played").checked) $("#f-played").checked = true; paintRate(); sync(); return; }
+  if (k === "__ed") { edRate = v || null; if (v) setPlayed(true); paintRate(); sync(); pwarn(); return; }
   const g = mine[k]; if (!g || !v) return;
-  put(k, Object.assign({}, g, {rating:v, played:true, plays:g.plays || 1, upd:Date.now()})).then(r => { if (r === "ok") toast(`「${g.zh}」${v} 分，已存到雲端`, "復原", () => put(k, g)); });
+  put(k, Object.assign({}, g, {rating:v, played:true, want:false, plays:g.plays || 1, upd:Date.now()})).then(r => { if (r === "ok") toast(`「${g.zh}」${v} 分，已存到雲端`, "復原", () => put(k, g)); });
 }
 const rateAt = (s, x) => { const r = s.getBoundingClientRect(); return Math.min(5, Math.max(.5, Math.ceil((x - r.left) / r.width * 10) / 2)); };
 document.addEventListener("pointermove", e => { const s = e.target.closest && e.target.closest("[data-rate]"); if (s && e.pointerType === "mouse") s.style.setProperty("--p", rateAt(s, e.clientX)/5*100+"%"); });

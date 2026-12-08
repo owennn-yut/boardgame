@@ -391,6 +391,7 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
 .subt a b{font:500 14px Rubik,sans-serif}
 .subt a[aria-current=page]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .subt a[aria-current=page] b{color:var(--red)}
+.pwarn{margin:0;padding:8px 12px;border-radius:10px;background:light-dark(#fff4d6,#3a2f10);color:light-dark(#7a5200,#ffd77a);font-size:14px;font-weight:700}
 #edDel.armed{background:var(--red);border-color:var(--red);color:#fff}
 .res{list-style:none;margin:4px 0 0;padding:0}
 .res button{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:8px 10px;border:0;background:none;border-radius:10px;cursor:pointer;min-height:58px}
@@ -424,8 +425,9 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
    <div class="comm" id="comm"></div>
    <h2 class="mh">我的記錄</h2>
    <section class="fs">
-    <h3>遊玩<small>玩過、想玩朋友看得到</small></h3>
+    <h3>遊玩<small>玩過或想玩選一個，朋友看得到</small></h3>
     <div class="row"><label class="tog"><input type="checkbox" id="f-played"><span>玩過</span></label><label class="tog"><input type="checkbox" id="f-want"><span>想玩</span></label></div>
+    <p class="pwarn" id="pwarn" role="status" hidden></p>
     <div id="playF" class="plog">
      <div class="logh"><h4>遊玩記錄<small id="logN"></small></h4><span class="fine">日期和誰家只有你看得到，桌遊店名稱和場數大家看得到</span><button type="button" class="btn ghost sm" id="logAdd">＋ 新增一次</button></div>
      <p class="where" id="whereSum"></p>
@@ -490,6 +492,6 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
-<script type="module" src="app.js?v=20"></script>
+<script type="module" src="app.js?v=21"></script>
 </body>
 </html>
