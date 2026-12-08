@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "22";
+const APP_VERSION = "23";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -318,11 +318,22 @@ function renderTabs(){
   if (st && GROUP[view]) { const subs = TOP.find(x => x[0] === GROUP[view])[2];
     st.innerHTML = subs.map(k => `<a href="#${k}"${k === view ? ' aria-current="page"' : ""}>${VIEWS[k]}${loading() ? "" : `<b>${c[k]}</b>`}</a>`).join(""); }
 }
+// 總覽最上面：最近玩過（照最近一次的日期排）和想玩
+const lastPlay = g => (g.log && g.log.find(x => x.d)) || (g.last ? {d:g.last} : null);
+function boxHTML(g, cls, cap){
+  const face = g.cover ? `<img src="${esc(g.cover)}" alt="" loading="lazy">` : `<span class="ph">${esc(g.zh)}</span>`;
+  return `<div class="ri"><button type="button" class="bx ${cls}" style="--c:${hue(g.id)}" data-open="${esc(g.id)}" aria-label="${esc(g.zh)}">${face}${g.rating ? `<i class="stk">${g.rating}</i>` : ""}</button><span class="cap"><b>${esc(g.zh)}</b>${cap}</span></div>`;
+}
 function renderShelf(){
   const el = $("#shelf"), L = all();
-  if (loading()) { el.innerHTML = '<p class="empty-sh">正在把遊戲搬上櫃子…</p>'; return; }
-  if (!L.length) { el.innerHTML = '<p class="empty-sh">櫃子還是空的。按「＋ 新增遊戲」放第一盒上來。</p>'; return; }
-  el.innerHTML = shelfHTML(L, false);
+  if (loading()) { el.innerHTML = '<div class="shead"><h2>最近玩過</h2></div><p class="empty-sh">載入中…</p>'; return; }
+  const played = L.filter(g => g.played).sort((a, b) => ((lastPlay(b) || {}).d || "").localeCompare((lastPlay(a) || {}).d || "") || (b.upd || 0) - (a.upd || 0));
+  const want = L.filter(g => g.want).sort((a, b) => ((COMM[b.id] && COMM[b.id].avg) || 0) - ((COMM[a.id] && COMM[a.id].avg) || 0));
+  const capPlay = g => { const lp = lastPlay(g), x = g.log && g.log[0]; return esc([lp && lp.d ? fmtD(lp.d).slice(5) : "", x ? placeText(x) : ""].filter(Boolean).join("・") || `玩過 ${pc(g)} 次`); };
+  const capWant = g => esc(commLine(g.id) ? "大家 " + COMM[g.id].avg.toFixed(1) + " 分" : "想玩");
+  el.innerHTML = `<div class="shead"><h2>最近玩過<span class="cnt0">${played.length}</span></h2><a href="#played">看全部 →</a></div>
+  ${played.length ? `<div class="rshelf">${played.slice(0, 20).map(g => boxHTML(g, "own", capPlay(g))).join("")}</div>` : '<p class="empty-sh">還沒有玩過的記錄。按「＋」新增遊戲，勾「玩過」並記下日期和地點。</p>'}
+  ${want.length ? `<div class="shead"><h2>想玩<span class="cnt0">${want.length}</span></h2><a href="#wantplay">看全部 →</a></div><div class="rshelf">${want.slice(0, 20).map(g => boxHTML(g, "wp", capWant(g))).join("")}</div>` : ""}`;
 }
 function renderHome(){
   const v = $("#view");
@@ -333,19 +344,22 @@ function renderHome(){
   const toRate = played.filter(g=>!g.rating).sort(sorter("upd"));
   const top = [...rated].sort(sorter("rate")).slice(0,10);
   const bins = [.5,1,1.5,2,2.5,3,3.5,4,4.5,5].map(x => ({x, n:rated.filter(g=>g.rating===x).length})), mx = Math.max(1, ...bins.map(b=>b.n));
-  const wl6 = [...wish].sort(sorter("prio")).slice(0,6);
+  const ym = today().slice(0, 7); let monthPlays = 0; const mg = new Set();
+  for (const g of L) for (const x of g.log || []) if ((x.d || "").startsWith(ym)) { monthPlays += x.c || 1; mg.add(g.id); }
+  const monthGames = mg.size, PL = placesData().filter(p => p.name !== "沒填地點"), placeN = PL.length, topPlace = PL.length ? PL[0].name : "";
+  const wantL = L.filter(g => g.want).sort((a, b) => ((COMM[b.id] && COMM[b.id].avg) || 0) - ((COMM[a.id] && COMM[a.id].avg) || 0)).slice(0, 6);
   v.innerHTML = `<section class="band"><div class="in">
  <div class="stats">
   <div class="st"><span class="k">玩過</span><b>${played.length}</b><span class="u">款 · 共 ${plays} 場</span></div>
   <div class="st"><span class="k">平均給分</span><b>${avg}</b><span class="u">${rated.length} 款已評分</span></div>
-  <div class="st"><span class="k">已購</span><b>${owned.length}</b><span class="u">款 · ${nt(spent)}${unplayed ? ` · ${unplayed} 款還沒玩` : ""}</span></div>
-  <div class="st"><span class="k">想買</span><b>${wish.length}</b><span class="u">款 · 預算 ${nt(budget)}</span></div>
+  <div class="st"><span class="k">這個月</span><b>${monthPlays}</b><span class="u">場 · ${monthGames} 款</span></div>
+  <div class="st"><span class="k">去過</span><b>${placeN}</b><span class="u">個地點${topPlace ? " · 最常去" + esc(topPlace) : ""}</span></div>
  </div>
  <div class="home"><div>
   <section class="panel"><h2>待評分${toRate.length ? `<small>${toRate.length}</small>` : ""}</h2><p class="hint">玩過但還沒打分。點星星直接評，可以給半顆。</p>
    <ul class="rows">${toRate.length ? toRate.map(g => `<li><button type="button" class="nm" data-open="${esc(g.id)}"><b>${esc(g.zh)}</b><small>${esc(commLine(g.id) || meta(g) || sub(g))}</small></button>${starsHTML(0, g.id)}</li>`).join("") : `<li class="none">${played.length ? "玩過的都評完了。" : "還沒有玩過的記錄，新增遊戲時勾「玩過」就會出現在這裡。"}</li>`}</ul></section>
-  <section class="panel"><h2>想買清單</h2><p class="hint">依優先度排列</p>
-   <ul class="rows">${wl6.length ? wl6.map(g => `<li><button type="button" class="nm" data-open="${esc(g.id)}"><b>${esc(g.zh)}</b><small>優先${["","高","中","低"][g.prio]}${commLine(g.id) ? " · " + esc(commLine(g.id)) : ""}</small></button><span class="pr">${g.budget != null ? "預算 " + nt(g.budget) : ""}</span></li>`).join("") : '<li class="none">還沒有想買的遊戲。</li>'}</ul></section>
+  <section class="panel"><h2>想玩清單</h2><p class="hint">朋友評分高的排前面</p>
+   <ul class="rows">${wantL.length ? wantL.map(g => `<li><button type="button" class="nm" data-open="${esc(g.id)}"><b>${esc(g.zh)}</b><small>${esc(commLine(g.id) || meta(g) || "朋友還沒評過")}</small></button></li>`).join("") : '<li class="none">還沒有想玩的遊戲。到「朋友」看看大家推薦什麼。</li>'}</ul></section>
  </div><div>
   <section class="panel"><h2>我的排行榜</h2>
    <ol class="rank">${top.length ? top.map((g,i) => `<li><button type="button" class="rk" data-open="${esc(g.id)}"><span class="n">${i+1}</span><span class="nm"><b>${esc(g.zh)}</b><small>${esc(commLine(g.id) || sub(g))}</small></span><span class="s">${g.rating.toFixed(1)}</span><span class="bar"><i style="width:${g.rating/5*100}%"></i></span></button></li>`).join("") : '<li class="none">評過分的遊戲會在這裡排名。</li>'}</ol></section>
