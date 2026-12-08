@@ -9,9 +9,9 @@ service cloud.firestore {
     function optNum(d, k) { return !(k in d) || d[k] == null || d[k] is number; }
     function optList(d, k) { return !(k in d) || d[k] == null || (d[k] is list && d[k].size() <= 8); }
     function validGame(d) {
-      return d.keys().hasOnly(['zh', 'en', 'year', 'pmin', 'pmax', 'best', 'best2', 'time', 'wt', 'cats', 'mechs', 'cover', 'by', 'eby', 'eupd'])
+      return d.keys().hasOnly(['zh', 'en', 'year', 'pmin', 'pmax', 'best', 'best2', 'time', 'wt', 'cats', 'mechs', 'cover', 'desc', 'by', 'eby', 'eupd'])
         && d.zh is string && d.zh.size() <= 200
-        && optStr(d, 'en', 200) && optStr(d, 'cover', 200000)
+        && optStr(d, 'en', 200) && optStr(d, 'cover', 200000) && optStr(d, 'desc', 300)
         && optNum(d, 'year') && optNum(d, 'pmin') && optNum(d, 'pmax') && optNum(d, 'best') && optNum(d, 'best2') && optNum(d, 'time') && optNum(d, 'wt')
         && optList(d, 'cats') && optList(d, 'mechs') && optNum(d, 'eupd');
     }

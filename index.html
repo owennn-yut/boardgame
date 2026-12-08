@@ -455,6 +455,7 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
    <section class="fs" id="introEdit" hidden>
     <h3>遊戲資料<small>BGG 上沒有的遊戲，大家都可以補充和修改</small></h3>
     <div class="g2"><label>中文<input id="f-zh" required autocomplete="off" autocorrect="off" spellcheck="false" placeholder="例如：奧拉帕宇宙"></label><label>原文（英文等）<input id="f-en" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="例如：Orapa Space"></label></div>
+    <label>簡介<textarea id="f-idesc" rows="2" maxlength="300" placeholder="一兩句話說這款遊戲在做什麼"></textarea></label>
     <div class="row"><label class="btn ghost upl">上傳封面<input type="file" id="f-icvfile" accept="image/*"></label><button type="button" class="lnk" id="f-icvrm">移除封面</button></div>
     <label>或貼封面圖片網址<input id="f-icvurl" type="url" inputmode="url" placeholder="https://…" autocomplete="off"></label>
     <div class="g2"><div class="rg"><span>人數</span><div><input id="f-pmin" type="number" min="1" inputmode="numeric" aria-label="最少人數" placeholder="最少">–<input id="f-pmax" type="number" min="1" inputmode="numeric" aria-label="最多人數" placeholder="最多"></div></div><div class="rg"><span>最佳人數</span><div><input id="f-best" type="number" min="1" inputmode="numeric" aria-label="最佳人數（從）" placeholder="從">–<input id="f-best2" type="number" min="1" inputmode="numeric" aria-label="最佳人數（到）" placeholder="到"></div></div></div>
@@ -549,7 +550,7 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
     <li><b>遊戲庫：</b>目前內建約 70 款熱門遊戲。朋友評過的排最前面，其他照 BGG 排名排，每款都標有 BGG 評分。</li>
     <li><b>搜尋：</b>輸入中文或原文名都可以。已經在你記錄裡的遊戲會標「已在記錄裡」。</li>
     <li><b>篩選：</b>按「篩選」可以依人數、最佳人數、重度、類型、機制找同類型的遊戲。</li>
-    <li><b>自己新增：</b>找不到時按最下面的「自己新增這款遊戲」，填中文、原文、封面、人數、最佳人數、時間、重度、類型和機制。</li>
+    <li><b>自己新增：</b>找不到時按最下面的「自己新增這款遊戲」，填中文、原文、簡介、封面、人數、最佳人數、時間、重度、類型和機制，都可以之後再補。</li>
    </ul>
    <p>自己新增的遊戲大家都能補充和修改，遊戲頁上會寫是誰新增、誰最後修改。管理者可以刪除重複或錯誤的遊戲。</p>
   </section>
@@ -677,6 +678,6 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
-<script type="module" src="app.js?v=65"></script>
+<script type="module" src="app.js?v=66"></script>
 </body>
 </html>
