@@ -346,6 +346,17 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
 .lx:hover{background:var(--soft);color:var(--red)}
 .log .none{color:var(--mute);font-size:14px;padding:4px 0}
 .lr .ld{grid-column:1}.lr .seg3{grid-column:2/4}.lr .ln{grid-column:1}.lr .cnt{grid-column:2}.lr .lx{grid-column:3}
+.fbtn{display:inline-flex;align-items:center;gap:6px}
+.fbtn b{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--red);color:#fff;font:700 13px Rubik,sans-serif}
+.fbtn b:empty{display:none}
+.fsort{display:flex!important;align-items:center;gap:8px}
+.fchips{display:flex;flex-wrap:wrap;gap:6px;margin:-8px 0 16px}
+.fchips:empty{display:none}
+.fchips button{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:17px;border:0;background:var(--ink);color:var(--bg);font-size:14px;cursor:pointer}
+.fchips button i{font-style:normal;opacity:.7}
+.fchips .clr{background:none;color:var(--red);font-weight:700}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+#fltBody .tog input:disabled+span{opacity:.4;cursor:default}
 #edDel.armed{background:var(--red);border-color:var(--red);color:#fff}
 .res{list-style:none;margin:4px 0 0;padding:0}
 .res button{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:8px 10px;border:0;background:none;border-radius:10px;cursor:pointer;min-height:58px}
@@ -436,7 +447,13 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
  </div>
 </dialog>
 
+<dialog id="flt" aria-labelledby="flT">
+ <div class="dh"><h2 id="flT">篩選</h2><button type="button" class="x" data-close aria-label="關閉">×</button></div>
+ <div class="db" id="fltBody"></div>
+ <div class="df"><button type="button" class="btn ghost" id="fltClear">全部清除</button><span class="gap"></span><button type="button" class="btn" id="fltGo">顯示</button></div>
+</dialog>
+
 <div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
-<script type="module" src="app.js?v=15"></script>
+<script type="module" src="app.js?v=16"></script>
 </body>
 </html>

@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "15";
+const APP_VERSION = "16";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -345,20 +345,86 @@ function renderFriends(){
    <ul class="rows">${want.length ? want.map(g => `<li><button type="button" class="nm" data-game="${esc(g.id)}"><b>${esc(g.zh)}</b><small>${g.want} 人想玩${g.n ? ` · 大家 ${g.avg.toFixed(1)} 分` : ""}</small></button></li>`).join("") : '<li class="none">還沒有人標想玩。</li>'}</ul></section>
  </div></div></div></section>`;
 }
+const FW = {l:"輕度", m:"中度", mh:"中重", h:"重度"};
+const wIn = (k, w) => w != null && {l:w < 2, m:w >= 2 && w < 3, mh:w >= 3 && w < 3.7, h:w >= 3.7}[k];
+fl = {p:"", best:false, w:[], cats:[], mechs:[], tags:[], s:"upd", u:false};
+const fCount = () => (fl.p ? 1 : 0) + fl.w.length + fl.cats.length + fl.mechs.length + fl.tags.length;
+function matchF(g){
+  const it = introFor(g.id) || {}, n = +fl.p;
+  if (fl.p) {
+    if (fl.best) { const b = it.best; if (!b || (n === 9 ? b < 9 : b !== n)) return false; }
+    else if (n === 9 ? (g.pmax || 0) < 9 : !(g.pmin != null && g.pmax != null && g.pmin <= n && n <= g.pmax)) return false;
+  }
+  if (fl.w.length && !fl.w.some(k => wIn(k, g.wt))) return false;
+  if (fl.cats.length && !(it.cats || []).some(c => fl.cats.includes(c))) return false;
+  if (fl.mechs.length && !(it.mechs || []).some(c => fl.mechs.includes(c))) return false;
+  if (fl.tags.length && !g.tags.some(c => fl.tags.includes(c))) return false;
+  if (fl.u && g.played) return false;
+  return true;
+}
+function listRows(){
+  const t = $("#q").value.trim().toLowerCase();
+  return all().filter(g => inView(g, view) && (!t || [g.zh, g.en, g.note, g.shop].some(x => (x || "").toLowerCase().includes(t))) && matchF(g));
+}
 function buildList(){
-  fl = {p:"", w:"", t:"", s:DEF[view] || "upd", u:false};
+  fl.s = DEF[view] || "upd"; fl.u = false;
   const sorts = Object.assign({}, SORTS, EXTRA[view] || {});
   $("#view").innerHTML = `<section class="band"><div class="in"><div class="lh"><h2 id="lt"></h2><p class="ls" id="ls"></p></div>
  <div class="fl">
-  <label>人數<select id="fp"><option value="">不限</option>${[1,2,3,4,5,6,7,8].map(n=>`<option value="${n}">${n} 人</option>`).join("")}<option value="9">9 人以上</option></select></label>
-  <label>重度<select id="fw"><option value="">不限</option><option value="l">輕度（2 以下）</option><option value="m">中度（2–3）</option><option value="mh">中重（3–3.7）</option><option value="h">重度（3.7 以上）</option></select></label>
-  <label>標籤<select id="ft"><option value="">不限</option>${TAGS.map(t=>`<option>${t}</option>`).join("")}</select></label>
-  <label>排序<select id="fs">${Object.entries(sorts).map(([k,v])=>`<option value="${k}"${k===fl.s?" selected":""}>${v}</option>`).join("")}</select></label>
+  <button type="button" class="btn ghost fbtn" id="fltBtn"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4-2v-4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>篩選<b id="fltN"></b></button>
+  <label class="fsort">排序<select id="fs">${Object.entries(sorts).map(([k,v])=>`<option value="${k}"${k===fl.s?" selected":""}>${v}</option>`).join("")}</select></label>
   ${view === "owned" ? '<label class="tog"><input type="checkbox" id="fu"><span>只看還沒玩過</span></label>' : ""}
- </div><div class="grid" id="grid"></div></div></section>`;
-  ["fp","fw","ft","fs"].forEach(k => $("#"+k).addEventListener("change", e => { fl[k[1]] = e.target.value; renderList(); }));
+ </div>
+ <div class="fchips" id="fltChips"></div>
+ <div class="grid" id="grid"></div></div></section>`;
+  $("#fs").addEventListener("change", e => { fl.s = e.target.value; renderList(); });
+  $("#fltBtn").addEventListener("click", openFilter);
   const fu = $("#fu"); if (fu) fu.addEventListener("change", e => { fl.u = e.target.checked; renderList(); });
 }
+function renderFilterChips(){
+  const c = [];
+  if (fl.p) c.push(["p", "", (fl.p === "9" ? "9 人以上" : fl.p + " 人") + (fl.best ? "・最佳" : "")]);
+  fl.w.forEach(k => c.push(["w", k, FW[k]]));
+  fl.cats.forEach(k => c.push(["cats", k, k])); fl.mechs.forEach(k => c.push(["mechs", k, k])); fl.tags.forEach(k => c.push(["tags", k, k]));
+  $("#fltChips").innerHTML = c.length ? c.map(([g, k, t]) => `<button type="button" data-rm="${g}" data-k="${esc(k)}">${esc(t)}<i aria-hidden="true">×</i><span class="sr">移除篩選</span></button>`).join("") + '<button type="button" class="clr" data-rm="all">全部清除</button>' : "";
+  $("#fltN").textContent = fCount() ? fCount() : "";
+}
+const fltD = $("#flt");
+function renderFilter(){
+  const chip = (attr, v, label, on) => `<button type="button" data-${attr}="${esc(v)}" aria-pressed="${on}">${esc(label)}</button>`;
+  $("#fltBody").innerHTML = `
+  <section class="fs"><h3>人數</h3><div class="tp">${["1","2","3","4","5","6","7","8","9"].map(n => chip("fp", n, n === "9" ? "9 人以上" : n + " 人", fl.p === n)).join("")}</div>
+   <label class="tog"><input type="checkbox" id="fbest"${fl.best ? " checked" : ""}${fl.p ? "" : " disabled"}><span>只看最佳人數</span></label></section>
+  <section class="fs"><h3>重度</h3><div class="tp">${Object.entries(FW).map(([k, t]) => chip("fw", k, t, fl.w.includes(k))).join("")}</div></section>
+  <section class="fs"><h3>類型<small>內建遊戲目前是示意資料</small></h3><div class="tp">${CATS.map(k => chip("fc", k, k, fl.cats.includes(k))).join("")}</div></section>
+  <section class="fs"><h3>機制</h3><div class="tp">${MECHS.map(k => chip("fm", k, k, fl.mechs.includes(k))).join("")}</div></section>
+  <section class="fs"><h3>我的標籤</h3><div class="tp">${TAGS.map(k => chip("ft", k, k, fl.tags.includes(k))).join("")}</div></section>`;
+  $("#fltGo").textContent = `顯示 ${listRows().length} 款`;
+}
+function openFilter(){ renderFilter(); fltD.showModal(); }
+const tgl = (arr, v) => arr.includes(v) ? arr.filter(x => x !== v) : [...arr, v];
+function filtersChanged(){ renderFilter(); renderList(); }
+$("#fltBody").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.fp) { fl.p = fl.p === b.dataset.fp ? "" : b.dataset.fp; if (!fl.p) fl.best = false; }
+  else if (b.dataset.fw) fl.w = tgl(fl.w, b.dataset.fw);
+  else if (b.dataset.fc) fl.cats = tgl(fl.cats, b.dataset.fc);
+  else if (b.dataset.fm) fl.mechs = tgl(fl.mechs, b.dataset.fm);
+  else if (b.dataset.ft) fl.tags = tgl(fl.tags, b.dataset.ft);
+  else return;
+  filtersChanged();
+});
+$("#fltBody").addEventListener("change", e => { if (e.target.id === "fbest") { fl.best = e.target.checked; filtersChanged(); } });
+$("#fltClear").addEventListener("click", () => { Object.assign(fl, {p:"", best:false, w:[], cats:[], mechs:[], tags:[]}); filtersChanged(); });
+$("#fltGo").addEventListener("click", () => fltD.close());
+$("#view").addEventListener("click", e => {
+  const b = e.target.closest("[data-rm]"); if (!b) return;
+  const g = b.dataset.rm, k = b.dataset.k;
+  if (g === "all") Object.assign(fl, {p:"", best:false, w:[], cats:[], mechs:[], tags:[]});
+  else if (g === "p") { fl.p = ""; fl.best = false; }
+  else fl[g] = fl[g].filter(x => x !== k);
+  renderList();
+});
 const inView = (g, v) => v === "all" ? true : v === "played" ? g.played : v === "wantplay" ? g.want : v === "owned" ? g.own === "owned" : v === "wish" ? g.own === "wish" : true;
 function renderList(){
   const grid = $("#grid"); if (!grid) return;
@@ -368,11 +434,8 @@ function renderList(){
   $("#ls").textContent = view === "played" ? `${L.length} 款 · 共 ${L.reduce((s,g)=>s+pc(g),0)} 場 · 平均 ${rated.length ? (rated.reduce((s,g)=>s+g.rating,0)/rated.length).toFixed(1) : "–"} 分`
     : view === "owned" ? `${L.length} 款 · 花費 ${nt(L.reduce((s,g)=>s+(g.price||0),0))} · 還沒玩過 ${L.filter(g=>!g.played).length} 款`
     : view === "wish" ? `${L.length} 款 · 預算合計 ${nt(L.reduce((s,g)=>s+(g.budget||0),0))}` : `共 ${L.length} 款`;
-  const n = +fl.p;
-  const R = L.filter(g => (!t || [g.zh,g.en,g.note,g.shop].some(x => (x||"").toLowerCase().includes(t)))
-    && (!fl.p || (n === 9 ? (g.pmax||0) >= 9 : g.pmin != null && g.pmax != null && g.pmin <= n && n <= g.pmax))
-    && (!fl.w || (g.wt != null && {l:g.wt<2, m:g.wt>=2&&g.wt<3, mh:g.wt>=3&&g.wt<3.7, h:g.wt>=3.7}[fl.w]))
-    && (!fl.t || g.tags.includes(fl.t)) && (!fl.u || !g.played)).sort(sorter(fl.s));
+  renderFilterChips();
+  const R = listRows().sort(sorter(fl.s));
   if (R.length) { grid.innerHTML = R.map(card).join(""); return; }
   const msg = {all:"還沒有任何記錄。", played:"還沒有玩過的記錄。新增遊戲時勾「玩過」，或在總覽直接打分。", wantplay:"還沒有想玩的遊戲。到「大家」看看朋友推薦什麼。", owned:"還沒有記錄買了什麼。在遊戲裡選「已購買」就會放上櫃子。", wish:"還沒有想買的遊戲。"}[view];
   grid.innerHTML = L.length
