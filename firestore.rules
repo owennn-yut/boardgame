@@ -2,16 +2,18 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
+    // 管理者：把 PASTE_ADMIN_UID 換成管理者的使用者 ID（網站「我的帳號」裡可以複製）
+    function isAdmin() { return signedIn() && request.auth.uid in ['PASTE_ADMIN_UID']; }
     function me() { return request.auth.uid; }
     function optStr(d, k, n) { return !(k in d) || d[k] == null || (d[k] is string && d[k].size() <= n); }
     function optNum(d, k) { return !(k in d) || d[k] == null || d[k] is number; }
     function optList(d, k) { return !(k in d) || d[k] == null || (d[k] is list && d[k].size() <= 8); }
     function validGame(d) {
-      return d.keys().hasOnly(['zh', 'en', 'year', 'pmin', 'pmax', 'best', 'time', 'wt', 'cats', 'mechs', 'cover', 'by'])
+      return d.keys().hasOnly(['zh', 'en', 'year', 'pmin', 'pmax', 'best', 'time', 'wt', 'cats', 'mechs', 'cover', 'by', 'eby', 'eupd'])
         && d.zh is string && d.zh.size() <= 200
         && optStr(d, 'en', 200) && optStr(d, 'cover', 200000)
         && optNum(d, 'year') && optNum(d, 'pmin') && optNum(d, 'pmax') && optNum(d, 'best') && optNum(d, 'time') && optNum(d, 'wt')
-        && optList(d, 'cats') && optList(d, 'mechs');
+        && optList(d, 'cats') && optList(d, 'mechs') && optNum(d, 'eupd');
     }
 
     // 暱稱：登入的人都看得到，只能改自己的
@@ -50,13 +52,16 @@ service cloud.firestore {
     // 玩家自己新增、不在內建遊戲庫裡的遊戲
     match /games/{gameId} {
       allow read: if signedIn();
+      // 大家都可以新增和修改；新增者（by）不能改，最後修改者（eby）一定是自己
       allow create: if signedIn()
         && request.resource.data.by == me()
+        && request.resource.data.get('eby', me()) == me()
         && validGame(request.resource.data);
-      allow update: if signedIn() && resource.data.by == me()
-        && request.resource.data.by == me()
+      allow update: if signedIn()
+        && request.resource.data.by == resource.data.by
+        && request.resource.data.get('eby', '') == me()
         && validGame(request.resource.data);
-      allow delete: if false;
+      allow delete: if isAdmin();
     }
   }
 }

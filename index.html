@@ -392,6 +392,8 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
 .subt a[aria-current=page]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .subt a[aria-current=page] b{color:var(--red)}
 .pwarn{margin:0;padding:8px 12px;border-radius:10px;background:light-dark(#fff4d6,#3a2f10);color:light-dark(#7a5200,#ffd77a);font-size:14px;font-weight:700}
+.uid{font:14px ui-monospace,Menlo,monospace;padding:6px 10px;border-radius:8px;background:var(--soft);overflow-wrap:anywhere;user-select:all}
+.demo .lnk+.lnk{margin-left:10px}
 #edDel.armed{background:var(--red);border-color:var(--red);color:#fff}
 .res{list-style:none;margin:4px 0 0;padding:0}
 .res button{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:8px 10px;border:0;background:none;border-radius:10px;cursor:pointer;min-height:58px}
@@ -413,7 +415,7 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
   <div class="db">
    <section class="intro" id="intro" aria-label="遊戲介紹"></section>
    <section class="fs" id="introEdit" hidden>
-    <h3>遊戲資料<small>BGG 上沒有的遊戲，由新增的人填寫，大家都看得到</small></h3>
+    <h3>遊戲資料<small>BGG 上沒有的遊戲，大家都可以補充和修改</small></h3>
     <div class="g2"><label>中文<input id="f-zh" required autocomplete="off" autocorrect="off" spellcheck="false" placeholder="例如：奧拉帕宇宙"></label><label>原文（英文等）<input id="f-en" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="例如：Orapa Space"></label></div>
     <div class="row"><label class="btn ghost upl">上傳封面<input type="file" id="f-icvfile" accept="image/*"></label><button type="button" class="lnk" id="f-icvrm">移除封面</button></div>
     <label>或貼封面圖片網址<input id="f-icvurl" type="url" inputmode="url" placeholder="https://…" autocomplete="off"></label>
@@ -481,6 +483,7 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
    <h3>米寶顏色<small>左上角的米寶和你在「朋友」頁的頭像會用這個顏色</small></h3>
    <div class="sw" id="ac-sw" role="group" aria-label="米寶顏色"></div>
   </section>
+  <section class="fs"><h3>使用者 ID<small>設定管理者時用得到</small></h3><div class="row"><code class="uid" id="ac-uid"></code><button type="button" class="lnk" id="ac-uidcp">複製</button></div></section>
   <section class="fs"><div class="row"><button type="button" class="btn ghost" id="ac-out">登出</button></div></section>
  </div>
 </dialog>
@@ -492,6 +495,6 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
-<script type="module" src="app.js?v=21"></script>
+<script type="module" src="app.js?v=22"></script>
 </body>
 </html>

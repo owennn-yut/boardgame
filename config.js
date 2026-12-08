@@ -9,3 +9,6 @@ export const firebaseConfig = {
   appId: "1:649801619912:web:8b1bd0df13b5f030d6c8fd",
   measurementId: "G-2ZLBPP7REV"
 };
+
+// 管理者的使用者 ID（在網站「我的帳號」裡可以複製）。也要填進 firestore.rules 的 isAdmin()。
+export const ADMINS = ["PASTE_ADMIN_UID"];

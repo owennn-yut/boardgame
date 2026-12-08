@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "21";
+const APP_VERSION = "22";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -104,7 +104,7 @@ function shopsOf(log){
 function normMeta(v){
   const n = norm(v), list = a => Array.isArray(a) ? a.filter(x => typeof x === "string" && x).map(x => x.slice(0, 12)).slice(0, 8) : [];
   let best = numv(v && v.best); if (best !== null && (best < 1 || best > 100)) best = null;
-  return {zh:n.zh,en:n.en,year:n.year,pmin:n.pmin,pmax:n.pmax,best,time:n.time,wt:n.wt,cats:list(v && v.cats),mechs:list(v && v.mechs),cover:validCover(v && v.cover),by:s0(v&&v.by,128)};
+  return {zh:n.zh,en:n.en,year:n.year,pmin:n.pmin,pmax:n.pmax,best,time:n.time,wt:n.wt,cats:list(v && v.cats),mechs:list(v && v.mechs),cover:validCover(v && v.cover),by:s0(v&&v.by,128),eby:s0(v&&v.eby,128),eupd:numv(v&&v.eupd)||0};
 }
 
 /* ---------- state ---------- */
@@ -134,7 +134,8 @@ const nameOf = uid => (profiles[uid] && profiles[uid].name) || "朋友";
 const myName = () => (me && profiles[me.uid] && profiles[me.uid].name) || (me && me.email ? me.email.split("@")[0] : "我");
 const loading = () => !ready.mine;
 
-let SHOPS = new Map();
+let SHOPS = new Map(), ADMINS = [];
+const isAdmin = uid => !!uid && ADMINS.includes(uid);
 function buildComm(){
   const m = {}; SHOPS = new Map();
   for (const r of Object.values(reviews)){
@@ -171,6 +172,7 @@ function metaFor(id){
 async function loadFirebase(){
   const cfgMod = await import("./config.js?v=4");
   const cfg = cfgMod.firebaseConfig || {};
+  ADMINS = Array.isArray(cfgMod.ADMINS) ? cfgMod.ADMINS.filter(x => typeof x === "string" && x && !/貼|PASTE/i.test(x)) : [];
   if (!cfg.apiKey || /貼|PASTE/i.test(cfg.apiKey)) throw Object.assign(new Error("no-config"), {code:"no-config"});
   const [{initializeApp}, A, F] = await Promise.all([import(FB+"firebase-app.js"), import(FB+"firebase-auth.js"), import(FB+"firebase-firestore.js")]);
   const app = initializeApp(cfg);
@@ -210,9 +212,9 @@ function opsFor(id, o, meta){
   if (o.played || o.want || o.rating || o.note)
     ops.push({t:"set", p:["reviews", rid], data:{gameId:id, uid:me.uid, zh:o.zh, en:o.en, rating:o.rating, note:o.note, tags:o.tags, played:o.played, want:o.want, upd:o.upd, shops:shopsOf(o.log)}});
   else if (reviews[rid]) ops.push({t:"del", p:["reviews", rid]});
-  if (meta) ops.push({t:"set", p:["games", id], data:{zh:meta.zh, en:meta.en, year:meta.year, pmin:meta.pmin, pmax:meta.pmax, best:meta.best, time:meta.time, wt:meta.wt, cats:meta.cats, mechs:meta.mechs, cover:meta.cover, by:me.uid}});
+  if (meta) ops.push({t:"set", p:["games", id], data:{zh:meta.zh, en:meta.en, year:meta.year, pmin:meta.pmin, pmax:meta.pmax, best:meta.best, time:meta.time, wt:meta.wt, cats:meta.cats, mechs:meta.mechs, cover:meta.cover, by:(shared[id] && shared[id].by) || me.uid, eby:me.uid, eupd:Date.now()}});
   else if (id.startsWith("c-") && !shared[id] && !COMM[id])
-    ops.push({t:"set", p:["games", id], data:{zh:o.zh, en:o.en, year:o.year, pmin:o.pmin, pmax:o.pmax, time:o.time, wt:o.wt, by:me.uid}});
+    ops.push({t:"set", p:["games", id], data:{zh:o.zh, en:o.en, year:o.year, pmin:o.pmin, pmax:o.pmax, time:o.time, wt:o.wt, by:me.uid, eby:me.uid, eupd:Date.now()}});
   return ops;
 }
 // 存檔或讀取失敗時，把原因講清楚（最常見的是 Firestore 規則沒有發布最新版）
@@ -237,7 +239,7 @@ function commit(ops){
 function put(id, o, meta){
   if (loading()) { toast("資料還在載入，請稍等一下"); return Promise.resolve("wait"); }
   const ops = opsFor(id, o, meta), rid = id + "__" + me.uid;
-  mine[id] = o; if (meta) shared[id] = normMeta(Object.assign({}, meta, {by:me.uid}));
+  mine[id] = o; if (meta) shared[id] = normMeta(Object.assign({}, meta, {by:(shared[id] && shared[id].by) || me.uid, eby:me.uid, eupd:Date.now()}));
   if (o.played || o.want || o.rating || o.note) reviews[rid] = normRev({gameId:id, uid:me.uid, ...o, shops:shopsOf(o.log)}); else delete reviews[rid];
   buildComm(); refresh();
   return commit(ops);
@@ -556,10 +558,11 @@ function renderIntro(){
   if (t.wt) f.push(`<span>${wl(t.wt)} ${t.wt.toFixed(1)}</span>`);
   if (t.bggRating) f.push(`<span class="bg"><i class="bgg">BGG</i> ${t.bggRating.toFixed(1)} 分・第 ${t.bggRank} 名</span>`);
   const chips = (lab, arr) => arr && arr.length ? `<p class="chips"><b>${lab}</b>${arr.map(x => `<i>${esc(x)}</i>`).join("")}</p>` : "";
-  const who = t.by && me && t.by !== me.uid ? esc(nameOf(t.by)) : "你";
+  const nm = uid => !uid || (me && uid === me.uid) ? "你" : esc(nameOf(uid)) + (isAdmin(uid) ? "（管理者）" : "");
+  const byLine = !shared[id] ? "由你新增" : `${nm(t.by)}新增` + (t.eby && t.eby !== t.by ? `・${nm(t.eby)}最後修改` : t.eupd ? "・最後修改" : "") + (t.eupd ? `（${fmtT(t.eupd)}）` : "");
   const note = t.src === "bgg"
     ? (t.demo ? '<p class="demo">類型、機制、最佳人數和 BGG 評分目前是示意資料，串上 BGG 後會換成真的。</p>' : "")
-    : `<p class="demo">BGG 上沒有這款，資料由${who === "你" ? "你" : " " + who + " "}填寫。${canEditIntro && $("#introEdit").hidden ? '<button type="button" class="lnk" id="introEditBtn">編輯遊戲資料</button>' : ""}</p>`;
+    : `<p class="demo">BGG 上沒有這款・${byLine}${canEditIntro && $("#introEdit").hidden ? '<button type="button" class="lnk" id="introEditBtn">編輯遊戲資料</button>' : ""}${shared[id] && me && isAdmin(me.uid) ? '<button type="button" class="lnk" id="introDelBtn">刪除這款遊戲</button>' : ""}</p>`;
   $("#intro").innerHTML = `<div class="icv" style="--c:${hue(id)}">${face}</div><div class="ith"><h3>${esc(t.zh || "未命名")}</h3>${sub(t) ? `<p class="ien">${esc(sub(t))}</p>` : ""}</div>${f.length ? `<div class="facts">${f.join("")}</div>` : ""}${chips("類型", t.cats)}${chips("機制", t.mechs)}${note}`;
 }
 let inCats = [], inMechs = [], inCover = "";
@@ -646,7 +649,7 @@ function renderCommBox(id){
 function openEd(id, base){
   const g = base ? norm(base) : mine[id]; if (!g) return; cur = id; isNew = !!base;
   curIntro = introFor(id) || {id, zh:g.zh, en:g.en, year:g.year, pmin:g.pmin, pmax:g.pmax, time:g.time, wt:g.wt, src:"custom", by:me.uid};
-  canEditIntro = id.startsWith("c-") && (!shared[id] || shared[id].by === me.uid);
+  canEditIntro = id.startsWith("c-");
   $("#edT").textContent = isNew ? "加入我的記錄" : "遊戲";
   CORE.forEach(k => { $("#f-"+k).value = curIntro[k] ?? ""; });
   $("#f-best").value = curIntro.best ?? ""; inCats = [...(curIntro.cats || [])]; inMechs = [...(curIntro.mechs || [])]; inCover = curIntro.cover || "";
@@ -658,10 +661,20 @@ function openEd(id, base){
   $("#f-prio").value = String(g.prio); $("#f-played").checked = g.played; $("#f-want").checked = g.want;
   document.querySelectorAll("[name=own]").forEach(r => { r.checked = r.value === g.own; });
   edRate = g.rating; edTags = [...g.tags]; edCover = g.cover || ""; $("#f-cvurl").value = edCover.startsWith("https://") ? edCover : ""; paintCover(); paintRate(); paintTags(); sync(); renderCommBox(id);
-  delArm = false; const d = $("#edDel"); d.hidden = isNew; d.textContent = "刪除"; d.classList.remove("armed");
+  gDelArm = false; delArm = false; const d = $("#edDel"); d.hidden = isNew; d.textContent = "刪除"; d.classList.remove("armed");
   ed.showModal(); ed.scrollTop = 0;
 }
 function openGame(id){ if (mine[id]) return openEd(id); const m = introFor(id); if (m && okId(id)) openEd(id, {zh:m.zh, en:m.en, year:m.year, pmin:m.pmin, pmax:m.pmax, time:m.time, wt:m.wt, tags:[]}); }
+let gDelArm = false;
+$("#intro").addEventListener("click", async e => {
+  const del = e.target.closest("#introDelBtn");
+  if (del) {
+    if (!gDelArm) { gDelArm = true; del.textContent = "確定刪除？大家都看不到這款的介紹了"; return; }
+    gDelArm = false; const id = cur;
+    try { await api.commit([{t:"del", p:["games", id]}]); delete shared[id]; ed.close(); toast("已刪除這款遊戲的介紹"); refresh(); }
+    catch (x) { console.error(x); toast("刪除失敗：" + ((x && x.code) || "")); }
+  }
+});
 $("#intro").addEventListener("click", e => { if (e.target.closest("#introEditBtn")) { $("#introEdit").hidden = false; renderIntro(); $("#f-zh").focus(); } });
 $("#introEdit").addEventListener("input", e => { if (e.target.id !== "f-icvurl") introChanged(); });
 // 玩過和想玩只能選一個（也可以都不選）
@@ -762,12 +775,13 @@ document.addEventListener("click", e => {
 $("#q").addEventListener("input", () => { if (view === "home") { if ($("#q").value.trim()) location.hash = "all"; } else if (view === "friends") renderFriends(); else if (view === "places") renderPlaces(); else renderList(); });
 
 /* ---------- account ---------- */
-$("#meBtn").addEventListener("click", () => { $("#ac-name").value = myName(); $("#ac-email").textContent = me.email; acct.showModal(); });
+$("#meBtn").addEventListener("click", () => { $("#ac-name").value = myName(); $("#ac-email").textContent = me.email + (isAdmin(me.uid) ? "・管理者" : ""); $("#ac-uid").textContent = me.uid; acct.showModal(); });
 $("#ac-save").addEventListener("click", async () => {
   const n = $("#ac-name").value.trim().slice(0,20); if (!n) return;
   try { await api.saveProfile(me.uid, profileDoc({name:n})); toast("暱稱已更新"); acct.close(); }
   catch (e) { toast("暱稱沒有更新成功，請再試一次"); }
 });
+$("#ac-uidcp").addEventListener("click", async () => { try { await navigator.clipboard.writeText(me.uid); toast("已複製使用者 ID"); } catch (e) { const r = document.createRange(); r.selectNodeContents($("#ac-uid")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); } });
 $("#ac-out").addEventListener("click", async () => { acct.close(); await api.signOut(); });
 
 /* ---------- meeple colour ---------- */
@@ -852,7 +866,7 @@ setMode();
   }
 }
 (async () => {
-  try { api = window.BGB_MOCK ? window.BGB_MOCK : await loadFirebase(); }
+  try { api = window.BGB_MOCK ? window.BGB_MOCK : await loadFirebase(); if (window.BGB_MOCK && Array.isArray(window.BGB_MOCK.admins)) ADMINS = window.BGB_MOCK.admins; }
   catch (e) {
     console.error(e);
     $("#authBand").hidden = false;
