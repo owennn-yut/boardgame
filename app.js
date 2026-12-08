@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "12";
+const APP_VERSION = "13";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -66,6 +66,13 @@ const CATI = Object.fromEntries(catalog.map(c => [c.id, c]));
 
 const validCover = x => typeof x === "string" && ((x.length < 200000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(x)) || (x.length < 1000 && /^https:\/\/[^\s"'<>]+$/.test(x))) ? x : "";
 const s0 = (x, m) => typeof x === "string" ? x.slice(0, m || 200) : "";
+const WHERE = {shop:"桌遊店", home:"家裡"};
+function log0(a){
+  if (!Array.isArray(a)) return [];
+  return a.filter(x => x && typeof x === "object").map(x => ({d:/^\d{4}-\d{2}-\d{2}$/.test(x.d) ? x.d : "", w:x.w === "shop" || x.w === "home" ? x.w : "", n:s0(x.n, 40)}))
+    .filter(x => x.d || x.n).slice(0, 300);
+}
+const placeText = x => x.w === "shop" ? (x.n ? x.n : "桌遊店") : x.w === "home" ? (x.n ? (/家$/.test(x.n) ? x.n : x.n + "家") : "家裡") : x.n;
 function rate0(x){ let r = numv(x); if (r !== null){ r = Math.round(r*2)/2; if (r < .5 || r > 5) r = null; } return r; }
 function norm(v){
   v = v && typeof v === "object" ? v : {};
@@ -75,7 +82,7 @@ function norm(v){
     tags:Array.isArray(v.tags)?v.tags.filter(t=>typeof t==="string").map(t=>t.slice(0,20)).slice(0,20):[],
     played:!!v.played,plays:numv(v.plays),last:s0(v.last,10),want:!!v.want,rating:rate0(v.rating),note:s0(v.note,2000),
     own:v.own==="owned"||v.own==="wish"?v.own:"",price:numv(v.price),bought:s0(v.bought,10),shop:s0(v.shop,60),
-    budget:numv(v.budget),prio,added:numv(v.added)||0,upd:numv(v.upd)||0,cover:validCover(v.cover)};
+    budget:numv(v.budget),prio,added:numv(v.added)||0,upd:numv(v.upd)||0,cover:validCover(v.cover),log:log0(v.log)};
 }
 function normRev(v){
   v = v && typeof v === "object" ? v : {};
@@ -233,7 +240,8 @@ function sorter(k){
 }
 function stat(g){
   const a = [];
-  if (g.played) a.push(`<b>玩過 ${pc(g)} 次</b>${g.last ? " · 最近 "+esc(fmtD(g.last)) : ""}${g.want ? " · 想再玩" : ""}`);
+  const lp = g.log && g.log.length ? g.log[0] : null, wh = lp ? placeText(lp) : "";
+  if (g.played) a.push(`<b>玩過 ${pc(g)} 次</b>${g.last ? " · 最近 "+esc(fmtD(g.last)) : ""}${wh ? " 在" + esc(wh) : ""}${g.want ? " · 想再玩" : ""}`);
   else if (g.want) a.push("<b>想玩</b>");
   if (g.own === "owned") a.push(`<b>已購</b>${g.price != null ? " "+nt(g.price) : ""}${g.shop ? " · "+esc(g.shop) : ""}${g.bought ? " · "+esc(fmtD(g.bought)) : ""}${g.played ? "" : " · 還沒玩過"}`);
   if (g.own === "wish") a.push(`<b>想買</b>${g.budget != null ? " · 預算 "+nt(g.budget) : ""} · 優先${["","高","中","低"][g.prio]}`);
@@ -439,6 +447,34 @@ $("#f-cvrm").addEventListener("click", () => { edCover = ""; $("#f-cvurl").value
 const ownVal = () => (document.querySelector("[name=own]:checked") || {}).value || "";
 function paintRate(){ const s = $("#f-rate"); s.style.setProperty("--p", (edRate||0)/5*100+"%"); s.setAttribute("aria-valuenow", edRate||0); $("#f-rv").textContent = edRate ? edRate.toFixed(1)+" 分" : "未評分"; }
 function paintTags(){ const extra = edTags.filter(t => !TAGS.includes(t)); $("#f-tags").innerHTML = [...TAGS, ...extra].map(t => `<button type="button" data-tag="${esc(t)}" aria-pressed="${edTags.includes(t)}">${esc(t)}</button>`).join(""); }
+let edLog = [];
+function renderLog(){
+  $("#logN").textContent = edLog.length ? edLog.length + " 次" : "";
+  $("#logList").innerHTML = edLog.length ? edLog.map((x, i) => `<li class="lr" data-i="${i}"><input type="date" class="ld" value="${esc(x.d)}" aria-label="日期"><span class="seg3" role="group" aria-label="地點">${Object.entries(WHERE).map(([k, t]) => `<button type="button" data-w="${k}" aria-pressed="${x.w === k}">${t}</button>`).join("")}</span><input class="ln" value="${esc(x.n)}" list="${x.w === "home" ? "dl-home" : "dl-shop"}" placeholder="${x.w === "home" ? "誰家？例如：阿肯" : "店家名稱"}" aria-label="${x.w === "home" ? "誰家" : "店家名稱"}" autocomplete="off" autocorrect="off" spellcheck="false"><button type="button" class="lx" aria-label="刪除這次">×</button></li>`).join("")
+    : '<li class="none">還沒有記錄日期。按「＋ 新增一次」記下每次玩的日期和地點。</li>';
+}
+function fillPlaceLists(){
+  const shop = new Set(), home = new Set();
+  for (const g of Object.values(mine)) for (const x of g.log || []) if (x.n) (x.w === "home" ? home : shop).add(x.n);
+  $("#dl-shop").innerHTML = [...shop].map(n => `<option value="${esc(n)}">`).join("");
+  $("#dl-home").innerHTML = [...home].map(n => `<option value="${esc(n)}">`).join("");
+}
+$("#logAdd").addEventListener("click", () => {
+  const prev = edLog[0] || {w:"shop", n:""};
+  edLog.unshift({d:today(), w:prev.w || "shop", n:prev.n || ""});
+  if (!$("#f-played").checked) $("#f-played").checked = true;
+  renderLog(); sync(); const f = $("#logList .ld"); if (f) f.focus();
+});
+$("#logList").addEventListener("click", e => {
+  const li = e.target.closest(".lr"); if (!li) return; const i = +li.dataset.i;
+  const w = e.target.closest("[data-w]"); if (w) { edLog[i].w = w.dataset.w; renderLog(); return; }
+  if (e.target.closest(".lx")) { edLog.splice(i, 1); renderLog(); }
+});
+$("#logList").addEventListener("input", e => {
+  const li = e.target.closest(".lr"); if (!li) return; const i = +li.dataset.i;
+  if (e.target.classList.contains("ld")) edLog[i].d = e.target.value;
+  if (e.target.classList.contains("ln")) edLog[i].n = e.target.value.slice(0, 40);
+});
 function sync(){ $("#playF").hidden = !$("#f-played").checked; const o = ownVal(); $("#ownF").hidden = o !== "owned"; $("#wishF").hidden = o !== "wish"; }
 function renderCommBox(id){
   const c = COMM[id], others = c ? c.list.filter(r => r.uid !== me.uid) : [];
@@ -453,7 +489,9 @@ function openEd(id, base){
   $("#f-best").value = curIntro.best ?? ""; inCats = [...(curIntro.cats || [])]; inMechs = [...(curIntro.mechs || [])]; inCover = curIntro.cover || "";
   $("#f-icvurl").value = inCover.startsWith("https://") ? inCover : ""; paintIntroForm();
   $("#introEdit").hidden = !(canEditIntro && isNew && !shared[id]);
-  ["plays","last","note","price","bought","shop","budget"].forEach(k => { $("#f-"+k).value = g[k] ?? ""; });
+  ["note","price","bought","shop","budget"].forEach(k => { $("#f-"+k).value = g[k] ?? ""; });
+  edLog = g.log && g.log.length ? g.log.map(x => Object.assign({}, x)) : (g.last ? [{d:g.last, w:"", n:""}] : []);
+  fillPlaceLists(); renderLog();
   $("#f-prio").value = String(g.prio); $("#f-played").checked = g.played; $("#f-want").checked = g.want;
   document.querySelectorAll("[name=own]").forEach(r => { r.checked = r.value === g.own; });
   edRate = g.rating; edTags = [...g.tags]; edCover = g.cover || ""; $("#f-cvurl").value = edCover.startsWith("https://") ? edCover : ""; paintCover(); paintRate(); paintTags(); sync(); renderCommBox(id);
@@ -463,7 +501,7 @@ function openEd(id, base){
 function openGame(id){ if (mine[id]) return openEd(id); const m = introFor(id); if (m && okId(id)) openEd(id, {zh:m.zh, en:m.en, year:m.year, pmin:m.pmin, pmax:m.pmax, time:m.time, wt:m.wt, tags:[]}); }
 $("#intro").addEventListener("click", e => { if (e.target.closest("#introEditBtn")) { $("#introEdit").hidden = false; renderIntro(); $("#f-zh").focus(); } });
 $("#introEdit").addEventListener("input", e => { if (e.target.id !== "f-icvurl") introChanged(); });
-$("#f-played").addEventListener("change", e => { if (e.target.checked && !$("#f-plays").value) $("#f-plays").value = 1; sync(); });
+$("#f-played").addEventListener("change", () => sync());
 document.querySelectorAll("[name=own]").forEach(r => r.addEventListener("change", () => { if (ownVal() === "owned" && !$("#f-bought").value) $("#f-bought").value = today(); sync(); }));
 $("#f-rc").addEventListener("click", () => { edRate = null; paintRate(); });
 $("#edF").addEventListener("submit", e => {
@@ -473,8 +511,11 @@ $("#edF").addEventListener("submit", e => {
   let meta = null, t = curIntro;
   if (editing) { meta = readIntroForm(); if (!$("#f-zh").value.trim()) { $("#f-zh").focus(); return; } if (meta.pmin != null && meta.pmax != null && meta.pmin > meta.pmax) [meta.pmin, meta.pmax] = [meta.pmax, meta.pmin]; t = meta; }
   const zh = t.zh || "未命名";
-  const old = isNew ? null : mine[cur], played = $("#f-played").checked || !!edRate, own = ownVal();
-  const o = norm({zh, en:t.en, year:t.year, pmin:t.pmin, pmax:t.pmax, time:t.time, wt:t.wt, tags:edTags, played, plays:played ? (v("plays") || 1) : "", last:played ? v("last") : "",
+  const old = isNew ? null : mine[cur], own = ownVal();
+  let played = $("#f-played").checked || !!edRate;
+  const log = log0(edLog).sort((a, b) => (b.d || "").localeCompare(a.d || ""));
+  if (log.length) played = true;
+  const o = norm({zh, en:t.en, year:t.year, pmin:t.pmin, pmax:t.pmax, time:t.time, wt:t.wt, tags:edTags, played, plays:played ? Math.max(1, log.length) : "", last:played ? ((log.find(x => x.d) || {}).d || "") : "", log:played ? log : [],
     want:$("#f-want").checked, rating:edRate, note:v("note"), own, price:own === "owned" ? v("price") : "", bought:own === "owned" ? v("bought") : "", shop:own === "owned" ? v("shop") : "",
     budget:own === "wish" ? v("budget") : "", prio:$("#f-prio").value, added:old ? old.added : Date.now(), upd:Date.now(), cover:edCover});
   const id = cur; ed.close();
@@ -513,7 +554,7 @@ $("#addBtn").addEventListener("click", () => openAdd(""));
 /* ---------- stars ---------- */
 function setRate(s, v){
   const k = s.dataset.rate;
-  if (k === "__ed") { edRate = v || null; if (v && !$("#f-played").checked) { $("#f-played").checked = true; if (!$("#f-plays").value) $("#f-plays").value = 1; } paintRate(); sync(); return; }
+  if (k === "__ed") { edRate = v || null; if (v && !$("#f-played").checked) $("#f-played").checked = true; paintRate(); sync(); return; }
   const g = mine[k]; if (!g || !v) return;
   put(k, Object.assign({}, g, {rating:v, played:true, plays:g.plays || 1, upd:Date.now()})).then(r => { if (r === "ok") toast(`「${g.zh}」${v} 分，已存到雲端`, "復原", () => put(k, g)); });
 }

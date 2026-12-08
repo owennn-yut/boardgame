@@ -326,6 +326,22 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
 .pl{margin:0;font-size:13px;font-weight:700;color:var(--mute)}
 .mk{display:block;width:100%;margin-top:12px;padding:12px 14px;border:1px dashed var(--line);border-radius:12px;background:var(--soft);text-align:left;cursor:pointer;font-size:15px;color:var(--ink)}
 .mk b{color:var(--red);margin-right:6px}
+.plog{display:grid;gap:10px}
+.logh{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
+.logh h4{margin:0;font:900 15px "Noto Sans TC",sans-serif}
+.logh h4 small{margin-left:6px;font:500 14px Rubik,sans-serif;color:var(--red)}
+.logh .fine{font-size:13px;color:var(--mute);flex:1 1 auto}
+.btn.sm{height:40px;padding:0 14px;font-size:15px}
+.log{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.lr{display:grid;grid-template-columns:150px auto minmax(0,1fr) 40px;gap:8px;align-items:center;padding:8px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.db .lr input{min-height:40px;padding:6px 10px}
+.seg3{display:inline-grid;grid-template-columns:1fr 1fr;background:var(--soft);border-radius:10px;padding:3px}
+.seg3 button{height:34px;padding:0 10px;border:0;border-radius:8px;background:none;font-size:14px;font-weight:700;color:var(--mute);cursor:pointer;white-space:nowrap}
+.seg3 button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.lx{width:40px;height:40px;border:0;border-radius:50%;background:none;font-size:20px;color:var(--mute);cursor:pointer}
+.lx:hover{background:var(--soft);color:var(--red)}
+.log .none{color:var(--mute);font-size:14px;padding:4px 0}
+@media(max-width:600px){.lr{grid-template-columns:minmax(0,1fr) auto}.lr .ln{grid-column:1/2}.lr .lx{grid-column:2;grid-row:2}}
 #edDel.armed{background:var(--red);border-color:var(--red);color:#fff}
 .res{list-style:none;margin:4px 0 0;padding:0}
 .res button{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:8px 10px;border:0;background:none;border-radius:10px;cursor:pointer;min-height:58px}
@@ -359,9 +375,13 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
    <div class="comm" id="comm"></div>
    <h2 class="mh">我的記錄</h2>
    <section class="fs">
-    <h3>遊玩<small>朋友看得到</small></h3>
+    <h3>遊玩<small>玩過、想玩朋友看得到</small></h3>
     <div class="row"><label class="tog"><input type="checkbox" id="f-played"><span>玩過</span></label><label class="tog"><input type="checkbox" id="f-want"><span>想玩（再玩）</span></label></div>
-    <div class="g2" id="playF"><label>遊玩次數<input id="f-plays" type="number" min="1" inputmode="numeric"></label><label>最近一次<input id="f-last" type="date"></label></div>
+    <div id="playF" class="plog">
+     <div class="logh"><h4>遊玩記錄<small id="logN"></small></h4><span class="fine">日期和地點只有你看得到</span><button type="button" class="btn ghost sm" id="logAdd">＋ 新增一次</button></div>
+     <ul class="log" id="logList"></ul>
+     <datalist id="dl-shop"></datalist><datalist id="dl-home"></datalist>
+    </div>
    </section>
    <section class="fs">
     <h3>我的評分<small>分數、標籤和心得朋友看得到</small></h3>
@@ -413,6 +433,6 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
-<script type="module" src="app.js?v=12"></script>
+<script type="module" src="app.js?v=13"></script>
 </body>
 </html>
