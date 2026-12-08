@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "54";
+const APP_VERSION = "55";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -815,7 +815,7 @@ function openEd(id, base){
   $("#f-best").value = curIntro.best ?? ""; $("#f-best2").value = curIntro.best2 ?? ""; inCats = [...(curIntro.cats || [])]; inMechs = [...(curIntro.mechs || [])]; inCover = curIntro.cover || "";
   $("#f-icvurl").value = inCover.startsWith("https://") ? inCover : ""; paintIntroForm();
   $("#introEdit").hidden = !(canEditIntro && isNew && !shared[id]);
-  ["note","price","bought","shop","budget"].forEach(k => { $("#f-"+k).value = g[k] ?? ""; });
+  ["note","price","bought","shop","budget"].forEach(k => { $("#f-"+k).value = g[k] ?? ""; }); paintBought();
   const L0 = g.log && g.log.length ? g.log.map(x => Object.assign({}, x)) : (g.last ? [{d:g.last, w:"", n:"", c:1}] : []), fe = L0.find(x => x.f);
   edLog = L0.filter(x => !x.f); edFirstE = fe ? Object.assign({}, fe) : {d:g.first || today(), w:"", n:"", c:1}; $("#f-firstOn").checked = !!(fe || g.first);
   edAvail = (g.avail || []).map(x => Object.assign({}, x)); edKnown = knownPlaces();
@@ -852,7 +852,11 @@ function pwarn(){
 }
 $("#f-firstOn").addEventListener("change", () => { renderFirst(); renderLogSum(); sync(); pwarn(); });
 $("#f-want").addEventListener("change", () => { sync(); pwarn(); });
-document.querySelectorAll("[name=own]").forEach(r => r.addEventListener("change", () => { if (ownVal() === "owned" && !$("#f-bought").value) $("#f-bought").value = today(); sync(); }));
+document.querySelectorAll("[name=own]").forEach(r => r.addEventListener("change", sync));
+// 購買日期選填：空著就不顯示，填了旁邊有 × 可以清掉
+const paintBought = () => $("#boughtW").classList.toggle("has", !!$("#f-bought").value);
+$("#f-bought").addEventListener("input", paintBought);
+$("#boughtClr").addEventListener("click", () => { $("#f-bought").value = ""; paintBought(); });
 $("#f-rc").addEventListener("click", () => { edRate = null; paintRate(); });
 $("#edF").addEventListener("submit", e => {
   e.preventDefault();

@@ -476,7 +476,7 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
    <section class="fs">
     <h3>收藏<small>已購朋友看得到，其他只有你看得到</small></h3>
     <div class="row" role="radiogroup" aria-label="收藏狀態"><label class="tog"><input type="radio" name="own" value=""><span>沒有</span></label><label class="tog"><input type="radio" name="own" value="owned"><span>已購買</span></label><label class="tog"><input type="radio" name="own" value="wish"><span>想買</span></label></div>
-    <div class="g1" id="ownF"><label>價格 NT$<input id="f-price" type="number" min="0" inputmode="numeric"></label><label>購買日期<input id="f-bought" type="date"></label><label>通路<input id="f-shop" placeholder="桌遊店、群募、二手…" autocomplete="off"></label></div>
+    <div class="g1" id="ownF"><label>價格 NT$<input id="f-price" type="number" min="0" inputmode="numeric"></label><label>購買日期<span class="ldw" id="boughtW"><input id="f-bought" class="ld" type="date"><button type="button" class="clr" id="boughtClr" aria-label="清除購買日期">×</button></span></label><label>通路<input id="f-shop" placeholder="桌遊店、群募、二手…" autocomplete="off"></label></div>
     <div class="g2" id="wishF"><label>預算 NT$<input id="f-budget" type="number" min="0" inputmode="numeric"></label><label>優先度<select id="f-prio"><option value="1">高</option><option value="2">中</option><option value="3">低</option></select></label></div>
    </section>
    <section class="fs">
@@ -558,7 +558,7 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
    <p>取消「這是第一次玩」，存檔後第一次玩的日期和地點會被刪掉，存檔前會先跳提醒。</p>
    <h4>收藏</h4>
    <ul>
-    <li><b>已購買：</b>可以填價格、購買日期和通路。</li>
+    <li><b>已購買：</b>可以填價格、購買日期和通路，都可以不填，日期填了想拿掉就按旁邊的 ×。</li>
     <li><b>想買：</b>可以填預算和優先度（高、中、低）。</li>
     <li><b>我的封面照：</b>上傳照片或貼圖片網址，換成你自己那盒的封面，只有你看得到。</li>
    </ul>
@@ -647,6 +647,6 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
-<script type="module" src="app.js?v=54"></script>
+<script type="module" src="app.js?v=55"></script>
 </body>
 </html>
