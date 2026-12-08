@@ -35,10 +35,13 @@ jobs:
           API=https://firebaserules.googleapis.com/v1/projects/$PROJECT
           BODY=$(jq -n --rawfile c firestore.rules '{source:{files:[{name:"firestore.rules",content:$c}]}}')
           # 先建立新的規則集（語法錯誤會在這裡被擋下，不會發布）
-          NAME=$(curl -sS --fail-with-body -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" "$API/rulesets" -d "$BODY" | jq -r .name)
+          code=$(curl -sS -o out.json -w '%{http_code}' -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" "$API/rulesets" -d "$BODY")
+          if [ "$code" != 200 ]; then echo "::error::建立規則集失敗（HTTP $code）"; cat out.json; exit 1; fi
+          NAME=$(jq -r .name out.json)
           echo "新規則集：$NAME"
           # 再把 Firestore 指到這個規則集
-          curl -sS --fail-with-body -X PATCH -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+          code=$(curl -sS -o out.json -w '%{http_code}' -X PATCH -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
             "$API/releases/cloud.firestore" \
-            -d "{\"release\":{\"name\":\"projects/$PROJECT/releases/cloud.firestore\",\"rulesetName\":\"$NAME\"}}"
+            -d "{\"release\":{\"name\":\"projects/$PROJECT/releases/cloud.firestore\",\"rulesetName\":\"$NAME\"}}")
+          if [ "$code" != 200 ]; then echo "::error::發布失敗（HTTP $code）"; cat out.json; exit 1; fi
           echo "規則已發布。"
