@@ -370,9 +370,6 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
 .log{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .lr{display:grid;grid-template-columns:minmax(0,1fr) auto 40px;gap:8px;align-items:center;padding:8px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
 .cnt{display:inline-flex;align-items:center;gap:2px;white-space:nowrap;font-size:14px;color:var(--mute)}
-.lr .cnt input.cn{width:2.6em;min-height:36px;padding:4px 2px;margin:0 2px;text-align:center;font:700 17px Rubik,sans-serif;color:var(--ink);-moz-appearance:textfield;appearance:textfield}.cnt .cn::-webkit-inner-spin-button,.cnt .cn::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
-.cnt button{width:36px;height:36px;border:1px solid var(--line);border-radius:50%;background:var(--card);font-size:18px;line-height:1;cursor:pointer;color:var(--ink)}
-.cnt button:disabled{opacity:.35;cursor:default}
 .db .lr input{min-height:40px;padding:6px 10px}
 .seg3{display:inline-grid;grid-template-columns:1fr 1fr;background:var(--soft);border-radius:10px;padding:3px}
 .seg3 button{height:34px;padding:0 10px;border:0;border-radius:8px;background:none;font-size:14px;font-weight:700;color:var(--mute);cursor:pointer;white-space:nowrap}
@@ -380,7 +377,14 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
 .lx{width:40px;height:40px;border:0;border-radius:50%;background:none;font-size:20px;color:var(--mute);cursor:pointer}
 .lx:hover{background:var(--soft);color:var(--red)}
 .log .none{color:var(--mute);font-size:14px;padding:4px 0}
-.lr .ldw{grid-column:1;position:relative;display:block;min-width:0}.lr .ldw .ld{width:100%}.ldw .ph{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--mute);font-size:14px;font-weight:400;pointer-events:none}.ldw.has .ph,.ldw:focus-within .ph{display:none}.ldw:not(.has) .ld:not(:focus)::-webkit-datetime-edit{color:transparent}.lr .seg3{grid-column:2/4}.lr .ln{grid-column:1}.lr .cnt{grid-column:2}.lr .lx{grid-column:3}
+.ldw,.locw{display:flex;align-items:center;gap:4px;min-width:0}.ldw .ld,.locw .ln{flex:1 1 auto;min-width:0;width:100%}
+.clr{flex:none;width:30px;height:30px;border:0;border-radius:50%;background:var(--soft);color:var(--mute);font-size:16px;line-height:1;cursor:pointer}.clr:hover{color:var(--red)}
+.ldw .clr{display:none}.ldw.has .clr{display:block}.ldw:not(.has) .ld:not(:focus)::-webkit-datetime-edit{color:transparent}
+.plr .ldw{grid-column:1;grid-row:1}.plr .seg3{grid-row:1}.plr .locw{grid-column:1;grid-row:2}.plr .cnt{grid-column:2;grid-row:2}.plr .lx{grid-column:3;grid-row:2}
+.cnt select.cn{min-height:36px;padding:4px 8px;margin-right:4px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:700 16px Rubik,sans-serif}
+.plrow{align-items:center}.vsep{width:1px;height:28px;background:var(--line);margin:0 4px}
+.first{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:700}.first .ldw{max-width:220px;flex:1}
+.lr .seg3{grid-column:2/4}.lr .ln{grid-column:1}.lr .cnt{grid-column:2}.lr .lx{grid-column:3}
 .lr.avl{grid-template-columns:auto minmax(0,1fr) 40px}.lr.avl .seg3{grid-column:1}.lr.avl .an{grid-column:2;min-width:0}.lr.avl .lx{grid-column:3}
 .fbtn{display:inline-flex;align-items:center;gap:6px}
 .fbtn b{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--red);color:#fff;font:700 13px Rubik,sans-serif}
@@ -441,10 +445,11 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
    <div class="comm" id="comm"></div>
    <h2 class="mh">我的記錄</h2>
    <section class="fs">
-    <h3>遊玩<small>玩過或想玩選一個，朋友看得到</small></h3>
-    <div class="row"><label class="tog"><input type="checkbox" id="f-played"><span>玩過</span></label><label class="tog"><input type="checkbox" id="f-want"><span>想玩</span></label></div>
+    <h3>遊玩<small>朋友看得到</small></h3>
+    <div class="row plrow"><span class="row" role="radiogroup" aria-label="玩過了嗎"><label class="tog"><input type="radio" name="pl" id="f-unplayed"><span>沒玩過</span></label><label class="tog"><input type="radio" name="pl" id="f-played"><span>玩過</span></label></span><span class="vsep" aria-hidden="true"></span><label class="tog"><input type="checkbox" id="f-want"><span>想玩</span></label></div>
     <p class="pwarn" id="pwarn" role="status" hidden></p>
     <div id="playF" class="plog">
+     <div class="first" id="firstRow" hidden><span>第一次玩</span><span class="ldw" id="firstW"><input type="date" class="ld" id="f-first" aria-label="第一次玩的日期"><button type="button" class="clr" data-clr="first" aria-label="清除日期">×</button></span></div>
      <div class="logh"><h4>遊玩記錄<small id="logN"></small></h4><span class="fine">日期和誰家只有你看得到，桌遊店名稱和場數大家看得到</span><button type="button" class="btn ghost sm" id="logAdd">＋ 新增一次</button></div>
      <p class="where" id="whereSum"></p>
      <ul class="log" id="logList"></ul>
@@ -527,13 +532,15 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
     <li><b>大家的評分：</b>朋友的平均分數、幾人玩過、幾人想玩，以及大家的心得。</li>
     <li><b>哪裡玩得到：</b>朋友玩過或說有這款的桌遊店，還有哪些朋友標了已購。</li>
    </ul>
-   <h4>玩過或想玩</h4>
-   <p>「玩過」和「想玩」只能選一個，也可以都不選。給了評分會自動算玩過。</p>
+   <h4>玩過、沒玩過、想玩</h4>
+   <p>「沒玩過」和「玩過」二選一；「想玩」可以另外勾，玩過的遊戲也能勾，代表想再玩。給了評分會自動算玩過。</p>
    <ul>
-    <li><b>玩過：</b>下面會出現「遊玩記錄」。按「＋ 新增一次」記地點和當天玩幾場，同一款可以記很多次。日期可以不填，記不得哪天玩的也沒關係。地點選桌遊店就填店名，選家裡就填誰家。</li>
-    <li><b>想玩：</b>下面會出現「哪裡玩得到」。按「＋ 新增」記哪家桌遊店有，或哪個朋友有。之後改成玩過，第一筆遊玩記錄會先帶入這個地點。</li>
+    <li><b>玩過：</b>下面會出現「遊玩記錄」。按「＋ 新增一次」加一筆，同一款可以記很多次。日期、地點都可以不填；填了想拿掉就按旁邊的 ×，地點再點一次同一個也會取消。</li>
+    <li><b>場數：</b>每筆選這次玩了幾場。記不得的話選「n」，這款的總場數就會顯示 n，加總時顯示成「12+」這樣。</li>
+    <li><b>第一次玩：</b>原本是「沒玩過」的遊戲改成「玩過」時，會自動記下當天日期，可以改或清掉。直接用「玩過」加入的遊戲不會自動記。</li>
+    <li><b>想玩：</b>下面會出現「哪裡玩得到」。按「＋ 新增」記哪家桌遊店有，或哪個朋友有。</li>
    </ul>
-   <p>從玩過改成想玩，存檔後遊玩記錄和評分會被刪掉；從想玩改掉，「哪裡玩得到」會被刪掉。存檔前都會先跳提醒。</p>
+   <p>改成「沒玩過」，存檔後遊玩記錄、評分和第一次玩的日期會被刪掉；取消「想玩」，「哪裡玩得到」會被刪掉。存檔前都會先跳提醒。</p>
    <h4>評分、標籤、心得</h4>
    <ul>
     <li><b>評分：</b>1 到 5 顆星，可以給半顆。按「清除」取消評分。</li>
@@ -552,7 +559,7 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
   <section class="fs" id="h-tabs"><h3>各個分頁</h3>
    <p>上方有 6 個分頁，「遊玩」和「收藏」點進去後還會再分成兩個小分頁。</p>
    <table class="ht"><thead><tr><th>分頁</th><th>看得到什麼</th></tr></thead><tbody>
-    <tr><td>總覽</td><td>最近玩過和想玩的遊戲架；玩過幾款、平均給幾分、這個月玩幾場、去過幾個地點；待評分的遊戲、評分分布、我的排行榜</td></tr>
+    <tr><td>總覽</td><td>總共玩過幾場和玩過的遊戲架、想玩的遊戲架；玩過幾款、平均給幾分、這個月玩幾場、去過幾個地點；待評分的遊戲、評分分布、我的排行榜</td></tr>
     <tr><td>全部</td><td>你記錄的所有遊戲，可以照評分、最近更新、名稱、重度、價格、大家的評分排序</td></tr>
     <tr><td>遊玩</td><td>分成「玩過」和「想玩」。玩過可以照最近遊玩排序，想玩卡片上會寫哪裡玩得到</td></tr>
     <tr><td>收藏</td><td>分成「已購」和「想買」。已購可以照購買日期排序，想買可以照優先度排序</td></tr>
@@ -589,6 +596,7 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
     <tr><td>有沒有標「已購買」</td><td>朋友</td></tr>
     <tr><td>自己新增的遊戲資料</td><td>朋友，而且大家都能修改</td></tr>
     <tr><td>遊玩記錄的日期、誰家</td><td>只有你</td></tr>
+    <tr><td>第一次玩的日期</td><td>只有你</td></tr>
     <tr><td>想玩記的「朋友有」</td><td>只有你</td></tr>
     <tr><td>想買、預算、優先度</td><td>只有你</td></tr>
     <tr><td>價格、購買日期、通路</td><td>只有你</td></tr>
@@ -630,6 +638,6 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
-<script type="module" src="app.js?v=43"></script>
+<script type="module" src="app.js?v=44"></script>
 </body>
 </html>
