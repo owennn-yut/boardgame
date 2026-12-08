@@ -82,7 +82,7 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area
 .tabs a[aria-current=page]{background:#f6efe8;color:#1d130e}
 .tabs a[aria-current=page] b{color:var(--red)}
 .warn{margin:16px 0 0;padding:10px 14px;border-radius:10px;background:var(--yel);color:#1a1a1a;font-weight:700;font-size:15px}
-@media(max-width:600px){.logo small{display:none}.logo h1{font-size:28px}#addBtn .t{display:none}#addBtn{width:44px;padding:0;font-size:24px;line-height:1}.me span{display:none}.me{padding:0 3px}}
+@media(max-width:600px){.tabs{gap:2px}.tabs a{padding:0 10px}.logo small{display:none}.logo h1{font-size:28px}#addBtn .t{display:none}#addBtn{width:44px;padding:0;font-size:24px;line-height:1}.me span{display:none}.me{padding:0 3px}}
 </style>
 </head>
 <body>
@@ -386,6 +386,11 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
 .where b{color:var(--ink)}
 .libf{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}
 .libf .fchips{margin:0}
+.subt{display:inline-grid;grid-auto-flow:column;gap:4px;padding:4px;border-radius:14px;background:var(--soft);align-self:center}
+.subt a{display:flex;align-items:center;gap:6px;height:38px;padding:0 16px;border-radius:10px;color:var(--mute);text-decoration:none;font-weight:700}
+.subt a b{font:500 14px Rubik,sans-serif}
+.subt a[aria-current=page]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.subt a[aria-current=page] b{color:var(--red)}
 #edDel.armed{background:var(--red);border-color:var(--red);color:#fff}
 .res{list-style:none;margin:4px 0 0;padding:0}
 .res button{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:8px 10px;border:0;background:none;border-radius:10px;cursor:pointer;min-height:58px}
@@ -471,7 +476,7 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
    <div class="row"><input id="ac-name" maxlength="20" autocomplete="nickname" aria-label="暱稱" style="flex:1 1 180px"><button type="button" class="btn" id="ac-save">更新</button></div>
   </section>
   <section class="fs" id="ac-mp">
-   <h3>米寶顏色<small>左上角的米寶和你在「大家」頁的頭像會用這個顏色</small></h3>
+   <h3>米寶顏色<small>左上角的米寶和你在「朋友」頁的頭像會用這個顏色</small></h3>
    <div class="sw" id="ac-sw" role="group" aria-label="米寶顏色"></div>
   </section>
   <section class="fs"><div class="row"><button type="button" class="btn ghost" id="ac-out">登出</button></div></section>
@@ -485,6 +490,6 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
-<script type="module" src="app.js?v=19"></script>
+<script type="module" src="app.js?v=20"></script>
 </body>
 </html>

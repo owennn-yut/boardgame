@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "19";
+const APP_VERSION = "20";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -39,7 +39,11 @@ const CAT = [
 ["奧拉帕221b","Orapa 221b",null,null,null,null,null]];
 const TAGS = ["美術精美","機制創新","主題感強","燒腦","互動激烈","重開率高","兩人好玩","派對歡樂","規則簡單","適合新手","運氣成分高","收納麻煩"];
 const PAL = ["#c8402f","#2f5d8c","#3f7d4e","#cf8a1c","#6b4a8f","#1f7a7a","#a3432f","#2f6a5a","#b5662a","#24446b","#8a2f4f","#5b6b2a"];
-const VIEWS = {home:"總覽",all:"全部",played:"玩過",wantplay:"想玩",owned:"已購",wish:"想買",places:"地點",friends:"大家"};
+const VIEWS = {home:"總覽",all:"全部",played:"玩過",wantplay:"想玩",owned:"已購",wish:"想買",places:"地點",friends:"朋友"};
+// 上方分類：遊玩（玩過／想玩）和收藏（已購／想買）各合成一個，點進去再分
+const TOP = [["home","總覽"],["all","全部"],["play","遊玩",["played","wantplay"]],["coll","收藏",["owned","wish"]],["places","地點"],["friends","朋友"]];
+const GROUP = {played:"play", wantplay:"play", owned:"coll", wish:"coll"};
+const lastSub = {play:"played", coll:"owned"};
 const SORTS = {rate:"評分高到低",upd:"最近更新",name:"名稱",wt:"重度",price:"價格／預算",comm:"大家的評分"};
 const EXTRA = {played:{last:"最近遊玩"},owned:{bought:"購買日期"},wish:{prio:"優先度"}};
 const DEF = {all:"upd",played:"rate",wantplay:"comm",owned:"bought",wish:"prio"};
@@ -306,7 +310,11 @@ function feedItem(r, link){
 /* ---------- views ---------- */
 function renderTabs(){
   const L = all(), c = {all:L.length, played:L.filter(g=>g.played).length, wantplay:L.filter(g=>g.want).length, owned:L.filter(g=>g.own==="owned").length, wish:L.filter(g=>g.own==="wish").length, places:placesData().length};
-  $("#tabs").innerHTML = Object.keys(VIEWS).map(k => `<a href="#${k}"${k === view ? ' aria-current="page"' : ""}>${VIEWS[k]}${k in c && !loading() ? `<b>${c[k]}</b>` : ""}</a>`).join("");
+  $("#tabs").innerHTML = TOP.map(([k, label, subs]) => { const on = k === view || (subs && subs.includes(view));
+    return `<a href="#${subs ? lastSub[k] : k}"${on ? ' aria-current="page"' : ""}>${label}${k === "all" && !loading() ? `<b>${c.all}</b>` : ""}</a>`; }).join("");
+  const st = $("#subt");
+  if (st && GROUP[view]) { const subs = TOP.find(x => x[0] === GROUP[view])[2];
+    st.innerHTML = subs.map(k => `<a href="#${k}"${k === view ? ' aria-current="page"' : ""}>${VIEWS[k]}${loading() ? "" : `<b>${c[k]}</b>`}</a>`).join(""); }
 }
 function renderShelf(){
   const el = $("#shelf"), L = all();
@@ -407,7 +415,7 @@ function renderFriends(){
   const want = G.filter(g => g.want && m(g)).sort((a,b) => b.want-a.want || (b.avg||0)-(a.avg||0)).slice(0,10);
   const feed = R.filter(r => (r.rating || r.note) && m(r)).sort((a,b) => b.upd-a.upd).slice(0,30);
   v.innerHTML = `<section class="band"><div class="in">
- <div class="lh"><h2>大家</h2><p class="ls">${people} 位玩家 · ${R.filter(r=>r.rating).length} 則評分 · ${R.filter(r=>r.note).length} 則心得${t ? ` · 搜尋「${esc($("#q").value.trim())}」` : ""}</p></div>
+ <div class="lh"><h2>朋友</h2><p class="ls">${people} 位玩家 · ${R.filter(r=>r.rating).length} 則評分 · ${R.filter(r=>r.note).length} 則心得${t ? ` · 搜尋「${esc($("#q").value.trim())}」` : ""}</p></div>
  <div class="home" style="margin-top:20px"><div>
   <section class="panel"><h2>最新心得</h2><ul class="feed">${feed.length ? feed.map(r => feedItem(r, true)).join("") : '<li class="none">還沒有人寫心得。</li>'}</ul></section>
  </div><div>
@@ -446,7 +454,7 @@ const FICON = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true
 function buildList(){
   fl.s = DEF[view] || "upd"; fl.u = false;
   const sorts = Object.assign({}, SORTS, EXTRA[view] || {});
-  $("#view").innerHTML = `<section class="band"><div class="in"><div class="lh"><h2 id="lt"></h2><p class="ls" id="ls"></p></div>
+  $("#view").innerHTML = `<section class="band"><div class="in"><div class="lh"><h2 id="lt"></h2>${GROUP[view] ? '<nav class="subt" id="subt" aria-label="分類"></nav>' : ""}<p class="ls" id="ls"></p></div>
  <div class="fl">
   <button type="button" class="btn ghost fbtn" id="fltBtn">${FICON}篩選<b id="fltN"></b></button>
   <label class="fsort">排序<select id="fs">${Object.entries(sorts).map(([k,v])=>`<option value="${k}"${k===fl.s?" selected":""}>${v}</option>`).join("")}</select></label>
@@ -503,7 +511,7 @@ $("#view").addEventListener("click", e => { const b = e.target.closest("#fltChip
 const inView = (g, v) => v === "all" ? true : v === "played" ? g.played : v === "wantplay" ? g.want : v === "owned" ? g.own === "owned" : v === "wish" ? g.own === "wish" : true;
 function renderList(){
   const grid = $("#grid"); if (!grid) return;
-  $("#lt").textContent = VIEWS[view];
+  $("#lt").textContent = GROUP[view] ? (GROUP[view] === "play" ? "遊玩" : "收藏") : VIEWS[view];
   if (loading()) { $("#ls").textContent = ""; grid.innerHTML = '<p class="empty">載入中…</p>'; return; }
   const L = all().filter(g => inView(g, view)), raw = $("#q").value.trim(), t = raw.toLowerCase(), rated = L.filter(g=>g.rating);
   $("#ls").textContent = view === "played" ? `${L.length} 款 · 共 ${L.reduce((s,g)=>s+pc(g),0)} 場 · 平均 ${rated.length ? (rated.reduce((s,g)=>s+g.rating,0)/rated.length).toFixed(1) : "–"} 分`
@@ -512,7 +520,7 @@ function renderList(){
   renderFilterChips();
   const R = listRows().sort(sorter(fl.s));
   if (R.length) { grid.innerHTML = R.map(card).join(""); return; }
-  const msg = {all:"還沒有任何記錄。", played:"還沒有玩過的記錄。新增遊戲時勾「玩過」，或在總覽直接打分。", wantplay:"還沒有想玩的遊戲。到「大家」看看朋友推薦什麼。", owned:"還沒有記錄買了什麼。在遊戲裡選「已購買」就會放上櫃子。", wish:"還沒有想買的遊戲。"}[view];
+  const msg = {all:"還沒有任何記錄。", played:"還沒有玩過的記錄。新增遊戲時勾「玩過」，或在總覽直接打分。", wantplay:"還沒有想玩的遊戲。到「朋友」看看大家推薦什麼。", owned:"還沒有記錄買了什麼。在遊戲裡選「已購買」就會放上櫃子。", wish:"還沒有想買的遊戲。"}[view];
   grid.innerHTML = L.length
     ? `<div class="empty"><span>沒有符合條件的遊戲。</span>${t ? `<button type="button" class="btn ghost" data-add="${esc(raw)}">到遊戲庫找「${esc(raw)}」</button>` : ""}</div>`
     : `<div class="empty"><span>${msg}</span><button type="button" class="btn" data-add="">＋ 新增遊戲</button></div>`;
@@ -527,7 +535,9 @@ function refresh(){
   if (ed.open && cur) renderCommBox(cur);
 }
 function route(){
-  const h = location.hash.slice(1); view = VIEWS[h] ? h : "home";
+  const h = location.hash.slice(1);
+  view = h === "play" || h === "coll" ? lastSub[h] : VIEWS[h] ? h : "home";
+  if (GROUP[view]) lastSub[GROUP[view]] = view;
   $("#shelfBand").hidden = !me || view !== "home";
   if (me && view !== "home" && view !== "friends" && view !== "places") buildList();
   refresh();
