@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "35";
+const APP_VERSION = "36";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -36,7 +36,7 @@ const CAT = [
 ["達文西密碼","Coda",2002,2,4,15,1.4],["拉密","Rummikub",1950,2,4,60,1.7],["爆炸貓","Exploding Kittens",2015,2,5,15,1.1],
 ["犯罪現場","Deception: Murder in Hong Kong",2014,4,12,20,1.6],["妙探尋兇","Cluedo",1949,2,6,45,1.7],["EXIT 密室逃脫系列","EXIT: The Game",2016,1,4,90,2.3],
 ["UNLOCK! 解鎖系列","Unlock!",2017,1,6,60,2.0],["奧拉帕礦井","Orapa Mine",2024,2,4,20,null],["奧拉帕宇宙","Orapa Space",2025,2,4,20,null],
-["奧拉帕221b","Orapa 221b",null,2,4,60,null]];
+["奧拉帕221b","Orapa 221b",2026,2,4,60,null]];
 const TAGS = ["美術精美","機制創新","主題感強","燒腦","互動激烈","重開率高","兩人好玩","派對歡樂","規則簡單","適合新手","運氣成分高","收納麻煩"];
 const PAL = ["#c8402f","#2f5d8c","#3f7d4e","#cf8a1c","#6b4a8f","#1f7a7a","#a3432f","#2f6a5a","#b5662a","#24446b","#8a2f4f","#5b6b2a"];
 const VIEWS = {home:"總覽",all:"全部",played:"玩過",wantplay:"想玩",owned:"已購",wish:"想買",places:"地點",friends:"朋友"};
