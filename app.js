@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "34";
+const APP_VERSION = "35";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -260,7 +260,8 @@ function toast(msg, act, fn){
 }
 function warn(m){ const w = $("#warn"); w.textContent = m || ""; w.hidden = !m; }
 function setMode(){
-  $("#mode").textContent = !me ? "登入後，記錄會存在你的帳號裡" : loading() ? "載入中…" : online ? "☁ 已同步：大退、換手機都不會不見" : "離線中：先存在手機裡，連上網路後自動上傳";
+  const md = !me ? "登入後，記錄會存在你的帳號裡" : loading() ? "載入中…" : online ? "" : "離線中：先存在手機裡，連上網路後自動上傳";
+  $("#mode").textContent = md; $("#mode").hidden = !md;
 }
 
 /* ---------- render helpers ---------- */
