@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "57";
+const APP_VERSION = "58";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -364,20 +364,21 @@ function renderTabs(){
 }
 // 總覽最上面：玩過的遊戲（照最近一次的日期排，標題是玩過幾款）和想玩
 const lastPlay = g => (g.log && g.log.find(x => x.d)) || (g.last ? {d:g.last} : null);
-function boxHTML(g, cls, cap){
-  const face = g.cover ? `<img src="${esc(g.cover)}" alt="" loading="lazy">` : `<span class="ph">${esc(g.zh)}</span>`;
-  return `<div class="ri"><button type="button" class="bx ${cls}" style="--c:${hue(g.id)}" data-open="${esc(g.id)}" aria-label="${esc(g.zh)}">${face}${g.rating ? `<i class="stk">${g.rating}</i>` : ""}</button>${g.cover ? `<span class="cap"><b>${esc(g.zh)}</b></span>` : ""}</div>`;
+// 書背：名字直排在書背上；越重的遊戲書背越厚，高度依遊戲微調，看起來像一排真的書。
+// 有封面就在書背上方放一小塊縮圖，評分像圖書館的標籤貼在書背下面
+const hnum = id => { let h = 0; for (const c of String(id)) h = (h*31 + c.charCodeAt(0)) >>> 0; return h; };
+function boxHTML(g, cls){
+  const w = g.wt ? Math.round(30 + (Math.min(5, Math.max(1, g.wt)) - 1) * 4) : 36, h = 160 + hnum(g.id) % 5 * 6;
+  return `<button type="button" class="sp ${cls}" style="--c:${hue(g.id)};--w:${w}px;--h:${h}px" data-open="${esc(g.id)}" aria-label="${esc(g.zh)}${g.rating ? "，" + g.rating + " 分" : ""}">${g.cover ? `<img class="cv" src="${esc(g.cover)}" alt="" loading="lazy">` : ""}<span class="t${[...g.zh].length > 8 ? " sm" : ""}">${esc(g.zh)}</span>${g.rating ? `<i class="r">${g.rating}</i>` : ""}</button>`;
 }
 function renderShelf(){
   const el = $("#shelf"), L = all();
   if (loading()) { el.innerHTML = '<div class="shead"><h2>總共玩過</h2></div><p class="empty-sh">載入中…</p>'; return; }
   const played = L.filter(g => g.played).sort((a, b) => ((lastPlay(b) || {}).d || "").localeCompare((lastPlay(a) || {}).d || "") || (b.upd || 0) - (a.upd || 0));
   const want = L.filter(g => g.want).sort((a, b) => ((COMM[b.id] && COMM[b.id].avg) || 0) - ((COMM[a.id] && COMM[a.id].avg) || 0));
-  const capPlay = g => { const lp = lastPlay(g), x = g.log && g.log[0]; return esc([lp && lp.d ? fmtD(lp.d).slice(5) : "", x ? placeText(x) : ""].filter(Boolean).join(" ")); };
-  const capWant = g => commLine(g.id) ? esc("大家 " + COMM[g.id].avg.toFixed(1)) : "";
   el.innerHTML = `<div class="shead"><h2>總共玩過 ${played.length} 款</h2><a href="#played">看全部 →</a></div>
-  ${played.length ? `<div class="rshelf">${played.slice(0, 20).map(g => boxHTML(g, "own", capPlay(g))).join("")}</div>` : '<p class="empty-sh">還沒有玩過的記錄。按「＋」新增遊戲，評分或記一次遊玩就會出現在這裡。</p>'}
-  ${want.length ? `<div class="shead"><h2>想玩<span class="cnt0">${want.length}</span></h2><a href="#wantplay">看全部 →</a></div><div class="rshelf">${want.slice(0, 20).map(g => boxHTML(g, "wp", capWant(g))).join("")}</div>` : ""}`;
+  ${played.length ? `<div class="rshelf">${played.slice(0, 60).map(g => boxHTML(g, "own")).join("")}</div>` : '<p class="empty-sh">還沒有玩過的記錄。按「＋」新增遊戲，評分或記一次遊玩就會出現在這裡。</p>'}
+  ${want.length ? `<div class="shead"><h2>想玩<span class="cnt0">${want.length}</span></h2><a href="#wantplay">看全部 →</a></div><div class="rshelf">${want.slice(0, 60).map(g => boxHTML(g, "wp")).join("")}</div>` : ""}`;
 }
 function renderHome(){
   const v = $("#view");
