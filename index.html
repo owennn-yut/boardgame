@@ -259,7 +259,7 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area
 <style>
 dialog{width:min(620px,calc(100% - 24px));max-height:min(92svh,920px);padding:0;border:0;border-radius:18px;background:var(--bg);color:var(--ink);box-shadow:0 24px 70px rgba(0,0,0,.4)}
 dialog::backdrop{background:rgba(24,14,9,.58)}
-@media(max-width:600px){dialog{width:100%;max-width:100%;height:100%;max-height:100%;margin:0;border-radius:0}.dh{padding-top:max(12px,env(safe-area-inset-top,0px))}}
+@media(max-width:600px){dialog{width:100%;max-width:100%;height:100%;max-height:100%;margin:0;border-radius:0}}
 .dh{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 20px;background:var(--bg);border-bottom:1px solid var(--line)}
 .dh h2{font-size:24px}
 .x{flex:none;width:44px;height:44px;border:0;background:var(--soft);border-radius:50%;font-size:22px;cursor:pointer}
@@ -321,6 +321,8 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
 .cvc{display:grid;gap:10px}
 .upl{position:relative;display:inline-flex;align-items:center;overflow:hidden}
 .upl input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}
+@media(max-width:600px){dialog .dh{padding-top:max(12px,env(safe-area-inset-top,0px))}}
+.db input[type=date]{display:block;min-width:0;max-width:100%;-webkit-appearance:none;appearance:none;text-align:left}
 #edDel.armed{background:var(--red);border-color:var(--red);color:#fff}
 .res{list-style:none;margin:4px 0 0;padding:0}
 .res button{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:8px 10px;border:0;background:none;border-radius:10px;cursor:pointer;min-height:58px}
