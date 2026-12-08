@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "42";
+const APP_VERSION = "43";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -672,7 +672,7 @@ function renderLog(){
   $("#logN").textContent = edLog.length ? `${edLog.length} 次・${logSum(edLog)} 場` : "";
   const ws = placesFrom([{id:cur, log:log0(edLog)}]).filter(p => p.name !== "沒填地點");
   $("#whereSum").innerHTML = ws.length ? "在這些地方玩過：" + ws.map(p => `<b>${esc(p.name)}</b> ${p.plays} 場`).join("、") : "";
-  $("#logList").innerHTML = edLog.length ? edLog.map((x, i) => `<li class="lr" data-i="${i}"><label class="ldw${x.d ? " has" : ""}"><input type="date" class="ld" value="${esc(x.d)}" aria-label="日期（選填）"><span class="ph">日期（選填）</span></label><span class="seg3" role="group" aria-label="地點">${Object.entries(WHERE).map(([k, t]) => `<button type="button" data-w="${k}" aria-pressed="${x.w === k}">${t}</button>`).join("")}</span><input class="ln" value="${esc(x.n)}" list="${x.w === "home" ? "dl-home" : "dl-shop"}" placeholder="${x.w === "home" ? "誰家？例如：阿肯" : "店家名稱"}" aria-label="${x.w === "home" ? "誰家" : "店家名稱"}" autocomplete="off" autocorrect="off" spellcheck="false"><span class="cnt" aria-label="這天玩了幾場"><button type="button" data-c="-1" aria-label="少一場"${(x.c || 1) <= 1 ? " disabled" : ""}>−</button><b>${x.c || 1}</b>場<button type="button" data-c="1" aria-label="多一場">＋</button></span><button type="button" class="lx" aria-label="刪除這天">×</button></li>`).join("")
+  $("#logList").innerHTML = edLog.length ? edLog.map((x, i) => `<li class="lr" data-i="${i}"><label class="ldw${x.d ? " has" : ""}"><input type="date" class="ld" value="${esc(x.d)}" aria-label="日期（選填）"><span class="ph">日期（選填）</span></label><span class="seg3" role="group" aria-label="地點">${Object.entries(WHERE).map(([k, t]) => `<button type="button" data-w="${k}" aria-pressed="${x.w === k}">${t}</button>`).join("")}</span><input class="ln" value="${esc(x.n)}" list="${x.w === "home" ? "dl-home" : "dl-shop"}" placeholder="${x.w === "home" ? "誰家？例如：阿肯" : "店家名稱"}" aria-label="${x.w === "home" ? "誰家" : "店家名稱"}" autocomplete="off" autocorrect="off" spellcheck="false"><span class="cnt" aria-label="這天玩了幾場"><button type="button" data-c="-1" aria-label="少一場"${(x.c || 1) <= 1 ? " disabled" : ""}>−</button><input type="number" class="cn" min="1" max="99" step="1" inputmode="numeric" value="${x.c || 1}" aria-label="場數">場<button type="button" data-c="1" aria-label="多一場">＋</button></span><button type="button" class="lx" aria-label="刪除這天">×</button></li>`).join("")
     : '<li class="none">還沒有遊玩記錄。按「＋ 新增一次」記下在哪裡玩、玩了幾場，日期可以不填。</li>';
 }
 let edAvail = [];
@@ -707,10 +707,12 @@ $("#logList").addEventListener("click", e => {
   const c = e.target.closest("[data-c]"); if (c) { edLog[i].c = Math.min(99, Math.max(1, (edLog[i].c || 1) + Number(c.dataset.c))); renderLog(); return; }
   if (e.target.closest(".lx")) { edLog.splice(i, 1); renderLog(); }
 });
+$("#logList").addEventListener("change", e => { if (e.target.classList.contains("cn")) renderLog(); });
 $("#logList").addEventListener("input", e => {
   const li = e.target.closest(".lr"); if (!li) return; const i = +li.dataset.i;
   if (e.target.classList.contains("ld")) { edLog[i].d = e.target.value; e.target.parentElement.classList.toggle("has", !!e.target.value); }
   if (e.target.classList.contains("ln")) edLog[i].n = e.target.value.slice(0, 40);
+  if (e.target.classList.contains("cn")) { const v = Math.round(Number(e.target.value)); if (v >= 1 && v <= 99) { edLog[i].c = v; $("#logN").textContent = `${edLog.length} 次・${logSum(edLog)} 場`; li.querySelector("[data-c='-1']").disabled = v <= 1; } }
 });
 function sync(){ $("#playF").hidden = !$("#f-played").checked; $("#wantF").hidden = !$("#f-want").checked; const o = ownVal(); $("#ownF").hidden = o !== "owned"; $("#wishF").hidden = o !== "wish"; }
 function renderCommBox(id){
