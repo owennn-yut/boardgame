@@ -380,7 +380,7 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
 .lx{width:40px;height:40px;border:0;border-radius:50%;background:none;font-size:20px;color:var(--mute);cursor:pointer}
 .lx:hover{background:var(--soft);color:var(--red)}
 .log .none{color:var(--mute);font-size:14px;padding:4px 0}
-.lr .ld{grid-column:1}.lr .seg3{grid-column:2/4}.lr .ln{grid-column:1}.lr .cnt{grid-column:2}.lr .lx{grid-column:3}
+.lr .ldw{grid-column:1;position:relative;display:block;min-width:0}.lr .ldw .ld{width:100%}.ldw .ph{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--mute);font-size:15px;font-weight:400;pointer-events:none}.ldw.has .ph,.ldw:focus-within .ph{display:none}.ldw:not(.has) .ld:not(:focus)::-webkit-datetime-edit{color:transparent}.lr .seg3{grid-column:2/4}.lr .ln{grid-column:1}.lr .cnt{grid-column:2}.lr .lx{grid-column:3}
 .lr.avl{grid-template-columns:auto minmax(0,1fr) 40px}.lr.avl .seg3{grid-column:1}.lr.avl .an{grid-column:2;min-width:0}.lr.avl .lx{grid-column:3}
 .fbtn{display:inline-flex;align-items:center;gap:6px}
 .fbtn b{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--red);color:#fff;font:700 13px Rubik,sans-serif}
@@ -530,7 +530,7 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
    <h4>玩過或想玩</h4>
    <p>「玩過」和「想玩」只能選一個，也可以都不選。給了評分會自動算玩過。</p>
    <ul>
-    <li><b>玩過：</b>下面會出現「遊玩記錄」。按「＋ 新增一次」記日期、地點和當天玩幾場，同一款可以記很多次。地點選桌遊店就填店名，選家裡就填誰家。</li>
+    <li><b>玩過：</b>下面會出現「遊玩記錄」。按「＋ 新增一次」記地點和當天玩幾場，同一款可以記很多次。日期可以不填，記不得哪天玩的也沒關係。地點選桌遊店就填店名，選家裡就填誰家。</li>
     <li><b>想玩：</b>下面會出現「哪裡玩得到」。按「＋ 新增」記哪家桌遊店有，或哪個朋友有。之後改成玩過，第一筆遊玩記錄會先帶入這個地點。</li>
    </ul>
    <p>從玩過改成想玩，存檔後遊玩記錄和評分會被刪掉；從想玩改掉，「哪裡玩得到」會被刪掉。存檔前都會先跳提醒。</p>
@@ -630,6 +630,6 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
-<script type="module" src="app.js?v=41"></script>
+<script type="module" src="app.js?v=42"></script>
 </body>
 </html>

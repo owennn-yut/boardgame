@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "41";
+const APP_VERSION = "42";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -83,7 +83,7 @@ const WHERE = {shop:"桌遊店", home:"家裡"};
 function log0(a){
   if (!Array.isArray(a)) return [];
   return a.filter(x => x && typeof x === "object").map(x => ({d:/^\d{4}-\d{2}-\d{2}$/.test(x.d) ? x.d : "", w:x.w === "shop" || x.w === "home" ? x.w : "", n:s0(x.n, 40), c:Math.min(99, Math.max(1, Math.round(numv(x.c) || 1)))}))
-    .filter(x => x.d || x.n).slice(0, 300);
+    .slice(0, 300);
 }
 const logSum = l => l.reduce((t, x) => t + (x.c || 1), 0);
 // 想玩：哪裡玩得到（哪家桌遊店有、哪個朋友有），只存在自己的記錄裡
@@ -669,11 +669,11 @@ function paintRate(){ const s = $("#f-rate"); s.style.setProperty("--p", (edRate
 function paintTags(){ const extra = edTags.filter(t => !TAGS.includes(t)); $("#f-tags").innerHTML = [...TAGS, ...extra].map(t => `<button type="button" data-tag="${esc(t)}" aria-pressed="${edTags.includes(t)}">${esc(t)}</button>`).join(""); }
 let edLog = [];
 function renderLog(){
-  $("#logN").textContent = edLog.length ? `${edLog.length} 天・${logSum(edLog)} 場` : "";
+  $("#logN").textContent = edLog.length ? `${edLog.length} 次・${logSum(edLog)} 場` : "";
   const ws = placesFrom([{id:cur, log:log0(edLog)}]).filter(p => p.name !== "沒填地點");
   $("#whereSum").innerHTML = ws.length ? "在這些地方玩過：" + ws.map(p => `<b>${esc(p.name)}</b> ${p.plays} 場`).join("、") : "";
-  $("#logList").innerHTML = edLog.length ? edLog.map((x, i) => `<li class="lr" data-i="${i}"><input type="date" class="ld" value="${esc(x.d)}" aria-label="日期"><span class="seg3" role="group" aria-label="地點">${Object.entries(WHERE).map(([k, t]) => `<button type="button" data-w="${k}" aria-pressed="${x.w === k}">${t}</button>`).join("")}</span><input class="ln" value="${esc(x.n)}" list="${x.w === "home" ? "dl-home" : "dl-shop"}" placeholder="${x.w === "home" ? "誰家？例如：阿肯" : "店家名稱"}" aria-label="${x.w === "home" ? "誰家" : "店家名稱"}" autocomplete="off" autocorrect="off" spellcheck="false"><span class="cnt" aria-label="這天玩了幾場"><button type="button" data-c="-1" aria-label="少一場"${(x.c || 1) <= 1 ? " disabled" : ""}>−</button><b>${x.c || 1}</b>場<button type="button" data-c="1" aria-label="多一場">＋</button></span><button type="button" class="lx" aria-label="刪除這天">×</button></li>`).join("")
-    : '<li class="none">還沒有記錄日期。按「＋ 新增一次」記下每次玩的日期和地點。</li>';
+  $("#logList").innerHTML = edLog.length ? edLog.map((x, i) => `<li class="lr" data-i="${i}"><label class="ldw${x.d ? " has" : ""}"><input type="date" class="ld" value="${esc(x.d)}" aria-label="日期（選填）"><span class="ph">日期（選填）</span></label><span class="seg3" role="group" aria-label="地點">${Object.entries(WHERE).map(([k, t]) => `<button type="button" data-w="${k}" aria-pressed="${x.w === k}">${t}</button>`).join("")}</span><input class="ln" value="${esc(x.n)}" list="${x.w === "home" ? "dl-home" : "dl-shop"}" placeholder="${x.w === "home" ? "誰家？例如：阿肯" : "店家名稱"}" aria-label="${x.w === "home" ? "誰家" : "店家名稱"}" autocomplete="off" autocorrect="off" spellcheck="false"><span class="cnt" aria-label="這天玩了幾場"><button type="button" data-c="-1" aria-label="少一場"${(x.c || 1) <= 1 ? " disabled" : ""}>−</button><b>${x.c || 1}</b>場<button type="button" data-c="1" aria-label="多一場">＋</button></span><button type="button" class="lx" aria-label="刪除這天">×</button></li>`).join("")
+    : '<li class="none">還沒有遊玩記錄。按「＋ 新增一次」記下在哪裡玩、玩了幾場，日期可以不填。</li>';
 }
 let edAvail = [];
 function renderAvail(){
@@ -697,9 +697,9 @@ function fillPlaceLists(){
 }
 $("#logAdd").addEventListener("click", () => {
   const av = avail0(edAvail)[0], prev = edLog[0] || (av ? {w:av.w, n:av.n.replace(/家$/, "")} : {w:"shop", n:""});
-  edLog.unshift({d:today(), w:prev.w || "shop", n:prev.n || "", c:1});
+  edLog.unshift({d:"", w:prev.w || "shop", n:prev.n || "", c:1});
   setPlayed(true); pwarn();
-  renderLog(); sync(); const f = $("#logList .ld"); if (f) f.focus();
+  renderLog(); sync(); const f = $("#logList .ln"); if (f && !f.value) f.focus();
 });
 $("#logList").addEventListener("click", e => {
   const li = e.target.closest(".lr"); if (!li) return; const i = +li.dataset.i;
@@ -709,7 +709,7 @@ $("#logList").addEventListener("click", e => {
 });
 $("#logList").addEventListener("input", e => {
   const li = e.target.closest(".lr"); if (!li) return; const i = +li.dataset.i;
-  if (e.target.classList.contains("ld")) edLog[i].d = e.target.value;
+  if (e.target.classList.contains("ld")) { edLog[i].d = e.target.value; e.target.parentElement.classList.toggle("has", !!e.target.value); }
   if (e.target.classList.contains("ln")) edLog[i].n = e.target.value.slice(0, 40);
 });
 function sync(){ $("#playF").hidden = !$("#f-played").checked; $("#wantF").hidden = !$("#f-want").checked; const o = ownVal(); $("#ownF").hidden = o !== "owned"; $("#wishF").hidden = o !== "wish"; }
@@ -752,7 +752,7 @@ $("#introEdit").addEventListener("input", e => { if (e.target.id !== "f-icvurl")
 // 玩過和想玩只能選一個（也可以都不選）
 function setPlayed(on){ $("#f-played").checked = on; if (on) $("#f-want").checked = false; sync(); }
 function pwarn(){
-  const lost = [edLog.length ? `${edLog.length} 天的遊玩記錄` : "", edRate ? "評分" : ""].filter(Boolean);
+  const lost = [edLog.length ? `${edLog.length} 筆遊玩記錄` : "", edRate ? "評分" : ""].filter(Boolean);
   const nAv = avail0(edAvail).length, w = $("#pwarn");
   w.textContent = $("#f-want").checked && lost.length ? `選「想玩」存檔後，會刪掉${lost.join("和")}。要保留的話請改回「玩過」。`
     : !$("#f-want").checked && nAv ? `取消「想玩」存檔後，會刪掉 ${nAv} 個「哪裡玩得到」。要保留的話請改回「想玩」。` : ""; w.hidden = !w.textContent;
