@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "26";
+const APP_VERSION = "27";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -463,7 +463,7 @@ function matchF(g, f){
 }
 function listRows(){
   const t = $("#q").value.trim().toLowerCase();
-  return all().filter(g => inView(g, view) && (!t || [g.zh, g.en, g.note, g.shop].some(x => (x || "").toLowerCase().includes(t))) && matchF(g, fl));
+  return all().filter(g => inView(g, view) && (!t || [g.zh, g.en, g.note, g.shop, ...(g.log || []).map(placeText)].some(x => (x || "").toLowerCase().includes(t))) && matchF(g, fl));
 }
 const FICON = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4-2v-4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
 function buildList(){
@@ -553,6 +553,7 @@ function route(){
   const h = location.hash.slice(1);
   view = h === "play" || h === "coll" ? lastSub[h] : VIEWS[h] ? h : "home";
   if (GROUP[view]) lastSub[GROUP[view]] = view;
+  $("#q").placeholder = view === "places" ? "搜尋地點或遊戲" : view === "friends" ? "搜尋大家評過的遊戲" : "搜尋我記錄的遊戲、心得、地點";
   $("#shelfBand").hidden = !me || view !== "home";
   if (me && view !== "home" && view !== "friends" && view !== "places") buildList();
   refresh();
