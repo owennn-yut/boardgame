@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "24";
+const APP_VERSION = "25";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -322,7 +322,7 @@ function renderTabs(){
 const lastPlay = g => (g.log && g.log.find(x => x.d)) || (g.last ? {d:g.last} : null);
 function boxHTML(g, cls, cap){
   const face = g.cover ? `<img src="${esc(g.cover)}" alt="" loading="lazy">` : `<span class="ph">${esc(g.zh)}</span>`;
-  return `<div class="ri"><button type="button" class="bx ${cls}" style="--c:${hue(g.id)}" data-open="${esc(g.id)}" aria-label="${esc(g.zh)}">${face}${g.rating ? `<i class="stk">${g.rating}</i>` : ""}</button>${g.cover ? `<span class="cap"><b>${esc(g.zh)}</b></span>` : ""}${cap ? `<span class="cap">${cap}</span>` : ""}</div>`;
+  return `<div class="ri"><button type="button" class="bx ${cls}" style="--c:${hue(g.id)}" data-open="${esc(g.id)}" aria-label="${esc(g.zh)}">${face}${g.rating ? `<i class="stk">${g.rating}</i>` : ""}</button>${g.cover ? `<span class="cap"><b>${esc(g.zh)}</b></span>` : ""}</div>`;
 }
 function renderShelf(){
   const el = $("#shelf"), L = all();
