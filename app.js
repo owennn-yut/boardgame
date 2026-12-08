@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "55";
+const APP_VERSION = "56";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -769,12 +769,35 @@ function renderOwners(){
   $("#ownersSum").innerHTML = [me0 ? "<b>我有</b>（標了已購買）" : "", ow.length ? "朋友裡誰有：" + ow.map(n => `<b>${esc(n)}</b>`).join("、") + "（他們標了已購）" : ""].filter(Boolean).join("・");
   $("#ownersSum").hidden = !$("#ownersSum").innerHTML;
 }
-function renderAvail(){
-  renderOwners();
-  $("#availList").innerHTML = edAvail.length ? edAvail.map((x, i) => `<li class="lr avl" data-i="${i}"><span class="seg3" role="group" aria-label="類型">${Object.entries(AVW).map(([k, t]) => `<button type="button" data-aw="${k}" aria-pressed="${x.w === k}">${t}</button>`).join("")}</span><input class="an" value="${esc(x.n)}" list="${x.w === "home" ? "dl-home" : "dl-shop"}" placeholder="${x.w === "home" ? "誰有？例如：阿肯" : "店家名稱"}" aria-label="${x.w === "home" ? "誰有" : "店家名稱"}" autocomplete="off" autocorrect="off" spellcheck="false"><button type="button" class="lx" aria-label="刪除">×</button></li>`).join("")
-    : '<li class="none">知道哪家桌遊店有、或哪個朋友有這款，可以記在這裡。</li>';
+// 先列出目前知道的地點（你記過的、朋友公開的桌遊店），點一下就標「這裡有」；沒列到的再按「＋ 新增」輸入
+let edChips = [];
+function chipPlaces(){
+  const me0 = placeKey(ME_HOME), L = edKnown.filter(y => (y.w === "shop" || y.w === "home") && placeKey(y) !== me0).map(y => ({w:y.w, n:y.n}));
+  for (const a of edAvail) if (a.n.trim() && !L.some(y => placeKey(y) === placeKey(a))) L.push({w:a.w, n:a.n.trim()});
+  return L;
 }
-$("#availAdd").addEventListener("click", () => { edAvail.push({w:(edAvail[edAvail.length-1] || {}).w || "shop", n:""}); renderAvail(); });
+const availIdx = y => edAvail.findIndex(a => a.n.trim() && placeKey(a) === placeKey(y));
+function renderChips(){
+  const grp = (w, label) => { const L = edChips.map((y, i) => [y, i]).filter(([y]) => y.w === w); return L.length ? `<div class="avc"><p class="pl">${label}</p><div class="tp">${L.map(([y, i]) => `<button type="button" data-ci="${i}" aria-pressed="${availIdx(y) >= 0}">${esc(w === "home" ? y.n.replace(/家$/, "") : y.n)}</button>`).join("")}</div></div>` : ""; };
+  $("#availChips").innerHTML = grp("shop", "桌遊店") + grp("home", "朋友有");
+}
+// 從「哪裡玩得到」拿掉一筆：用到它的遊玩記錄保留原來的地點
+function removeAvail(i){
+  const gone = edAvail.splice(i, 1)[0];
+  for (const x of [edFirstE, ...edLog]) if (x.p === gone) { x.p = null; x.w = gone.w; x.n = gone.n.trim(); ensureKnown(x); }
+}
+function renderAvail(){
+  renderOwners(); renderChips();
+  const typed = edAvail.map((x, i) => [x, i]).filter(([x]) => x.typed);
+  $("#availList").innerHTML = typed.length ? typed.map(([x, i]) => `<li class="lr avl" data-i="${i}"><span class="seg3" role="group" aria-label="類型">${Object.entries(AVW).map(([k, t]) => `<button type="button" data-aw="${k}" aria-pressed="${x.w === k}">${t}</button>`).join("")}</span><input class="an" value="${esc(x.n)}" list="${x.w === "home" ? "dl-home" : "dl-shop"}" placeholder="${x.w === "home" ? "誰有？例如：阿肯" : "店家名稱"}" aria-label="${x.w === "home" ? "誰有" : "店家名稱"}" autocomplete="off" autocorrect="off" spellcheck="false"><button type="button" class="lx" aria-label="刪除">×</button></li>`).join("")
+    : edChips.length ? "" : '<li class="none">知道哪家桌遊店有、或哪個朋友有這款，按「＋ 新增」記在這裡。</li>';
+}
+$("#availAdd").addEventListener("click", () => { edAvail.push({w:(edAvail.filter(x => x.typed).pop() || {}).w || "shop", n:"", typed:true}); renderAvail(); });
+$("#availChips").addEventListener("click", e => {
+  const b = e.target.closest("[data-ci]"); if (!b) return; const y = edChips[+b.dataset.ci], i = availIdx(y);
+  if (i >= 0) removeAvail(i); else edAvail.push({w:y.w, n:y.n});
+  renderAvail(); refreshPlaceSelects(); pwarn();
+});
 $("#availList").addEventListener("click", e => {
   const li = e.target.closest(".lr"); if (!li) return; const i = +li.dataset.i;
   const w = e.target.closest("[data-aw]"); if (w) {
@@ -783,14 +806,9 @@ $("#availList").addEventListener("click", e => {
     const n = li.querySelector(".an"), ph = x.w === "home" ? "誰有？例如：阿肯" : "店家名稱";
     n.placeholder = ph; n.setAttribute("aria-label", x.w === "home" ? "誰有" : "店家名稱"); n.setAttribute("list", x.w === "home" ? "dl-home" : "dl-shop"); refreshPlaceSelects(); return;
   }
-  if (e.target.closest(".lx")) {
-    // 從「哪裡玩得到」刪掉，用到它的遊玩記錄保留原來的地點（移到「去過的地方」）
-    const gone = edAvail.splice(i, 1)[0];
-    for (const x of [edFirstE, ...edLog]) if (x.p === gone) { x.p = null; x.w = gone.w; x.n = gone.n.trim(); ensureKnown(x); }
-    renderAvail(); refreshPlaceSelects(); pwarn();
-  }
+  if (e.target.closest(".lx")) { removeAvail(i); renderAvail(); refreshPlaceSelects(); pwarn(); }
 });
-$("#availList").addEventListener("input", e => { const li = e.target.closest(".lr"); if (li && e.target.classList.contains("an")) { edAvail[+li.dataset.i].n = e.target.value.slice(0, 40); refreshPlaceSelects(); } });
+$("#availList").addEventListener("input", e => { const li = e.target.closest(".lr"); if (li && e.target.classList.contains("an")) { edAvail[+li.dataset.i].n = e.target.value.slice(0, 40); renderChips(); refreshPlaceSelects(); } });
 function fillPlaceLists(){
   const shop = new Set(), home = new Set();
   for (const g of Object.values(mine)) for (const x of [...(g.log || []), ...(g.avail || [])]) if (x.n) (x.w === "home" ? home : shop).add(x.w === "home" ? x.n.replace(/家$/, "") : x.n);
@@ -824,6 +842,7 @@ function openEd(id, base){
     const k = placeKey(x), a = edAvail.find(y => placeKey(y) === k);
     if (a) x.p = a; else ensureKnown(x);
   }
+  edChips = chipPlaces();
   fillPlaceLists(); renderLog(); renderFirst(); renderAvail(); $("#pwarn").hidden = true;
   $("#f-prio").value = String(g.prio); $("#f-want").checked = g.want;
   document.querySelectorAll("[name=own]").forEach(r => { r.checked = r.value === g.own; });

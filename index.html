@@ -382,6 +382,7 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
 .ldw .clr,.locw .clr{visibility:hidden}.ldw.has .clr,.locw.has .clr{visibility:visible}.ldw:not(.has) .ld:not(:focus)::-webkit-datetime-edit{color:transparent}
 .plr .ldw{grid-column:1;grid-row:1}.plr .cnt{grid-column:2;grid-row:1}.plr .lx{grid-column:3;grid-row:1}.plr .lp{grid-column:1/-1;grid-row:2}.plr.nodel .cnt{grid-column:2/4}
 .db select.lp{min-height:40px;padding:6px 10px;color:var(--mute)}.db select.lp.on{color:var(--ink)}.db select.lp option,.db select.lp optgroup{color:var(--ink)}
+#availChips:empty{display:none}#availChips{display:grid;gap:10px}.avc .pl{margin-bottom:6px}.avc .tp button{height:36px;padding:0 12px;font-size:14px}
 .plr .nwp{grid-column:1/-1;grid-row:3;display:flex;gap:8px;align-items:center;min-width:0}.plr .nwp .seg3{flex:none}.plr .nwp .seg3 button{padding:0 12px}.plr .nwp .ln{flex:1 1 auto;min-width:0}
 .cnt select.cn{min-height:36px;padding:4px 8px;margin-right:4px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:700 16px Rubik,sans-serif}
 .plrow{align-items:center}.vsep{width:1px;height:28px;background:var(--line);margin:0 4px}
@@ -448,8 +449,9 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
    <h2 class="mh">我的記錄</h2>
    <section class="fs">
     <div id="availF" class="plog">
-     <div class="logh"><h4>哪裡玩得到</h4><span class="fine">這款在哪裡有。桌遊店大家看得到，朋友有只有你看得到</span><button type="button" class="btn ghost sm" id="availAdd">＋ 新增</button></div>
+     <div class="logh"><h4>哪裡玩得到</h4><span class="fine">這款在哪裡有，點一下就能標記。桌遊店大家看得到，朋友有只有你看得到</span><button type="button" class="btn ghost sm" id="availAdd">＋ 新增</button></div>
      <p class="where" id="ownersSum" hidden></p>
+     <div id="availChips"></div>
      <ul class="log" id="availList"></ul>
     </div>
    </section>
@@ -539,7 +541,7 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
     <li><b>朋友提到的桌遊店：</b>朋友說店裡有這款、或在那裡玩過的桌遊店，分開標示。在那裡玩過不代表店裡有，可能是朋友自己帶去的。</li>
    </ul>
    <h4>哪裡玩得到</h4>
-   <p>「我的記錄」最上面，記的是這款在哪裡有。按「＋ 新增」記哪家桌遊店有、哪個朋友有，不用加到想玩也能記。你標了「已購買」會自動顯示「我有」，朋友標了已購的也會列在上面。</p>
+   <p>「我的記錄」最上面，記的是這款在哪裡有，不用加到想玩也能記。你記過的桌遊店和朋友，還有朋友去過的桌遊店，會先列出來，點一下就標記這裡有，再點一次取消。沒列到的按「＋ 新增」輸入。你標了「已購買」會自動顯示「我有」，朋友標了已購的也會列在上面。</p>
    <p>「在哪裡有」和「在哪裡玩」是分開的：帶自己的遊戲去桌遊店玩，遊玩記錄選那家店就好，不會把店加進這裡，朋友也不會以為那家店有。</p>
    <h4>評分和兩個選項</h4>
    <p>打了分數就算玩過。打分數時有兩個選項，可以只勾一個、兩個都勾，也可以都不勾：</p>
@@ -647,6 +649,6 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
-<script type="module" src="app.js?v=55"></script>
+<script type="module" src="app.js?v=56"></script>
 </body>
 </html>
