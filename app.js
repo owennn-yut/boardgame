@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "29";
+const APP_VERSION = "30";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -117,18 +117,13 @@ let ready = {mine:false, rev:false}, online = false, view = "home", fl = {}, tt 
 const CORE = ["zh","en","year","pmin","pmax","time","wt"];
 function core(id){ const s = CATI[id] || shared[id]; const o = {}; if (s) CORE.forEach(k => { if (s[k] != null && s[k] !== "") o[k] = s[k]; }); return o; }
 const all = () => Object.keys(mine).map(id => { const o = Object.assign({id}, mine[id], core(id)); if (!o.cover && shared[id] && shared[id].cover) o.cover = shared[id].cover; return o; });
-// 示意資料：串上 BGG API 之前，內建遊戲的類型、機制和最佳人數先用固定的假資料（BGG 評分和排名已經是真的）
-const CATS = ["經濟","工業／製造","太空探索","動物","文明","城市建設","奇幻","科幻","歷史","探險","派對遊戲","推理","戰爭","農業","交通運輸","卡牌遊戲"];
-const MECHS = ["工人放置","手牌管理","引擎構築","牌庫構築","區域控制","拍賣競標","板塊放置","合作","網路建設","擲骰","行動選擇","集合收集","陣營對抗","推理","談判"];
-function demoExtra(id, b){
-  let h = 7; for (const c of String(id)) h = (h * 131 + c.charCodeAt(0)) >>> 0;
-  const r = () => (h = (Math.imul(h, 1103515245) + 12345) >>> 0);
-  const pick = (arr, n) => { const a = [...arr], o = []; while (o.length < n && a.length) o.push(a.splice(r() % a.length, 1)[0]); return o; };
-  const best = b.pmin && b.pmax ? Math.max(b.pmin, Math.min(b.pmax, Math.round((b.pmin + Math.min(b.pmax, 6)) / 2))) : null;
-  return {cats:pick(CATS, 2), mechs:pick(MECHS, 3), best, demo:true};
-}
+const CATS = ["經濟", "工業／製造", "城市建設", "文明", "領土擴張", "農業", "動物", "環境", "交通運輸", "航海", "太空探索", "科幻", "奇幻", "歷史", "探險", "冒險", "戰鬥", "戰爭", "政治", "醫療", "懸疑", "推理", "解謎", "虛張聲勢", "卡牌遊戲", "派對遊戲", "文字遊戲", "數字", "抽象策略", "幽默"];
+const MECHS = ["工人放置", "手牌管理", "引擎構築", "牌庫構築", "輪抽", "集合收集", "圖案建構", "板塊放置", "網路建設", "區域控制", "模組化地圖", "拍賣競標", "市場交易", "合約訂單", "行動選擇", "角色選擇", "同時行動", "變動能力", "擲骰", "拼運氣", "吃墩", "合作", "劇本戰役", "陣營對抗", "隱藏身分", "推理", "談判", "投票", "說故事", "互相攻擊", "紙筆", "即時反應"];
+// 內建遊戲的最佳人數、類型、機制（手動整理，串上 BGG API 後換成 BGG 的資料）
+const GD = {"terraforming-mars":[3, "經濟 太空探索 科幻", "手牌管理 引擎構築 板塊放置 輪抽"],"gaia-project":[3, "太空探索 科幻 經濟", "網路建設 變動能力 模組化地圖 引擎構築"],"barrage":[4, "經濟 工業／製造 環境", "工人放置 網路建設 變動能力 合約訂單"],"brass-birmingham":[4, "經濟 工業／製造 交通運輸", "手牌管理 網路建設 市場交易"],"ark-nova":[2, "動物 環境 經濟", "手牌管理 行動選擇 板塊放置 引擎構築"],"nucleum":[3, "經濟 工業／製造 交通運輸", "網路建設 板塊放置 合約訂單 行動選擇"],"lisboa":[3, "經濟 城市建設 歷史", "手牌管理 行動選擇 市場交易"],"seti-search-for-extraterrestrial-intelligence":[3, "太空探索 科幻", "手牌管理 引擎構築 集合收集"],"endeavor-deep-sea":[3, "探險 航海 環境", "手牌管理 區域控制 引擎構築"],"terra-mystica":[4, "奇幻 領土擴張 文明", "網路建設 變動能力 行動選擇"],"agricola":[3, "農業 經濟 動物", "工人放置 手牌管理 輪抽"],"a-feast-for-odin":[2, "探險 航海 歷史", "工人放置 圖案建構 板塊放置"],"great-western-trail":[3, "經濟 動物 交通運輸", "牌庫構築 手牌管理 行動選擇"],"through-the-ages-a-new-story-of-civilization":[3, "文明 歷史 卡牌遊戲", "行動選擇 引擎構築 輪抽"],"power-grid":[5, "經濟 工業／製造", "拍賣競標 網路建設 市場交易"],"puerto-rico":[4, "經濟 農業 歷史", "角色選擇 引擎構築 板塊放置"],"concordia":[4, "經濟 歷史 航海", "手牌管理 牌庫構築 網路建設 市場交易"],"the-castles-of-burgundy":[2, "歷史 領土擴張", "擲骰 板塊放置 集合收集"],"scythe":[4, "經濟 領土擴張 戰鬥", "區域控制 變動能力 引擎構築 行動選擇"],"root":[4, "動物 戰爭 奇幻", "區域控制 變動能力 手牌管理"],"dune-imperium":[3, "科幻 政治", "牌庫構築 工人放置 區域控制"],"lost-ruins-of-arnak":[3, "探險 冒險", "牌庫構築 工人放置 手牌管理"],"spirit-island":[2, "奇幻 環境 領土擴張", "合作 變動能力 手牌管理 區域控制"],"gloomhaven":[3, "奇幻 冒險 戰鬥", "合作 手牌管理 劇本戰役 變動能力"],"eclipse-second-dawn-for-the-galaxy":[4, "科幻 太空探索 文明", "區域控制 板塊放置 擲骰"],"twilight-struggle":[2, "政治 戰爭 歷史", "區域控制 手牌管理 擲骰"],"hansa-teutonica":[4, "經濟 歷史 交通運輸", "網路建設 行動選擇 區域控制"],"stone-age":[4, "歷史 文明", "工人放置 擲骰 集合收集"],"wingspan":[3, "動物 卡牌遊戲", "手牌管理 引擎構築 擲骰 集合收集"],"7-wonders":[4, "文明 歷史 卡牌遊戲", "輪抽 同時行動 集合收集"],"7-wonders-duel":[2, "文明 歷史 卡牌遊戲", "輪抽 集合收集 引擎構築"],"dominion":[3, "卡牌遊戲 歷史", "牌庫構築 手牌管理 互相攻擊"],"catan":[4, "經濟 領土擴張", "擲骰 談判 網路建設 模組化地圖"],"carcassonne":[2, "歷史 城市建設 領土擴張", "板塊放置 區域控制"],"ticket-to-ride":[4, "交通運輸", "網路建設 集合收集 手牌管理"],"splendor":[3, "經濟 卡牌遊戲 歷史", "引擎構築 集合收集"],"splendor-duel":[2, "經濟 卡牌遊戲", "引擎構築 集合收集"],"azul":[2, "抽象策略", "圖案建構 輪抽 集合收集"],"pandemic":[4, "醫療", "合作 手牌管理 集合收集 變動能力"],"cartographers":[4, "奇幻 探險", "紙筆 圖案建構"],"patchwork":[2, "解謎 抽象策略", "圖案建構 板塊放置"],"lost-cities":[2, "探險 卡牌遊戲 數字", "手牌管理 集合收集"],"machi-koro":[3, "城市建設 卡牌遊戲", "擲骰 引擎構築"],"kingdomino":[2, "領土擴張 歷史", "板塊放置 輪抽 圖案建構"],"sushi-go":[4, "卡牌遊戲", "輪抽 集合收集 同時行動"],"citadels":[5, "歷史 城市建設 虛張聲勢", "角色選擇 手牌管理 變動能力"],"coup":[5, "虛張聲勢 卡牌遊戲 政治", "隱藏身分 互相攻擊"],"love-letter":[4, "卡牌遊戲 推理", "手牌管理 推理 互相攻擊"],"hanabi":[4, "卡牌遊戲 推理", "合作 推理 手牌管理"],"the-crew-the-quest-for-planet-nine":[4, "卡牌遊戲 太空探索", "吃墩 合作 劇本戰役"],"codenames":[6, "派對遊戲 文字遊戲 推理", "陣營對抗 推理"],"decrypto":[6, "派對遊戲 文字遊戲 推理", "陣營對抗 推理"],"the-resistance-avalon":[7, "派對遊戲 虛張聲勢 推理", "隱藏身分 陣營對抗 投票"],"one-night-ultimate-werewolf":[6, "派對遊戲 虛張聲勢 推理", "隱藏身分 陣營對抗 投票"],"dixit":[6, "派對遊戲 卡牌遊戲", "說故事 投票"],"saboteur":[8, "卡牌遊戲 奇幻 虛張聲勢", "隱藏身分 陣營對抗 板塊放置"],"incan-gold":[6, "探險 派對遊戲", "拼運氣 同時行動"],"6-nimmt":[6, "卡牌遊戲 數字", "同時行動 手牌管理"],"halli-galli":[4, "派對遊戲 卡牌遊戲", "即時反應"],"coda":[3, "推理 數字", "推理"],"rummikub":[4, "數字 抽象策略", "集合收集 手牌管理"],"exploding-kittens":[4, "卡牌遊戲 動物 幽默", "互相攻擊 拼運氣 手牌管理"],"deception-murder-in-hong-kong":[6, "推理 懸疑 派對遊戲", "隱藏身分 推理 陣營對抗"],"cluedo":[4, "推理 懸疑", "推理 擲骰"],"exit-the-game":[2, "解謎 推理 懸疑", "合作 推理"],"unlock":[2, "解謎 冒險", "合作 推理"],"orapa-mine":[null, "推理 解謎", "推理"],"orapa-space":[null, "推理 太空探索", "推理"],"orapa-221b":[null, "推理 懸疑", "推理"]};
+const gdOf = id => { const d = GD[id]; return d ? {best:d[0], cats:d[1] ? d[1].split(" ") : [], mechs:d[2] ? d[2].split(" ") : [], manual:true} : {}; };
 function introFor(id){
-  if (CATI[id]) return Object.assign({}, CATI[id], demoExtra(id, CATI[id]), bggOf(id), {src:"bgg"});
+  if (CATI[id]) return Object.assign({}, CATI[id], gdOf(id), bggOf(id), {src:"bgg"});
   if (shared[id]) return Object.assign({id}, shared[id], {src:"custom"});
   if (mine[id]) { const m = mine[id]; return {id, zh:m.zh, en:m.en, year:m.year, pmin:m.pmin, pmax:m.pmax, time:m.time, wt:m.wt, src:"custom", by:me && me.uid}; }
   const c = COMM[id]; if (c) return {id, zh:c.zh, en:c.en, src:"custom"};
@@ -494,6 +489,11 @@ function chipsHTML(f){
 }
 function renderFilterChips(){ $("#fltChips").innerHTML = chipsHTML(fl); $("#fltN").textContent = fCount(fl) || ""; }
 const fltD = $("#flt");
+function fltLabels(list, key, sel){
+  const pool = fT === "lib" ? libItems().filter(c => !mine[c.id]) : all();
+  const have = new Set(sel); pool.forEach(g => { const it = introFor(g.id) || g; (it[key] || []).forEach(x => have.add(x)); });
+  const L = list.filter(x => have.has(x)); return L.length ? L : list;
+}
 function renderFilter(){
   const f = FS(), chip = (attr, v, label, on) => `<button type="button" data-${attr}="${esc(v)}" aria-pressed="${on}">${esc(label)}</button>`;
   $("#flT").textContent = fT === "lib" ? "篩選遊戲庫" : "篩選";
@@ -501,8 +501,8 @@ function renderFilter(){
   <section class="fs"><h3>人數</h3><div class="tp">${["1","2","3","4","5","6","7","8","9"].map(n => chip("fp", n, n === "9" ? "9 人以上" : n + " 人", f.p === n)).join("")}</div>
    <label class="tog"><input type="checkbox" id="fbest"${f.best ? " checked" : ""}${f.p ? "" : " disabled"}><span>只看最佳人數</span></label></section>
   <section class="fs"><h3>重度</h3><div class="tp">${Object.entries(FW).map(([k, t]) => chip("fw", k, t, f.w.includes(k))).join("")}</div></section>
-  <section class="fs"><h3>類型<small>內建遊戲目前是示意資料</small></h3><div class="tp">${CATS.map(k => chip("fc", k, k, f.cats.includes(k))).join("")}</div></section>
-  <section class="fs"><h3>機制</h3><div class="tp">${MECHS.map(k => chip("fm", k, k, f.mechs.includes(k))).join("")}</div></section>
+  <section class="fs"><h3>類型<small>內建遊戲是手動整理的</small></h3><div class="tp">${fltLabels(CATS, "cats", f.cats).map(k => chip("fc", k, k, f.cats.includes(k))).join("")}</div></section>
+  <section class="fs"><h3>機制</h3><div class="tp">${fltLabels(MECHS, "mechs", f.mechs).map(k => chip("fm", k, k, f.mechs.includes(k))).join("")}</div></section>
   ${fT === "lib" ? "" : `<section class="fs"><h3>我的標籤</h3><div class="tp">${TAGS.map(k => chip("ft", k, k, f.tags.includes(k))).join("")}</div></section>`}`;
   $("#fltGo").textContent = `顯示 ${fT === "lib" ? libRows().length : listRows().length} 款`;
 }
@@ -579,7 +579,7 @@ function renderIntro(){
   const nm = uid => !uid || (me && uid === me.uid) ? "你" : esc(nameOf(uid)) + (isAdmin(uid) ? "（管理者）" : "");
   const byLine = !shared[id] ? "由你新增" : `${nm(t.by)}新增` + (t.eby && t.eby !== t.by ? `・${nm(t.eby)}最後修改` : t.eupd ? "・最後修改" : "") + (t.eupd ? `（${fmtT(t.eupd)}）` : "");
   const note = t.src === "bgg"
-    ? (t.demo ? `<p class="demo">${t.bggRating ? `BGG 評分和排名是 ${BGG_DATE} 的資料，點一下可以到 BGG 看這款。` : "這款在 BGG 上沒有單一條目。"}類型、機制、最佳人數目前是示意資料，串上 BGG 後會換成真的。</p>` : "")
+    ? `<p class="demo">${t.bggRating ? `BGG 評分和排名是 ${BGG_DATE} 的資料，點一下可以到 BGG 看這款。` : "這款在 BGG 上沒有對應的條目。"}${t.manual ? "類型、機制、最佳人數是手動整理的，串上 BGG API 後會換成 BGG 的資料。" : ""}</p>`
     : `<p class="demo">BGG 上沒有這款・${byLine}${canEditIntro && $("#introEdit").hidden ? '<button type="button" class="lnk" id="introEditBtn">編輯遊戲資料</button>' : ""}${shared[id] && me && isAdmin(me.uid) ? '<button type="button" class="lnk" id="introDelBtn">刪除這款遊戲</button>' : ""}</p>`;
   $("#intro").innerHTML = `<div class="icv" style="--c:${hue(id)}">${face}</div><div class="ith"><h3>${esc(t.zh || "未命名")}</h3>${sub(t) ? `<p class="ien">${esc(sub(t))}</p>` : ""}</div>${f.length ? `<div class="facts">${f.join("")}</div>` : ""}${chips("類型", t.cats)}${chips("機制", t.mechs)}${note}`;
 }
