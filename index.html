@@ -167,13 +167,14 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area
 .shead a:hover{color:#fff}
 .shead .cnt0{font:500 15px Rubik,sans-serif;color:#b49a85;margin-left:8px}
 .rshelf{display:flex;align-items:flex-end;gap:3px;overflow-x:auto;padding:16px 10px 13px;margin:0 0 14px;scrollbar-width:thin;background:linear-gradient(#d6a06a,#d6a06a) 0 calc(100% - 10px) / 100% 3px no-repeat,linear-gradient(#9b6439,#673f22) 0 100% / 100% 10px no-repeat;background-attachment:local}
-.bk{position:relative;flex:none;width:var(--w);height:var(--h);display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 0 10px;border:0;border-radius:3px 3px 1px 1px;cursor:pointer;color:#e9c766;background:linear-gradient(90deg,rgba(0,0,0,.5) 0,rgba(0,0,0,0) 16%,rgba(255,255,255,.13) 46%,rgba(0,0,0,0) 78%,rgba(0,0,0,.55) 100%),color-mix(in srgb,var(--c) 40%,#140b06);box-shadow:2px 0 4px rgba(0,0,0,.4);transition:transform .2s}
+.bk{position:relative;flex:none;width:var(--w);height:var(--h);display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 0 10px;border:0;border-radius:3px 3px 1px 1px;cursor:pointer;color:#e9c766;background:linear-gradient(90deg,rgba(0,0,0,.5) 0,rgba(0,0,0,0) 16%,rgba(255,255,255,.13) 46%,rgba(0,0,0,0) 78%,rgba(0,0,0,.55) 100%),color-mix(in srgb,var(--c) 55%,#140b06);box-shadow:2px 0 4px rgba(0,0,0,.4);transition:transform .2s}
 .bk::before,.bk::after{content:"";position:absolute;left:0;right:0;height:3px;border-top:1px solid #c9a24a;border-bottom:1px solid #c9a24a;opacity:.85}.bk::before{top:5px}.bk::after{bottom:4px}
 .bk:hover{transform:translateY(-6px)}
 .bk .cv{flex:none;width:calc(var(--w) - 8px);aspect-ratio:1;object-fit:cover;border-radius:2px}
 .bk .t{flex:1 1 auto;min-height:0;writing-mode:vertical-rl;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:900 15px/1 Cinzel,"Noto Serif TC",serif;letter-spacing:1px;background:linear-gradient(90deg,#b8862b,#f7e7a6 45%,#d9ad45 60%,#9c7023);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 1px 1px rgba(0,0,0,.8))}
 .bk .t.sm{font-size:13px;letter-spacing:0}
 .bk .r{flex:none;min-width:22px;padding:0 3px;border-radius:3px;background:#f1e2b8;color:#3a2611;box-shadow:inset 0 0 0 1px #c9a24a;font:700 11px/17px Rubik,sans-serif;font-style:normal;text-align:center}
+.lgd{display:flex;flex-wrap:wrap;gap:4px 14px;margin:-6px 0 16px;padding:0 10px;font-size:12px;color:#cdb9a6}.lgd span{display:inline-flex;align-items:center;gap:5px}.lgd i{width:9px;height:14px;border-radius:1px;background:color-mix(in srgb,var(--c) 55%,#140b06);box-shadow:inset 0 0 0 1px rgba(201,162,74,.6)}
 .sha{display:flex;align-items:baseline;gap:18px}.lnk2{border:0;padding:0;background:none;color:#e9c766;font-size:14px;font-weight:700;cursor:pointer}
 .arrbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:10px 0 0;color:#cdb9a6;font-size:13px}.arrbar p{margin:0;width:100%}
 .arrbar .sorts{display:flex;flex-wrap:wrap;gap:6px}.arrbar .sorts button,.arrbar .ab{height:32px;padding:0 12px;border-radius:16px;border:1px solid rgba(233,199,102,.45);background:none;color:#f3e7da;font-size:13px;font-weight:700;cursor:pointer}
@@ -247,7 +248,7 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:14px}
 .card{display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:12px 14px;align-items:start;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;cursor:pointer;transition:transform .15s,box-shadow .15s}
 .card:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(0,0,0,.08)}
-.cover{position:relative;width:58px;aspect-ratio:3/4;border-radius:2px 5px 5px 2px;display:grid;place-items:center;font:900 26px "Noto Serif TC",serif;background:linear-gradient(90deg,rgba(0,0,0,.45) 0,rgba(0,0,0,.1) 12%,rgba(255,255,255,.12) 40%,rgba(0,0,0,0) 75%,rgba(0,0,0,.3) 100%),color-mix(in srgb,var(--c) 42%,#140b06);box-shadow:inset 4px 0 0 rgba(0,0,0,.35),1px 2px 4px rgba(0,0,0,.25)}
+.cover{position:relative;width:58px;aspect-ratio:3/4;border-radius:2px 5px 5px 2px;display:grid;place-items:center;font:900 26px "Noto Serif TC",serif;background:linear-gradient(90deg,rgba(0,0,0,.45) 0,rgba(0,0,0,.1) 12%,rgba(255,255,255,.12) 40%,rgba(0,0,0,0) 75%,rgba(0,0,0,.3) 100%),color-mix(in srgb,var(--c) 55%,#140b06);box-shadow:inset 4px 0 0 rgba(0,0,0,.35),1px 2px 4px rgba(0,0,0,.25)}
 .cover:not(.pic)::after{content:"";position:absolute;inset:5px 5px 5px 8px;border:1px solid rgba(201,162,74,.75);border-radius:1px;pointer-events:none}
 .cover:not(.pic)>span{background:linear-gradient(90deg,#b8862b,#f7e7a6 45%,#d9ad45 60%,#9c7023);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 1px 1px rgba(0,0,0,.7))}
 .cover.sm{width:36px;font-size:17px;flex:none}.cover.sm:not(.pic)::after{inset:3px 3px 3px 6px}
@@ -582,7 +583,7 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
   <section class="fs" id="h-tabs"><h3>各個分頁</h3>
    <p>上方有 6 個分頁，「遊玩」和「收藏」點進去後還會再分成兩個小分頁。</p>
    <table class="ht"><thead><tr><th>分頁</th><th>看得到什麼</th></tr></thead><tbody>
-    <tr><td>總覽</td><td>總共玩過幾款和玩過的遊戲架、想玩的遊戲；已購幾款、平均給幾分、這個月玩了幾款、去過幾個地點；待評分的遊戲、評分分布、我的排行榜</td></tr>
+    <tr><td>總覽</td><td>玩過和想玩的兩排書櫃：書背顏色代表類型，越厚的越重，下面列出各類型有幾款，按「整理」可以拖曳或一鍵排序；已購幾款、平均給幾分、這個月玩了幾款、去過幾個地點；待評分的遊戲、評分分布、我的排行榜</td></tr>
     <tr><td>全部</td><td>你記錄的所有遊戲，可以照評分、最近更新、名稱、重度、價格、大家的評分排序</td></tr>
     <tr><td>遊玩</td><td>分成「玩過」和「想玩」。玩過可以照最近遊玩排序，想玩的卡片上會寫哪裡玩得到</td></tr>
     <tr><td>收藏</td><td>分成「已購」和「想買」。已購可以照購買日期排序，想買可以照優先度排序</td></tr>
@@ -661,6 +662,6 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
-<script type="module" src="app.js?v=61"></script>
+<script type="module" src="app.js?v=62"></script>
 </body>
 </html>
