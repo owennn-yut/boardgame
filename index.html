@@ -382,7 +382,7 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
 .ldw .clr,.locw .clr{visibility:hidden}.ldw.has .clr,.locw.has .clr{visibility:visible}.ldw:not(.has) .ld:not(:focus)::-webkit-datetime-edit{color:transparent}
 .plr .ldw{grid-column:1;grid-row:1}.plr .cnt{grid-column:2;grid-row:1}.plr .lx{grid-column:3;grid-row:1}.plr .lp{grid-column:1/-1;grid-row:2}.plr.nodel .cnt{grid-column:2/4}
 .db select.lp{min-height:40px;padding:6px 10px;color:var(--mute)}.db select.lp.on{color:var(--ink)}.db select.lp option,.db select.lp optgroup{color:var(--ink)}
-#availNote .lnk{margin-left:6px}
+.plr .nwp{grid-column:1/-1;grid-row:3;display:flex;gap:8px;align-items:center;min-width:0}.plr .nwp .ln{flex:1 1 auto;min-width:0}
 .cnt select.cn{min-height:36px;padding:4px 8px;margin-right:4px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:700 16px Rubik,sans-serif}
 .plrow{align-items:center}.vsep{width:1px;height:28px;background:var(--line);margin:0 4px}
 .first{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:700}.first .ldw{max-width:220px;flex:1}
@@ -448,10 +448,9 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
    <h2 class="mh">我的記錄</h2>
    <section class="fs">
     <div id="availF" class="plog">
-     <div class="logh"><h4>哪裡玩得到</h4><span class="fine">桌遊店大家看得到，朋友有只有你看得到。記在這裡的地方，遊玩記錄可以直接選</span><button type="button" class="btn ghost sm" id="availAdd">＋ 新增</button></div>
+     <div class="logh"><h4>哪裡玩得到</h4><span class="fine">這款在哪裡有。桌遊店大家看得到，朋友有只有你看得到</span><button type="button" class="btn ghost sm" id="availAdd">＋ 新增</button></div>
      <p class="where" id="ownersSum" hidden></p>
      <ul class="log" id="availList"></ul>
-     <p class="where" id="availNote" role="status"></p>
     </div>
    </section>
    <section class="fs">
@@ -537,21 +536,22 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
     <li><b>基本資料：</b>人數、最佳人數、時間、重度、類型和機制。這部分不能改，資料來自 BGG。</li>
     <li><b>BGG 評分和排名：</b>點一下會打開這款遊戲的 BGG 頁面。</li>
     <li><b>大家的評分：</b>朋友的平均分數、幾人玩過、幾人想玩，以及大家的心得。</li>
-    <li><b>可以在這些桌遊店玩到：</b>朋友玩過或說有這款的桌遊店。</li>
+    <li><b>朋友提到的桌遊店：</b>朋友說店裡有這款、或在那裡玩過的桌遊店，分開標示。在那裡玩過不代表店裡有，可能是朋友自己帶去的。</li>
    </ul>
    <h4>哪裡玩得到</h4>
-   <p>「我的記錄」最上面。按「＋ 新增」記哪家桌遊店有、哪個朋友有這款，不用加到想玩也能記。朋友有標「已購買」的，會自動列在上面。</p>
-   <p>遊玩記錄的地點是從這裡選的，所以在新的地方玩過，先把它加到這裡。這裡的地點改名，遊玩記錄會跟著改；刪掉的話，用到它的遊玩記錄地點會一起清掉，下面可以按「復原」。</p>
+   <p>「我的記錄」最上面，記的是這款在哪裡有。按「＋ 新增」記哪家桌遊店有、哪個朋友有，不用加到想玩也能記。你標了「已購買」會自動顯示「我有」，朋友標了已購的也會列在上面。</p>
+   <p>「在哪裡有」和「在哪裡玩」是分開的：帶自己的遊戲去桌遊店玩，遊玩記錄選那家店就好，不會把店加進這裡，朋友也不會以為那家店有。</p>
    <h4>評分和兩個選項</h4>
    <p>打了分數就算玩過。打分數時有兩個選項，可以只勾一個、兩個都勾，也可以都不勾：</p>
    <ul>
-    <li><b>這是第一次玩：</b>可以記第一次玩的日期、地點和場數，日期預設今天，每一項都可以不填。地點從「哪裡玩得到」選。</li>
+    <li><b>這是第一次玩：</b>可以記第一次玩的日期、地點和場數，日期預設今天，每一項都可以不填。地點和遊玩記錄一樣從選單選。</li>
     <li><b>加到想玩：</b>期待之後再開這款。沒玩過的遊戲不用評分也能直接加。</li>
    </ul>
    <p>分數可以給半顆星，按「清除」取消。下面可以從 12 個標籤複選（例如燒腦、兩人好玩、適合新手），再寫心得。</p>
    <h4>遊玩記錄</h4>
    <ul>
-    <li><b>其他場次：</b>想記再按「＋ 新增一次」，同一款可以記很多次。日期、地點、場數都可以不填。地點從「哪裡玩得到」選，想拿掉就選回「地點」；日期想拿掉就按旁邊的 ×。</li>
+    <li><b>其他場次：</b>想記再按「＋ 新增一次」，同一款可以記很多次。日期、地點、場數都可以不填。</li>
+    <li><b>地點：</b>選單裡有這款玩得到的地方、我家、你去過的桌遊店和朋友家，都沒有就選「＋ 其他地點」自己輸入。想拿掉就選回「地點」；日期想拿掉就按旁邊的 ×。</li>
     <li><b>場數：</b>想記才記，記不得的話選「n」。網站上的總數都用「款」算，場數只會出現在有記錄的那一款。</li>
     <li><b>算不算玩過：</b>有評分或有任何一筆遊玩記錄，就算玩過。</li>
    </ul>
@@ -647,6 +647,6 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
-<script type="module" src="app.js?v=52"></script>
+<script type="module" src="app.js?v=53"></script>
 </body>
 </html>
