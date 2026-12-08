@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "56";
+const APP_VERSION = "57";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -347,8 +347,10 @@ function colorOf(uid){ return (profiles[uid] && profiles[uid].color) || hue(uid)
 function avStyle(uid){ const c = colorOf(uid); return `background:${c};color:${inkOn(c)}`; }
 function feedItem(r, link){
   const nm = nameOf(r.uid), act = r.rating ? "評了" : r.played ? "玩過" : "想玩";
-  const tag = link ? "button" : "div";
-  return `<li><${tag} ${link ? `type="button" data-game="${esc(r.gameId)}"` : ""} class="fd"><i class="av" style="${avStyle(r.uid)}">${esc(first(nm))}</i><span class="l1"><b>${esc(nm)}</b>${r.uid === (me && me.uid) ? "（我）" : ""} ${act}${link ? ` <b>${esc(r.zh)}</b>` : ""}${r.rating ? `<span class="mini">★ ${r.rating.toFixed(1)}</span>` : ""}</span>${r.note ? `<span class="tx">${esc(r.note)}</span>` : ""}<small>${[r.tags.join("、"), fmtT(r.upd)].filter(Boolean).map(esc).join(" · ")}</small></${tag}></li>`;
+  const tag = link ? "button" : "div", who = nm + (r.uid === (me && me.uid) ? "（我）" : "");
+  // 第一行：遊戲名（遊戲頁裡是人名），分數固定在右邊；第二行誰・日期；再來心得和標籤
+  const meta = [link ? who + (r.rating ? "" : " " + act) : (r.rating ? "" : act), fmtT(r.upd)].filter(Boolean).join(" · ");
+  return `<li><${tag} ${link ? `type="button" data-game="${esc(r.gameId)}"` : ""} class="fd"><i class="av" style="${avStyle(r.uid)}">${esc(first(nm))}</i><span class="l1"><b>${esc(link ? r.zh : who)}</b></span>${r.rating ? `<span class="mini">★ ${r.rating.toFixed(1)}</span>` : ""}<small class="mt">${esc(meta)}</small>${r.note ? `<span class="tx">${esc(r.note)}</span>` : ""}${r.tags.length ? `<span class="tg">${r.tags.map(t => `<i>${esc(t)}</i>`).join("")}</span>` : ""}</${tag}></li>`;
 }
 
 /* ---------- views ---------- */
