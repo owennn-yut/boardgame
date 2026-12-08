@@ -340,9 +340,12 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
 .intro{display:grid;grid-template-columns:128px minmax(0,1fr);gap:10px 16px;padding:16px 0 4px;align-items:start}
 .intro .icv{grid-row:span 2}
 .intro .facts{grid-column:2}
-.icv{width:128px;height:128px;border-radius:8px;overflow:hidden;background:var(--c);box-shadow:5px 0 0 color-mix(in srgb,var(--c) 45%,#000)}
+.icv{position:relative;width:128px;height:128px;border-radius:2px 6px 6px 2px;overflow:hidden;background:var(--soft);box-shadow:1px 3px 8px rgba(0,0,0,.25)}
 .icv img{display:block;width:100%;height:100%;object-fit:cover}
-.icv .ph{display:flex;align-items:flex-end;width:100%;height:100%;padding:10px;color:#fff;font:900 16px/1.2 "Noto Sans TC",sans-serif;background:linear-gradient(150deg,color-mix(in srgb,var(--c) 70%,#fff),var(--c) 45%,color-mix(in srgb,var(--c) 70%,#000));word-break:break-all}
+.icv .ph{position:relative;display:grid;place-items:center;width:100%;height:100%;padding:14px 12px 14px 18px;text-align:center;background:linear-gradient(90deg,rgba(0,0,0,.45) 0,rgba(0,0,0,.1) 10%,rgba(255,255,255,.12) 40%,rgba(0,0,0,0) 75%,rgba(0,0,0,.3) 100%),color-mix(in srgb,var(--c) 55%,#140b06);box-shadow:inset 7px 0 0 rgba(0,0,0,.35)}
+.icv .ph::after{content:"";position:absolute;inset:7px 7px 7px 13px;border:1px solid rgba(201,162,74,.75);pointer-events:none}
+.icv .ph b{font:900 17px/1.3 Cinzel,"Noto Serif TC",serif;text-wrap:balance;overflow-wrap:anywhere;background:linear-gradient(90deg,#b8862b,#f7e7a6 45%,#d9ad45 60%,#9c7023);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 1px 1px rgba(0,0,0,.7))}
+.idesc{grid-column:1/-1;margin:2px 0 0;font-size:15px;line-height:1.65}
 .ith h3{font-size:clamp(22px,5vw,28px);line-height:1.15}
 .ien{margin:3px 0 10px;color:var(--mute);font-size:14px}
 .facts{display:flex;flex-wrap:wrap;gap:6px;font-size:14px}
@@ -674,6 +677,6 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
-<script type="module" src="app.js?v=64"></script>
+<script type="module" src="app.js?v=65"></script>
 </body>
 </html>
