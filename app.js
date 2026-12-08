@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "14";
+const APP_VERSION = "15";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -192,12 +192,22 @@ function opsFor(id, o, meta){
     ops.push({t:"set", p:["games", id], data:{zh:o.zh, en:o.en, year:o.year, pmin:o.pmin, pmax:o.pmax, time:o.time, wt:o.wt, by:me.uid}});
   return ops;
 }
+// 存檔或讀取失敗時，把原因講清楚（最常見的是 Firestore 規則沒有發布最新版）
+function dbWhy(e){
+  const c = (e && e.code) || "unknown";
+  if (c === "permission-denied") return "資料庫規則擋下了這筆資料：請到 Firebase → Firestore Database →「規則」，貼上最新的 firestore.rules 並按「發布」。";
+  if (c === "failed-precondition" || c === "not-found") return "找不到 Firestore 資料庫，請確認 Firebase 裡已經建立資料庫。";
+  if (c === "unavailable") return "";
+  return "存檔失敗（" + c + "）";
+}
 function commit(ops){
-  const p = api.commit(ops).then(() => "ok", e => { console.error(e); return "fail"; });
+  let why = "";
+  const p = api.commit(ops).then(() => "ok", e => { console.error(e); why = dbWhy(e); return "fail"; });
   const slow = new Promise(r => setTimeout(() => r("slow"), 5000));
   return Promise.race([p, slow]).then(r => {
-    if (r === "fail") toast("沒有存到雲端，請再試一次");
+    if (r === "fail") { toast("沒有存到雲端" + (why ? "，原因寫在最上面" : "，請再試一次")); if (why) warn(why); }
     if (r === "slow") toast("已存在手機裡，連上網路後會自動上傳");
+    p.then(x => { if (r === "slow" && x === "fail") { toast("沒有存到雲端"); if (why) warn(why); } });
     return r;
   });
 }
@@ -658,7 +668,7 @@ function signedIn(u){
   me = u;
   document.querySelectorAll(".in-only").forEach(x => { x.hidden = false; });
   $("#authBand").hidden = true;
-  const err = e => { console.error(e); warn("讀不到雲端資料，請重新整理頁面。如果一直這樣，請截圖給網站管理者。"); };
+  const err = e => { console.error(e); warn("讀不到雲端資料（" + ((e && e.code) || "unknown") + "）。" + (e && e.code === "permission-denied" ? "資料庫規則可能還沒發布，請到 Firebase → Firestore Database →「規則」貼上最新版並發布。" : "請重新整理頁面，一直這樣的話截圖給網站管理者。")); };
   subs.push(api.watchMine(u.uid, (o, cache) => { const n = {}; for (const k in o) if (okId(k)) n[k] = norm(o[k]); mine = n; ready.mine = true; online = !cache; refresh(); }, err));
   subs.push(api.watchReviews(o => { const n = {}; for (const k in o) n[k] = normRev(o[k]); reviews = n; ready.rev = true; buildComm(); refresh(); }, err));
   subs.push(api.watchProfiles(o => { const n = {}; for (const k in o) n[k] = {name:s0(o[k] && o[k].name, 20), created:numv(o[k] && o[k].created) || 0, color:okColor(o[k] && o[k].color)}; profiles = n; ensureProfile(); { const mc = me && profiles[me.uid] && profiles[me.uid].color; if (mc) try { localStorage.setItem(MPKEY, mc); } catch (e) {} } $("#meN").textContent = myName(); $("#meI").textContent = first(myName()); setMp(myColor()); refresh(); }, err));
