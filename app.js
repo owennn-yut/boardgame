@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "18";
+const APP_VERSION = "19";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -419,84 +419,87 @@ function renderFriends(){
 }
 const FW = {l:"輕度", m:"中度", mh:"中重", h:"重度"};
 const wIn = (k, w) => w != null && {l:w < 2, m:w >= 2 && w < 3, mh:w >= 3 && w < 3.7, h:w >= 3.7}[k];
-fl = {p:"", best:false, w:[], cats:[], mechs:[], tags:[], s:"upd", u:false};
-const fCount = () => (fl.p ? 1 : 0) + fl.w.length + fl.cats.length + fl.mechs.length + fl.tags.length;
-function matchF(g){
-  const it = introFor(g.id) || {}, n = +fl.p;
-  if (fl.p) {
-    if (fl.best) { const b = it.best; if (!b || (n === 9 ? b < 9 : b !== n)) return false; }
-    else if (n === 9 ? (g.pmax || 0) < 9 : !(g.pmin != null && g.pmax != null && g.pmin <= n && n <= g.pmax)) return false;
+const F0 = () => ({p:"", best:false, w:[], cats:[], mechs:[], tags:[]});
+fl = Object.assign(F0(), {s:"upd", u:false});     // 我的清單
+const lfl = F0();                                   // 遊戲庫
+let fT = "list";                                    // 篩選面板目前在改哪一個
+const FS = () => fT === "lib" ? lfl : fl;
+const fCount = f => (f.p ? 1 : 0) + f.w.length + f.cats.length + f.mechs.length + f.tags.length;
+function matchF(g, f){
+  const it = introFor(g.id) || g, n = +f.p, pmin = g.pmin ?? it.pmin, pmax = g.pmax ?? it.pmax, wt = g.wt ?? it.wt;
+  if (f.p) {
+    if (f.best) { const b = it.best; if (!b || (n === 9 ? b < 9 : b !== n)) return false; }
+    else if (n === 9 ? (pmax || 0) < 9 : !(pmin != null && pmax != null && pmin <= n && n <= pmax)) return false;
   }
-  if (fl.w.length && !fl.w.some(k => wIn(k, g.wt))) return false;
-  if (fl.cats.length && !(it.cats || []).some(c => fl.cats.includes(c))) return false;
-  if (fl.mechs.length && !(it.mechs || []).some(c => fl.mechs.includes(c))) return false;
-  if (fl.tags.length && !g.tags.some(c => fl.tags.includes(c))) return false;
-  if (fl.u && g.played) return false;
+  if (f.w.length && !f.w.some(k => wIn(k, wt))) return false;
+  if (f.cats.length && !(it.cats || []).some(c => f.cats.includes(c))) return false;
+  if (f.mechs.length && !(it.mechs || []).some(c => f.mechs.includes(c))) return false;
+  if (f.tags.length && !(g.tags || []).some(c => f.tags.includes(c))) return false;
+  if (f.u && g.played) return false;
   return true;
 }
 function listRows(){
   const t = $("#q").value.trim().toLowerCase();
-  return all().filter(g => inView(g, view) && (!t || [g.zh, g.en, g.note, g.shop].some(x => (x || "").toLowerCase().includes(t))) && matchF(g));
+  return all().filter(g => inView(g, view) && (!t || [g.zh, g.en, g.note, g.shop].some(x => (x || "").toLowerCase().includes(t))) && matchF(g, fl));
 }
+const FICON = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4-2v-4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
 function buildList(){
   fl.s = DEF[view] || "upd"; fl.u = false;
   const sorts = Object.assign({}, SORTS, EXTRA[view] || {});
   $("#view").innerHTML = `<section class="band"><div class="in"><div class="lh"><h2 id="lt"></h2><p class="ls" id="ls"></p></div>
  <div class="fl">
-  <button type="button" class="btn ghost fbtn" id="fltBtn"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4-2v-4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>篩選<b id="fltN"></b></button>
+  <button type="button" class="btn ghost fbtn" id="fltBtn">${FICON}篩選<b id="fltN"></b></button>
   <label class="fsort">排序<select id="fs">${Object.entries(sorts).map(([k,v])=>`<option value="${k}"${k===fl.s?" selected":""}>${v}</option>`).join("")}</select></label>
   ${view === "owned" ? '<label class="tog"><input type="checkbox" id="fu"><span>只看還沒玩過</span></label>' : ""}
  </div>
- <div class="fchips" id="fltChips"></div>
+ <div class="fchips" id="fltChips" data-tg="list"></div>
  <div class="grid" id="grid"></div></div></section>`;
   $("#fs").addEventListener("change", e => { fl.s = e.target.value; renderList(); });
-  $("#fltBtn").addEventListener("click", openFilter);
+  $("#fltBtn").addEventListener("click", () => openFilter("list"));
   const fu = $("#fu"); if (fu) fu.addEventListener("change", e => { fl.u = e.target.checked; renderList(); });
 }
-function renderFilterChips(){
+function chipsHTML(f){
   const c = [];
-  if (fl.p) c.push(["p", "", (fl.p === "9" ? "9 人以上" : fl.p + " 人") + (fl.best ? "・最佳" : "")]);
-  fl.w.forEach(k => c.push(["w", k, FW[k]]));
-  fl.cats.forEach(k => c.push(["cats", k, k])); fl.mechs.forEach(k => c.push(["mechs", k, k])); fl.tags.forEach(k => c.push(["tags", k, k]));
-  $("#fltChips").innerHTML = c.length ? c.map(([g, k, t]) => `<button type="button" data-rm="${g}" data-k="${esc(k)}">${esc(t)}<i aria-hidden="true">×</i><span class="sr">移除篩選</span></button>`).join("") + '<button type="button" class="clr" data-rm="all">全部清除</button>' : "";
-  $("#fltN").textContent = fCount() ? fCount() : "";
+  if (f.p) c.push(["p", "", (f.p === "9" ? "9 人以上" : f.p + " 人") + (f.best ? "・最佳" : "")]);
+  f.w.forEach(k => c.push(["w", k, FW[k]]));
+  f.cats.forEach(k => c.push(["cats", k, k])); f.mechs.forEach(k => c.push(["mechs", k, k])); f.tags.forEach(k => c.push(["tags", k, k]));
+  return c.length ? c.map(([g, k, t]) => `<button type="button" data-rm="${g}" data-k="${esc(k)}">${esc(t)}<i aria-hidden="true">×</i><span class="sr">移除篩選</span></button>`).join("") + '<button type="button" class="clr" data-rm="all">全部清除</button>' : "";
 }
+function renderFilterChips(){ $("#fltChips").innerHTML = chipsHTML(fl); $("#fltN").textContent = fCount(fl) || ""; }
 const fltD = $("#flt");
 function renderFilter(){
-  const chip = (attr, v, label, on) => `<button type="button" data-${attr}="${esc(v)}" aria-pressed="${on}">${esc(label)}</button>`;
+  const f = FS(), chip = (attr, v, label, on) => `<button type="button" data-${attr}="${esc(v)}" aria-pressed="${on}">${esc(label)}</button>`;
+  $("#flT").textContent = fT === "lib" ? "篩選遊戲庫" : "篩選";
   $("#fltBody").innerHTML = `
-  <section class="fs"><h3>人數</h3><div class="tp">${["1","2","3","4","5","6","7","8","9"].map(n => chip("fp", n, n === "9" ? "9 人以上" : n + " 人", fl.p === n)).join("")}</div>
-   <label class="tog"><input type="checkbox" id="fbest"${fl.best ? " checked" : ""}${fl.p ? "" : " disabled"}><span>只看最佳人數</span></label></section>
-  <section class="fs"><h3>重度</h3><div class="tp">${Object.entries(FW).map(([k, t]) => chip("fw", k, t, fl.w.includes(k))).join("")}</div></section>
-  <section class="fs"><h3>類型<small>內建遊戲目前是示意資料</small></h3><div class="tp">${CATS.map(k => chip("fc", k, k, fl.cats.includes(k))).join("")}</div></section>
-  <section class="fs"><h3>機制</h3><div class="tp">${MECHS.map(k => chip("fm", k, k, fl.mechs.includes(k))).join("")}</div></section>
-  <section class="fs"><h3>我的標籤</h3><div class="tp">${TAGS.map(k => chip("ft", k, k, fl.tags.includes(k))).join("")}</div></section>`;
-  $("#fltGo").textContent = `顯示 ${listRows().length} 款`;
+  <section class="fs"><h3>人數</h3><div class="tp">${["1","2","3","4","5","6","7","8","9"].map(n => chip("fp", n, n === "9" ? "9 人以上" : n + " 人", f.p === n)).join("")}</div>
+   <label class="tog"><input type="checkbox" id="fbest"${f.best ? " checked" : ""}${f.p ? "" : " disabled"}><span>只看最佳人數</span></label></section>
+  <section class="fs"><h3>重度</h3><div class="tp">${Object.entries(FW).map(([k, t]) => chip("fw", k, t, f.w.includes(k))).join("")}</div></section>
+  <section class="fs"><h3>類型<small>內建遊戲目前是示意資料</small></h3><div class="tp">${CATS.map(k => chip("fc", k, k, f.cats.includes(k))).join("")}</div></section>
+  <section class="fs"><h3>機制</h3><div class="tp">${MECHS.map(k => chip("fm", k, k, f.mechs.includes(k))).join("")}</div></section>
+  ${fT === "lib" ? "" : `<section class="fs"><h3>我的標籤</h3><div class="tp">${TAGS.map(k => chip("ft", k, k, f.tags.includes(k))).join("")}</div></section>`}`;
+  $("#fltGo").textContent = `顯示 ${fT === "lib" ? libRows().length : listRows().length} 款`;
 }
-function openFilter(){ renderFilter(); fltD.showModal(); }
+function openFilter(target){ fT = target; renderFilter(); fltD.showModal(); }
 const tgl = (arr, v) => arr.includes(v) ? arr.filter(x => x !== v) : [...arr, v];
-function filtersChanged(){ renderFilter(); renderList(); }
+function filtersChanged(){ renderFilter(); if (fT === "lib") renderAdd(); else renderList(); }
 $("#fltBody").addEventListener("click", e => {
-  const b = e.target.closest("button"); if (!b) return;
-  if (b.dataset.fp) { fl.p = fl.p === b.dataset.fp ? "" : b.dataset.fp; if (!fl.p) fl.best = false; }
-  else if (b.dataset.fw) fl.w = tgl(fl.w, b.dataset.fw);
-  else if (b.dataset.fc) fl.cats = tgl(fl.cats, b.dataset.fc);
-  else if (b.dataset.fm) fl.mechs = tgl(fl.mechs, b.dataset.fm);
-  else if (b.dataset.ft) fl.tags = tgl(fl.tags, b.dataset.ft);
+  const b = e.target.closest("button"), f = FS(); if (!b) return;
+  if (b.dataset.fp) { f.p = f.p === b.dataset.fp ? "" : b.dataset.fp; if (!f.p) f.best = false; }
+  else if (b.dataset.fw) f.w = tgl(f.w, b.dataset.fw);
+  else if (b.dataset.fc) f.cats = tgl(f.cats, b.dataset.fc);
+  else if (b.dataset.fm) f.mechs = tgl(f.mechs, b.dataset.fm);
+  else if (b.dataset.ft) f.tags = tgl(f.tags, b.dataset.ft);
   else return;
   filtersChanged();
 });
-$("#fltBody").addEventListener("change", e => { if (e.target.id === "fbest") { fl.best = e.target.checked; filtersChanged(); } });
-$("#fltClear").addEventListener("click", () => { Object.assign(fl, {p:"", best:false, w:[], cats:[], mechs:[], tags:[]}); filtersChanged(); });
+$("#fltBody").addEventListener("change", e => { if (e.target.id === "fbest") { FS().best = e.target.checked; filtersChanged(); } });
+$("#fltClear").addEventListener("click", () => { Object.assign(FS(), F0()); filtersChanged(); });
 $("#fltGo").addEventListener("click", () => fltD.close());
-$("#view").addEventListener("click", e => {
-  const b = e.target.closest("[data-rm]"); if (!b) return;
+function removeChip(f, b){
   const g = b.dataset.rm, k = b.dataset.k;
-  if (g === "all") Object.assign(fl, {p:"", best:false, w:[], cats:[], mechs:[], tags:[]});
-  else if (g === "p") { fl.p = ""; fl.best = false; }
-  else fl[g] = fl[g].filter(x => x !== k);
-  renderList();
-});
+  if (g === "all") Object.assign(f, F0()); else if (g === "p") { f.p = ""; f.best = false; } else f[g] = f[g].filter(x => x !== k);
+}
+$("#view").addEventListener("click", e => { const b = e.target.closest("#fltChips [data-rm]"); if (b) { removeChip(fl, b); renderList(); } });
 const inView = (g, v) => v === "all" ? true : v === "played" ? g.played : v === "wantplay" ? g.want : v === "owned" ? g.own === "owned" : v === "wish" ? g.own === "wish" : true;
 function renderList(){
   const grid = $("#grid"); if (!grid) return;
@@ -686,18 +689,22 @@ function libItems(){
 }
 function renderAdd(){
   const raw = $("#a-q").value.trim(), t = raw.toLowerCase(), mt = x => !t || (x.zh||"").toLowerCase().includes(t) || (x.en||"").toLowerCase().includes(t);
-  const lib = libItems().filter(c => !mine[c.id] && mt(c));
+  const lib = libItems().filter(c => !mine[c.id] && mt(c) && matchF(c, lfl));
+  $("#libChips").innerHTML = chipsHTML(lfl); $("#libFltN").textContent = fCount(lfl) || "";
   lib.sort((a,b) => ((COMM[b.id] && COMM[b.id].n) || 0) - ((COMM[a.id] && COMM[a.id].n) || 0));
-  const mineHit = t ? all().filter(mt).slice(0,5) : [], cat = lib.slice(0, t ? 30 : 80);
+  const fOn = fCount(lfl) > 0, mineHit = t ? all().filter(g => mt(g) && matchF(g, lfl)).slice(0,5) : [], cat = lib.slice(0, t || fOn ? 60 : 80);
   const info = c => [c.en && c.en !== c.zh ? c.en : "", c.year || "", players(c), commLine(c.id)].filter(Boolean).join(" · ");
   let h = mineHit.map(g => `<li><button type="button" data-open="${esc(g.id)}">${coverHTML(g, "sm")}<span><b>${esc(g.zh)}</b><small>${esc(sub(g))}</small></span><em class="have">已在記錄裡</em></button></li>`).join("");
   h += cat.map(c => `<li><button type="button" data-pick="${esc(c.id)}">${coverHTML(c, "sm")}<span><b>${esc(c.zh)}</b><small>${esc(info(c))}</small></span></button></li>`).join("");
   $("#addCustom").innerHTML = raw ? `<b>找不到「${esc(raw)}」？</b>自己新增這款遊戲` : "<b>BGG 上找不到？</b>自己新增一款遊戲";
   $("#a-res").innerHTML = h || '<li class="none">遊戲庫的都加過了。</li>';
-  $("#a-hd").textContent = t ? "搜尋結果" : "遊戲庫（朋友評過的排前面）";
+  $("#a-hd").textContent = t || fOn ? `符合的遊戲 ${lib.length} 款` : "遊戲庫（朋友評過的排前面）";
 }
 function openAdd(t){ $("#a-q").value = t || ""; renderAdd(); add.showModal(); $("#a-q").focus(); }
 $("#a-q").addEventListener("input", renderAdd);
+function libRows(){ const t = $("#a-q").value.trim().toLowerCase(); return libItems().filter(c => !mine[c.id] && (!t || (c.zh||"").toLowerCase().includes(t) || (c.en||"").toLowerCase().includes(t)) && matchF(c, lfl)); }
+$("#libFltBtn").addEventListener("click", () => openFilter("lib"));
+$("#libChips").addEventListener("click", e => { const b = e.target.closest("[data-rm]"); if (b) { removeChip(lfl, b); renderAdd(); } });
 $("#addCustom").addEventListener("click", () => { const raw = $("#a-q").value.trim(); add.close(); openEd("c-" + Date.now().toString(36) + Math.random().toString(36).slice(2,5), {zh:raw}); if (!raw) $("#f-zh").focus(); });
 $("#addBtn").addEventListener("click", () => openAdd(""));
 

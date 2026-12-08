@@ -384,6 +384,8 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
 .shops b{color:var(--ink)}
 .where:empty{display:none}
 .where b{color:var(--ink)}
+.libf{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}
+.libf .fchips{margin:0}
 #edDel.armed{background:var(--red);border-color:var(--red);color:#fff}
 .res{list-style:none;margin:4px 0 0;padding:0}
 .res button{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:8px 10px;border:0;background:none;border-radius:10px;cursor:pointer;min-height:58px}
@@ -455,6 +457,7 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
  <div class="db">
   <label>搜尋遊戲<input id="a-q" type="search" placeholder="輸入中文或英文，例如：方舟、Brass" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label>
   <button type="button" class="mk" id="addCustom"><b>BGG 上找不到？</b>自己新增一款遊戲</button>
+  <div class="libf"><button type="button" class="btn ghost fbtn sm" id="libFltBtn"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4-2v-4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>篩選<b id="libFltN"></b></button><div class="fchips" id="libChips"></div></div>
   <p id="a-hd">遊戲庫</p>
   <ul class="res" id="a-res"></ul>
  </div>
@@ -482,6 +485,6 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
-<script type="module" src="app.js?v=18"></script>
+<script type="module" src="app.js?v=19"></script>
 </body>
 </html>
