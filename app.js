@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "16";
+const APP_VERSION = "17";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -39,7 +39,7 @@ const CAT = [
 ["奧拉帕221b","Orapa 221b",null,null,null,null,null]];
 const TAGS = ["美術精美","機制創新","主題感強","燒腦","互動激烈","重開率高","兩人好玩","派對歡樂","規則簡單","適合新手","運氣成分高","收納麻煩"];
 const PAL = ["#c8402f","#2f5d8c","#3f7d4e","#cf8a1c","#6b4a8f","#1f7a7a","#a3432f","#2f6a5a","#b5662a","#24446b","#8a2f4f","#5b6b2a"];
-const VIEWS = {home:"總覽",all:"全部",played:"玩過",wantplay:"想玩",owned:"已購",wish:"想買",friends:"大家"};
+const VIEWS = {home:"總覽",all:"全部",played:"玩過",wantplay:"想玩",owned:"已購",wish:"想買",places:"地點",friends:"大家"};
 const SORTS = {rate:"評分高到低",upd:"最近更新",name:"名稱",wt:"重度",price:"價格／預算",comm:"大家的評分"};
 const EXTRA = {played:{last:"最近遊玩"},owned:{bought:"購買日期"},wish:{prio:"優先度"}};
 const DEF = {all:"upd",played:"rate",wantplay:"comm",owned:"bought",wish:"prio"};
@@ -286,7 +286,7 @@ function feedItem(r, link){
 
 /* ---------- views ---------- */
 function renderTabs(){
-  const L = all(), c = {all:L.length, played:L.filter(g=>g.played).length, wantplay:L.filter(g=>g.want).length, owned:L.filter(g=>g.own==="owned").length, wish:L.filter(g=>g.own==="wish").length};
+  const L = all(), c = {all:L.length, played:L.filter(g=>g.played).length, wantplay:L.filter(g=>g.want).length, owned:L.filter(g=>g.own==="owned").length, wish:L.filter(g=>g.own==="wish").length, places:placesData().length};
   $("#tabs").innerHTML = Object.keys(VIEWS).map(k => `<a href="#${k}"${k === view ? ' aria-current="page"' : ""}>${VIEWS[k]}${k in c && !loading() ? `<b>${c[k]}</b>` : ""}</a>`).join("");
 }
 function renderShelf(){
@@ -324,6 +324,48 @@ function renderHome(){
    <div class="hist" role="img" aria-label="評分分布">${bins.map(b => `<div><em>${b.n || ""}</em><i style="height:${Math.round(b.n/mx*88)}px"></i><small>${Number.isInteger(b.x) ? b.x+"★" : ""}</small></div>`).join("")}</div></section>
  </div></div></div></section>`;
 }
+/* ---------- 地點 ---------- */
+const ICON = {
+  shop:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v10h16V10M3 4h18l1 5a3 3 0 0 1-5.5 1.6A3 3 0 0 1 12 12a3 3 0 0 1-4.5-1.4A3 3 0 0 1 2 9z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 20v-5h4v5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>',
+  home:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7M5 10v10h14V10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 20v-6h4v6" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>',
+  x:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="10" r="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>'};
+const placeKey = x => { const n = (x.n || "").trim(); return (x.w || "x") + "|" + (x.w === "home" ? n.replace(/家$/, "") : n).toLowerCase(); };
+function placesFrom(list){
+  const m = new Map();
+  for (const g of list) for (const x of g.log || []) {
+    const k = placeKey(x), c = x.c || 1;
+    let p = m.get(k); if (!p) { p = {k, w:x.w || "x", name:placeText(x) || "沒填地點", games:new Map(), plays:0, last:""}; m.set(k, p); }
+    p.plays += c; if ((x.d || "") > p.last) p.last = x.d;
+    let e = p.games.get(g.id); if (!e) { e = {g, plays:0, last:""}; p.games.set(g.id, e); }
+    e.plays += c; if ((x.d || "") > e.last) e.last = x.d;
+  }
+  return [...m.values()].sort((a, b) => b.plays - a.plays || (b.last || "").localeCompare(a.last || ""));
+}
+const placesData = () => placesFrom(all());
+let plf = "all";
+function renderPlaces(){
+  const v = $("#view");
+  if (loading()) { v.innerHTML = '<section class="band"><div class="in"><p class="ls">載入中…</p></div></section>'; return; }
+  const raw = $("#q").value.trim(), t = raw.toLowerCase(), L = all();
+  const hit = g => !t || [g.zh, g.en].some(x => (x || "").toLowerCase().includes(t));
+  let P = placesData();
+  const owned = L.filter(g => g.own === "owned");
+  if (t) P = P.map(p => (p.name.toLowerCase().includes(t) ? p : Object.assign({}, p, {games:new Map([...p.games].filter(([, e]) => hit(e.g)))}))).filter(p => p.games.size);
+  const shown = P.filter(p => plf === "all" || p.w === plf);
+  const plays = P.reduce((a, p) => a + p.plays, 0);
+  const row = (g, info) => `<li><button type="button" data-open="${esc(g.id)}">${coverHTML(g, "sm")}<span><b>${esc(g.zh)}</b><small>${esc(info)}</small></span></button></li>`;
+  const card = p => `<article class="pc"><header><i class="pi ${p.w}">${ICON[p.w] || ICON.x}</i><div><h3>${esc(p.name)}</h3><p>${p.w === "shop" ? "桌遊店" : p.w === "home" ? "家裡" : "其他"}・${p.games.size} 款・${p.plays} 場${p.last ? "・最近 " + esc(fmtD(p.last)) : ""}</p></div></header>
+    <ul class="pg">${[...p.games.values()].sort((a, b) => b.plays - a.plays || (b.last || "").localeCompare(a.last || "")).map(e => row(e.g, `${e.plays} 場${e.last ? "・最近 " + fmtD(e.last) : ""}${e.g.rating ? "・我給 " + e.g.rating.toFixed(1) : ""}`)).join("")}</ul></article>`;
+  const ownShown = owned.filter(hit);
+  const ownCard = (plf !== "shop" && ownShown.length) ? `<article class="pc mine"><header><i class="pi home">${ICON.home}</i><div><h3>我的收藏</h3><p>已購的遊戲，在家就能玩・${ownShown.length} 款</p></div></header>
+    <ul class="pg">${ownShown.sort(sorter("name")).map(g => row(g, g.played ? `玩過 ${pc(g)} 次` : "還沒玩過")).join("")}</ul></article>` : "";
+  v.innerHTML = `<section class="band"><div class="in">
+ <div class="lh"><h2>地點</h2><p class="ls">${P.length} 個地點・${plays} 場${owned.length ? `・收藏 ${owned.length} 款` : ""}${t ? `・搜尋「${esc(raw)}」` : ""}</p></div>
+ <div class="fl"><span class="seg3 pf" role="group" aria-label="地點類型">${[["all","全部"],["shop","桌遊店"],["home","家裡"]].map(([k, l]) => `<button type="button" data-pf="${k}" aria-pressed="${plf === k}">${l}</button>`).join("")}</span></div>
+ <div class="pgrid">${ownCard}${shown.map(card).join("") || (ownCard ? "" : `<p class="empty">${t ? "沒有符合的地點或遊戲。" : "還沒有地點。在遊戲的「遊玩記錄」新增一次並填上桌遊店或誰家，就會出現在這裡。"}</p>`)}</div>
+</div></section>`;
+}
+$("#view").addEventListener("click", e => { const b = e.target.closest("[data-pf]"); if (b) { plf = b.dataset.pf; renderPlaces(); } });
 function renderFriends(){
   const v = $("#view");
   if (!ready.rev) { v.innerHTML = '<section class="band"><div class="in"><p class="ls">載入大家的評分中…</p></div></section>'; return; }
@@ -447,13 +489,14 @@ function refresh(){
   renderTabs(); setMode();
   if (view === "home") { renderShelf(); renderHome(); }
   else if (view === "friends") renderFriends();
+  else if (view === "places") renderPlaces();
   else renderList();
   if (ed.open && cur) renderCommBox(cur);
 }
 function route(){
   const h = location.hash.slice(1); view = VIEWS[h] ? h : "home";
   $("#shelfBand").hidden = !me || view !== "home";
-  if (me && view !== "home" && view !== "friends") buildList();
+  if (me && view !== "home" && view !== "friends" && view !== "places") buildList();
   refresh();
 }
 
@@ -524,6 +567,8 @@ function paintTags(){ const extra = edTags.filter(t => !TAGS.includes(t)); $("#f
 let edLog = [];
 function renderLog(){
   $("#logN").textContent = edLog.length ? `${edLog.length} 天・${logSum(edLog)} 場` : "";
+  const ws = placesFrom([{id:cur, log:log0(edLog)}]).filter(p => p.name !== "沒填地點");
+  $("#whereSum").innerHTML = ws.length ? "在這些地方玩過：" + ws.map(p => `<b>${esc(p.name)}</b> ${p.plays} 場`).join("、") : "";
   $("#logList").innerHTML = edLog.length ? edLog.map((x, i) => `<li class="lr" data-i="${i}"><input type="date" class="ld" value="${esc(x.d)}" aria-label="日期"><span class="seg3" role="group" aria-label="地點">${Object.entries(WHERE).map(([k, t]) => `<button type="button" data-w="${k}" aria-pressed="${x.w === k}">${t}</button>`).join("")}</span><input class="ln" value="${esc(x.n)}" list="${x.w === "home" ? "dl-home" : "dl-shop"}" placeholder="${x.w === "home" ? "誰家？例如：阿肯" : "店家名稱"}" aria-label="${x.w === "home" ? "誰家" : "店家名稱"}" autocomplete="off" autocorrect="off" spellcheck="false"><span class="cnt" aria-label="這天玩了幾場"><button type="button" data-c="-1" aria-label="少一場"${(x.c || 1) <= 1 ? " disabled" : ""}>−</button><b>${x.c || 1}</b>場<button type="button" data-c="1" aria-label="多一場">＋</button></span><button type="button" class="lx" aria-label="刪除這天">×</button></li>`).join("")
     : '<li class="none">還沒有記錄日期。按「＋ 新增一次」記下每次玩的日期和地點。</li>';
 }
@@ -659,7 +704,7 @@ document.addEventListener("click", e => {
   const x = el.closest("[data-close]"); if (x) { x.closest("dialog").close(); return; }
   if (el.tagName === "DIALOG") el.close();
 });
-$("#q").addEventListener("input", () => { if (view === "home") { if ($("#q").value.trim()) location.hash = "all"; } else if (view === "friends") renderFriends(); else renderList(); });
+$("#q").addEventListener("input", () => { if (view === "home") { if ($("#q").value.trim()) location.hash = "all"; } else if (view === "friends") renderFriends(); else if (view === "places") renderPlaces(); else renderList(); });
 
 /* ---------- account ---------- */
 $("#meBtn").addEventListener("click", () => { $("#ac-name").value = myName(); $("#ac-email").textContent = me.email; acct.showModal(); });
