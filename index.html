@@ -26,7 +26,7 @@ window.bgbIcon = function (c) {
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&family=Rubik:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&family=Noto+Serif+TC:wght@900&family=Cinzel:wght@700&family=Rubik:wght@500;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE everyday hobby tool shared by a group of friends: a board-game 逃脫吧
    IDEA a walnut game cabinet; every record is a box standing on the shelf, friends' scores pinned beside them
@@ -167,15 +167,15 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area
 .shead a:hover{color:#fff}
 .shead .cnt0{font:500 15px Rubik,sans-serif;color:#b49a85;margin-left:8px}
 .rshelf{display:flex;align-items:flex-end;gap:3px;overflow-x:auto;padding:16px 10px 13px;margin:0 0 14px;scrollbar-width:thin;background:linear-gradient(#d6a06a,#d6a06a) 0 calc(100% - 10px) / 100% 3px no-repeat,linear-gradient(#9b6439,#673f22) 0 100% / 100% 10px no-repeat;background-attachment:local}
-.sp{position:relative;flex:none;width:var(--w);height:var(--h);display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 0 10px;border:0;border-radius:3px 3px 1px 1px;cursor:pointer;color:#fff;background:linear-gradient(90deg,color-mix(in srgb,var(--c) 70%,#000) 0,var(--c) 16%,color-mix(in srgb,var(--c) 82%,#fff) 48%,var(--c) 80%,color-mix(in srgb,var(--c) 65%,#000) 100%);box-shadow:2px 0 4px rgba(0,0,0,.35);transition:transform .2s}
-.sp::before,.sp::after{content:"";position:absolute;left:0;right:0;height:2px;background:rgba(255,255,255,.28)}.sp::before{top:6px}.sp::after{bottom:5px}
+.sp{position:relative;flex:none;width:var(--w);height:var(--h);display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 0 10px;border:0;border-radius:3px 3px 1px 1px;cursor:pointer;color:#e9c766;background:linear-gradient(90deg,rgba(0,0,0,.5) 0,rgba(0,0,0,0) 16%,rgba(255,255,255,.13) 46%,rgba(0,0,0,0) 78%,rgba(0,0,0,.55) 100%),color-mix(in srgb,var(--c) 40%,#140b06);box-shadow:2px 0 4px rgba(0,0,0,.4);transition:transform .2s}
+.sp::before,.sp::after{content:"";position:absolute;left:0;right:0;height:3px;border-top:1px solid #c9a24a;border-bottom:1px solid #c9a24a;opacity:.85}.sp::before{top:5px}.sp::after{bottom:4px}
 .sp:hover{transform:translateY(-6px)}
 .sp .cv{flex:none;width:calc(var(--w) - 8px);aspect-ratio:1;object-fit:cover;border-radius:2px}
-.sp .t{flex:1 1 auto;min-height:0;writing-mode:vertical-rl;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:900 15px/1 "Noto Sans TC",sans-serif;letter-spacing:1px;text-shadow:0 1px 1px rgba(0,0,0,.35)}
+.sp .t{flex:1 1 auto;min-height:0;writing-mode:vertical-rl;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:900 15px/1 Cinzel,"Noto Serif TC",serif;letter-spacing:1px;background:linear-gradient(90deg,#b8862b,#f7e7a6 45%,#d9ad45 60%,#9c7023);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 1px 1px rgba(0,0,0,.8))}
 .sp .t.sm{font-size:13px;letter-spacing:0}
-.sp .r{flex:none;min-width:22px;padding:0 3px;border-radius:4px;background:var(--yel);color:#1a1a1a;font:700 11px/17px Rubik,sans-serif;font-style:normal;text-align:center}
-.sp.wp{background:color-mix(in srgb,var(--c) 30%,#2b1e17);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.32);color:#eadbcd}
-.sp.wp::before,.sp.wp::after{background:rgba(255,255,255,.14)}
+.sp .r{flex:none;min-width:22px;padding:0 3px;border-radius:3px;background:#f1e2b8;color:#3a2611;box-shadow:inset 0 0 0 1px #c9a24a;font:700 11px/17px Rubik,sans-serif;font-style:normal;text-align:center}
+.sp.wp{background:color-mix(in srgb,var(--c) 28%,#2b1e17);box-shadow:inset 0 0 0 1.5px rgba(201,162,74,.35)}
+.sp.wp::before,.sp.wp::after{opacity:.35}.sp.wp .t{opacity:.75}
 .empty-sh{margin:0;padding-top:46px;color:#cdb9a6;height:calc(var(--row) - 16px)}
 </style>
 <section class="wall band shelfband" id="shelfBand" aria-label="最近玩過" hidden>
@@ -652,6 +652,6 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
-<script type="module" src="app.js?v=58"></script>
+<script type="module" src="app.js?v=59"></script>
 </body>
 </html>
