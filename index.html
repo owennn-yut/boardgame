@@ -350,12 +350,17 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
 .icv .ph::after{content:"";position:absolute;inset:7px 7px 7px 13px;border:1px solid rgba(201,162,74,.75);pointer-events:none}
 .icv .ph b{font:900 17px/1.3 Cinzel,"Noto Serif TC",serif;text-wrap:balance;overflow-wrap:anywhere;background:linear-gradient(90deg,#b8862b,#f7e7a6 45%,#d9ad45 60%,#9c7023);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 1px 1px rgba(0,0,0,.7))}
 .idesc{grid-column:1/-1;margin:2px 0 0;font-size:15px;line-height:1.65}
+.idesc p{margin:0 0 .6em}.idesc p:last-child{margin:0}
+.idesc.fold{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;line-clamp:4;overflow:hidden}
+.idesc.fold p{display:inline}.idesc.fold p+p::before{content:" "}
+.imore{grid-column:1/-1;justify-self:start;min-height:0;margin-top:-6px;padding:0;font-size:14px}
+.chips.cut i.cx{display:none}.chips .lnk{min-height:0;padding:0 4px;font-size:13px}
 .ith h3{font-size:clamp(22px,5vw,28px);line-height:1.15}
 .ien{margin:3px 0 10px;color:var(--mute);font-size:14px}
 .facts{display:flex;flex-wrap:wrap;gap:6px;font-size:14px}
 .facts span,.facts a{padding:3px 10px;border-radius:8px;background:var(--soft);white-space:nowrap}
 .facts a{color:inherit;text-decoration:none}.facts a::after{content:" ↗";color:var(--mute)}
-.foot a{color:inherit}.iact{display:flex;gap:16px;margin:4px 0 0;grid-column:1/-1}.iact:empty{display:none}#errbar{position:fixed;left:8px;right:8px;bottom:8px;z-index:99;padding:10px 12px;border-radius:10px;background:#b3261e;color:#fff;font-size:12px;line-height:1.4;white-space:pre-wrap;max-height:40vh;overflow:auto}.bggsrc{display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap}.pbgg{display:inline-flex}.pbgg img{display:block;height:38px;width:auto}
+.foot a{color:inherit}.iact{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin:4px 0 0;grid-column:1/-1;font-size:13px;color:var(--mute)}.iact .lnk{min-height:32px;padding:0;font-size:14px}.iact:empty{display:none}#errbar{position:fixed;left:8px;right:8px;bottom:8px;z-index:99;padding:10px 12px;border-radius:10px;background:#b3261e;color:#fff;font-size:12px;line-height:1.4;white-space:pre-wrap;max-height:40vh;overflow:auto}.bggsrc{display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap}.pbgg{display:inline-flex}.pbgg img{display:block;height:38px;width:auto}
 .facts .bg{background:light-dark(#fde7d9,#3a2418)}
 .chips{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0;font-size:13px}
 .chips b{color:var(--mute);margin-right:4px}
@@ -458,8 +463,9 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
   <div class="db">
    <section class="intro" id="intro" aria-label="遊戲介紹"></section>
    <section class="fs" id="introEdit" hidden>
-    <h3>遊戲資料<small>BGG 上沒有的遊戲，大家都可以補充和修改</small></h3>
-    <div class="g2"><label>中文<input id="f-zh" required autocomplete="off" autocorrect="off" spellcheck="false" placeholder="例如：奧拉帕宇宙"></label><label>原文（英文等）<input id="f-en" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="例如：Orapa Space"></label></div>
+    <h3>遊戲資料<small id="introHint">BGG 上沒有的遊戲，大家都可以補充和修改</small></h3>
+    <div class="g2"><label>中文<input id="f-zh" required autocomplete="off" autocorrect="off" spellcheck="false" placeholder="例如：奧拉帕宇宙"></label><label id="f-enL">原文（英文等）<input id="f-en" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="例如：Orapa Space"></label></div>
+    <div id="introMore">
     <label>簡介<textarea id="f-idesc" rows="2" maxlength="300" placeholder="一兩句話說這款遊戲在做什麼"></textarea></label>
     <div class="row"><label class="btn ghost upl">上傳封面<input type="file" id="f-icvfile" accept="image/*"></label><button type="button" class="lnk" id="f-icvrm">移除封面</button></div>
     <label>或貼封面圖片網址<input id="f-icvurl" type="url" inputmode="url" placeholder="https://…" autocomplete="off"></label>
@@ -467,6 +473,7 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
     <div class="g3"><label>年份<input id="f-year" type="number" inputmode="numeric"></label><label>時間（分）<input id="f-time" type="number" min="1" inputmode="numeric"></label><label>重度 1–5<input id="f-wt" type="number" step="0.1" min="1" max="5" inputmode="decimal"></label></div>
     <p class="pl">類型（可複選）</p><div class="tp" id="f-icats"></div>
     <p class="pl">機制（可複選）</p><div class="tp" id="f-imechs"></div>
+    </div>
    </section>
    <div class="comm" id="comm"></div>
    <h2 class="mh">我的記錄</h2>
@@ -553,7 +560,7 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
    <p>按上方的「＋ 新增遊戲」，從遊戲庫挑一款，或自己新增 BGG 上沒有的遊戲。</p>
    <ul>
     <li><b>遊戲庫：</b>目前內建約 70 款熱門遊戲。朋友評過的排最前面，其他照 BGG 排名排，每款都標有 BGG 評分。</li>
-    <li><b>BGG 上的遊戲：</b>打字搜尋時，下面還會列出 BGG 排名前 10000 名裡符合的遊戲，中文或英文都能找。選了會自動帶入英文名、年份、人數、時間、重度、最佳人數和封面，中文名可以自己改；存檔後朋友也找得到這款。</li>
+    <li><b>BGG 上的遊戲：</b>打字搜尋時，下面還會列出 BGG 排名前 10000 名裡符合的遊戲，中文或英文都能找。選了以後，除了中文名可以自己改，其他資料都跟內建遊戲一樣從 BGG 來；存檔後朋友也找得到這款。</li>
     <li><b>搜尋：</b>輸入中文或原文名都可以。已經在你記錄裡的遊戲會標「已在記錄裡」。</li>
     <li><b>篩選：</b>按「篩選」可以依人數、最佳人數、重度、類型、機制找同類型的遊戲。</li>
     <li><b>自己新增：</b>找不到時按最下面的「自己新增這款遊戲」，填中文、原文、簡介、封面、人數、最佳人數、時間、重度、類型和機制，都可以之後再補。</li>
@@ -565,8 +572,8 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
    <p>點任何一款遊戲會打開遊戲頁：上半部是遊戲介紹，下半部「我的記錄」是你自己填的，填完按「儲存」。</p>
    <h4>遊戲介紹</h4>
    <ul>
-    <li><b>基本資料：</b>人數、最佳人數、時間、重度、類型和機制。這部分不能改，資料來自 BGG。</li>
-    <li><b>BGG 資料：</b>封面、人數、時間、重度、最佳人數（BGG 玩家投票）、評分和排名每週一從 BGG 自動更新，點 BGG 那格會打開這款的 BGG 頁面。類型、機制和簡介是另外整理的中文版。</li>
+    <li><b>基本資料：</b>人數、最佳人數、時間、重度、簡介、類型和機制，都是 BGG 上的資料，不能改。簡介是 BGG 的英文原文，比較長的會先摺起來，按「展開全部」看完整的；機制太多時按「還有幾個」看其餘的。</li>
+    <li><b>BGG 資料：</b>每週一從 BGG 自動更新，最佳人數是 BGG 玩家投票的結果。類型和機制的名稱翻成了中文，每款有哪些照 BGG。點 BGG 那格會打開這款的 BGG 頁面。內建遊戲只有中文名是另外取的。</li>
     <li><b>大家的評分：</b>朋友的平均分數、幾人玩過、幾人想玩，以及大家的心得。</li>
     <li><b>朋友提到的桌遊店：</b>朋友說店裡有這款、或在那裡玩過的桌遊店，分開標示。在那裡玩過不代表店裡有，可能是朋友自己帶去的。</li>
    </ul>
@@ -626,7 +633,7 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
    <ul>
     <li><b>人數：</b>1 到 9 人以上。勾「只看最佳人數」只留下這個人數最好玩的遊戲。</li>
     <li><b>重度：</b>輕度、中度、中重、重度。</li>
-    <li><b>類型和機制：</b>只列出你的遊戲裡有用到的標籤。</li>
+    <li><b>類型和機制：</b>只列出你的遊戲裡有的，越多款有的排越前面；太多時按「全部」看其餘的。</li>
     <li><b>我的標籤：</b>你自己加過的標籤，例如燒腦、適合新手。</li>
    </ul>
   </section>
@@ -654,8 +661,7 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
    <ul>
     <li><b>存檔失敗：</b>畫面上會跳出提醒和原因。若寫著沒有權限，通常是資料庫規則還沒更新，請通知管理者。</li>
     <li><b>畫面是舊的：</b>網站有新版時會自動重新整理一次。還是舊畫面的話，手動重新整理就好。</li>
-    <li><b>遊戲資料有錯：</b>內建遊戲的中文名、類型、人數有錯，請告訴管理者。自己新增的遊戲可以在遊戲頁按「編輯遊戲資料」直接改。</li>
-    <li><b>之後的更新：</b>BGG 的申請通過後，搜尋會擴大到 BGG 上所有遊戲，也會補上封面。類型、機制、人數和重度會改用 BGG 的資料。</li>
+    <li><b>遊戲資料有錯：</b>人數、時間、類型等資料來自 BGG，會跟著 BGG 更新。內建遊戲的中文名有錯，請告訴管理者；從 BGG 加進來和自己新增的遊戲，可以在遊戲頁按「編輯遊戲資料」直接改。</li>
    </ul>
   </section>
  </div>
@@ -684,6 +690,6 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
-<script type="module" src="app.js?v=78"></script>
+<script type="module" src="app.js?v=79"></script>
 </body>
 </html>

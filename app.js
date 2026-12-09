@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "78";
+const APP_VERSION = "79";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -12,31 +12,26 @@ fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.jso
   location.reload();
 }).catch(() => {});
 
+// 內建遊戲：中文名、BGG 上的英文名。其他資料（人數、時間、重度、類型、機制、簡介、封面）都從 BGG 抓
 const CAT = [
-["殖民火星","Terraforming Mars",2016,1,5,120,3.3],["蓋亞計畫","Gaia Project",2017,1,4,150,4.4],["強國爭壩","Barrage",2019,1,4,120,4.0],
-["工業革命：伯明翰","Brass: Birmingham",2018,2,4,120,3.9],["天文鐘","Orloj",2025,1,4,120,3.6],["方舟動物園","Ark Nova",2021,1,4,150,3.8],
-["Nucleum","Nucleum",2023,1,4,150,4.2],["里斯本","Lisboa",2017,1,4,120,4.5],["SETI","SETI: Search for Extraterrestrial Intelligence",2024,1,4,160,3.84],
-["奮進號：深海","Endeavor: Deep Sea",2024,1,4,120,2.94],["神秘大地","Terra Mystica",2012,2,5,150,4.0],["農家樂","Agricola",2007,1,4,120,3.6],
-["奧丁的盛宴","A Feast for Odin",2016,1,4,120,3.9],["大西部之路","Great Western Trail",2016,2,4,150,3.7],["歷史巨輪","Through the Ages: A New Story of Civilization",2015,2,4,240,4.4],
-["電力公司","Power Grid",2004,2,6,120,3.3],["波多黎各","Puerto Rico",2002,3,5,120,3.3],["康考迪亞","Concordia",2013,2,5,100,3.0],
-["勃艮第城堡","The Castles of Burgundy",2011,2,4,90,3.0],["鐮刀戰爭","Scythe",2016,1,5,115,3.4],["茂林源記","Root",2018,2,4,90,3.7],
-["沙丘：帝國","Dune: Imperium",2020,1,4,120,3.0],["阿納克遺跡","Lost Ruins of Arnak",2020,1,4,120,2.9],["靈蹤島","Spirit Island",2017,1,4,120,4.1],
-["幽港迷城","Gloomhaven",2017,1,4,120,3.9],["星蝕：第二黎明","Eclipse: Second Dawn for the Galaxy",2020,2,6,200,3.7],["冷戰熱鬥","Twilight Struggle",2005,2,2,180,3.6],
-["漢薩同盟","Hansa Teutonica",2009,2,5,90,3.1],["石器時代","Stone Age",2008,2,4,90,2.5],["展翅翱翔","Wingspan",2019,1,5,70,2.5],
-["七大奇蹟","7 Wonders",2010,2,7,30,2.3],["七大奇蹟：對決","7 Wonders Duel",2015,2,2,30,2.2],["皇輿爭霸","Dominion",2008,2,4,30,2.4],
-["卡坦島","CATAN",1995,3,4,90,2.3],["卡卡頌","Carcassonne",2000,2,5,45,1.9],["鐵道任務","Ticket to Ride",2004,2,5,60,1.8],
-["璀璨寶石","Splendor",2014,2,4,30,1.8],["璀璨寶石：對決","Splendor Duel",2022,2,2,30,2.0],["花磚物語","Azul",2017,2,4,45,1.8],
-["瘟疫危機","Pandemic",2008,2,4,45,2.4],["王國製圖師","Cartographers",2019,1,100,45,1.9],["拼布對決","Patchwork",2014,2,2,30,1.6],
-["失落的城市","Lost Cities",1999,2,2,30,1.5],["骰子街","Machi Koro",2012,2,4,30,1.5],["國王骨牌","Kingdomino",2016,2,4,15,1.2],
-["迴轉壽司","Sushi Go!",2013,2,5,15,1.2],["富饒之城","Citadels",2000,2,7,60,2.0],["政變","Coup",2012,2,6,15,1.4],
-["情書","Love Letter",2012,2,4,20,1.2],["花火","Hanabi",2010,2,5,25,1.7],["船員","The Crew: The Quest for Planet Nine",2019,2,5,20,2.0],
-["機密代號","Codenames",2015,2,8,15,1.3],["截碼戰","Decrypto",2018,3,8,45,1.8],["阿瓦隆","The Resistance: Avalon",2012,5,10,30,1.7],
-["一夜終極狼人","One Night Ultimate Werewolf",2014,3,10,10,1.3],["妙語說書人","Dixit",2008,3,6,30,1.2],["矮人礦坑","Saboteur",2004,3,10,30,1.2],
-["印加寶藏","Incan Gold",2005,3,8,30,1.1],["誰是牛頭王","6 nimmt!",1994,2,10,45,1.2],["德國心臟病","Halli Galli",1990,2,6,15,1.0],
-["達文西密碼","Coda",2002,2,4,15,1.4],["拉密","Rummikub",1950,2,4,60,1.7],["爆炸貓","Exploding Kittens",2015,2,5,15,1.1],
-["犯罪現場","Deception: Murder in Hong Kong",2014,4,12,20,1.6],["妙探尋兇","Cluedo",1949,2,6,45,1.7],["EXIT 密室逃脫系列","EXIT: The Game",2016,1,4,90,2.3],
-["UNLOCK! 解鎖系列","Unlock!",2017,1,6,60,2.0],["奧拉帕礦井","Orapa Mine",2024,2,4,20,null],["奧拉帕宇宙","Orapa Space",2025,2,4,20,null],
-["奧拉帕221b","Orapa 221b",2026,2,4,60,null]];
+["殖民火星","Terraforming Mars"],["蓋亞計畫","Gaia Project"],["強國爭壩","Barrage"],["工業革命：伯明翰","Brass: Birmingham"],
+["天文鐘","Orloj"],["方舟動物園","Ark Nova"],["Nucleum","Nucleum"],["里斯本","Lisboa"],
+["SETI","SETI: Search for Extraterrestrial Intelligence"],["奮進號：深海","Endeavor: Deep Sea"],["神秘大地","Terra Mystica"],["農家樂","Agricola"],
+["奧丁的盛宴","A Feast for Odin"],["大西部之路","Great Western Trail"],["歷史巨輪","Through the Ages: A New Story of Civilization"],["電力公司","Power Grid"],
+["波多黎各","Puerto Rico"],["康考迪亞","Concordia"],["勃艮第城堡","The Castles of Burgundy"],["鐮刀戰爭","Scythe"],
+["茂林源記","Root"],["沙丘：帝國","Dune: Imperium"],["阿納克遺跡","Lost Ruins of Arnak"],["靈蹤島","Spirit Island"],
+["幽港迷城","Gloomhaven"],["星蝕：第二黎明","Eclipse: Second Dawn for the Galaxy"],["冷戰熱鬥","Twilight Struggle"],["漢薩同盟","Hansa Teutonica"],
+["石器時代","Stone Age"],["展翅翱翔","Wingspan"],["七大奇蹟","7 Wonders"],["七大奇蹟：對決","7 Wonders Duel"],
+["皇輿爭霸","Dominion"],["卡坦島","CATAN"],["卡卡頌","Carcassonne"],["鐵道任務","Ticket to Ride"],
+["璀璨寶石","Splendor"],["璀璨寶石：對決","Splendor Duel"],["花磚物語","Azul"],["瘟疫危機","Pandemic"],
+["王國製圖師","Cartographers"],["拼布對決","Patchwork"],["失落的城市","Lost Cities"],["骰子街","Machi Koro"],
+["國王骨牌","Kingdomino"],["迴轉壽司","Sushi Go!"],["富饒之城","Citadels"],["政變","Coup"],
+["情書","Love Letter"],["花火","Hanabi"],["船員","The Crew: The Quest for Planet Nine"],["機密代號","Codenames"],
+["截碼戰","Decrypto"],["阿瓦隆","The Resistance: Avalon"],["一夜終極狼人","One Night Ultimate Werewolf"],["妙語說書人","Dixit"],
+["矮人礦坑","Saboteur"],["印加寶藏","Incan Gold"],["誰是牛頭王","6 nimmt!"],["德國心臟病","Halli Galli"],
+["達文西密碼","Coda"],["拉密","Rummikub"],["爆炸貓","Exploding Kittens"],["犯罪現場","Deception: Murder in Hong Kong"],
+["妙探尋兇","Cluedo"],["EXIT 密室逃脫系列","EXIT: The Game"],["UNLOCK! 解鎖系列","Unlock!"],["奧拉帕礦井","Orapa Mine"],
+["奧拉帕宇宙","Orapa Space"],["奧拉帕221b","Orapa 221b"]];
 const TAGS = ["美術精美","機制創新","主題感強","燒腦","互動激烈","重開率高","兩人好玩","派對歡樂","規則簡單","適合新手","運氣成分高","收納麻煩"];
 const PAL = ["#c8402f","#2f5d8c","#3f7d4e","#cf8a1c","#6b4a8f","#1f7a7a","#a3432f","#2f6a5a","#b5662a","#24446b","#8a2f4f","#5b6b2a"];
 const VIEWS = {home:"總覽",all:"全部",played:"玩過",wantplay:"想玩",owned:"已購",wish:"想買",places:"地點",friends:"朋友"};
@@ -75,14 +70,33 @@ const playsTxt = g => g.pn ? "n" : String(pc(g));
 // 總數一律用「款」；場數是個人想記才記，只在那一款有遊玩記錄時顯示
 const playedTxt = g => "玩過" + (g.log && g.log.length ? " " + playsTxt(g) + " 場" : "");
 const okId = id => typeof id === "string" && /^[A-Za-z0-9_\-~:@+][A-Za-z0-9_\-.~:@+]{0,119}$/.test(id) && !id.includes("__");
-const catalog = CAT.map(r => ({id:slug(r[1]),zh:r[0],en:r[1],year:r[2],pmin:r[3],pmax:r[4],time:r[5],wt:r[6]}));
+const catalog = CAT.map(r => ({id:slug(r[1]), zh:r[0], en:r[1]}));
 const CATI = Object.fromEntries(catalog.map(c => [c.id, c]));
-// BGG 官方排名檔（boardgames_ranks.csv）：[BGG 編號, 平均評分, 排名（0＝未排名）, 評分人數]
+// 內建遊戲的 BGG 編號：[BGG 編號, 平均評分, 排名（0＝未排名）, 評分人數]，後三個是還沒讀到 data/bgg.json 時先用的
 let BGG_DATE = "2026/12/7";
 const BGG = {"terraforming-mars":[167791, 8.33, 9, 116147],"gaia-project":[220308, 8.35, 13, 32182],"barrage":[251247, 8.13, 38, 22618],"brass-birmingham":[224517, 8.56, 1, 61369],"orloj":[429405, 7.93, 878, 2621],"ark-nova":[342942, 8.54, 2, 64425],"nucleum":[396790, 8.11, 128, 9346],"lisboa":[161533, 8.16, 71, 13276],"seti-search-for-extraterrestrial-intelligence":[418059, 8.41, 14, 23568],"endeavor-deep-sea":[367966, 8.2, 62, 12527],"terra-mystica":[120677, 8.03, 36, 51649],"agricola":[31260, 7.85, 66, 77607],"a-feast-for-odin":[177736, 8.16, 26, 34589],"great-western-trail":[193738, 8.14, 21, 44363],"through-the-ages-a-new-story-of-civilization":[182028, 8.24, 19, 35395],"power-grid":[2651, 7.8, 76, 70466],"puerto-rico":[3076, 7.9, 58, 75078],"concordia":[124361, 8.07, 30, 46878],"the-castles-of-burgundy":[84876, 8.16, 17, 71198],"scythe":[169786, 8.09, 27, 95410],"root":[237182, 8.07, 34, 67294],"dune-imperium":[316554, 8.41, 6, 60752],"lost-ruins-of-arnak":[312484, 8.09, 29, 59909],"spirit-island":[162886, 8.34, 11, 65723],"gloomhaven":[174430, 8.53, 4, 68095],"eclipse-second-dawn-for-the-galaxy":[246900, 8.38, 23, 18180],"twilight-struggle":[12333, 8.22, 16, 52715],"hansa-teutonica":[43015, 7.76, 146, 17753],"stone-age":[34635, 7.51, 191, 56547],"wingspan":[266192, 7.99, 40, 117124],"7-wonders":[68448, 7.66, 118, 114459],"7-wonders-duel":[173346, 8.07, 24, 111709],"dominion":[36218, 7.6, 147, 97947],"catan":[13, 7.09, 623, 145850],"carcassonne":[822, 7.42, 240, 142730],"ticket-to-ride":[9209, 7.38, 264, 100269],"splendor":[148228, 7.42, 245, 92505],"splendor-duel":[364073, 7.88, 110, 21268],"azul":[230802, 7.71, 101, 112550],"pandemic":[30549, 7.51, 176, 137138],"cartographers":[263918, 7.54, 187, 37466],"patchwork":[163412, 7.57, 150, 75638],"lost-cities":[50, 7.26, 351, 51921],"machi-koro":[143884, 6.59, 1419, 36477],"kingdomino":[204583, 7.29, 337, 54204],"sushi-go":[133473, 6.98, 667, 53636],"citadels":[478, 7.05, 594, 57683],"coup":[131357, 6.97, 729, 53488],"love-letter":[129622, 7.23, 377, 72699],"hanabi":[98778, 7.03, 606, 53519],"the-crew-the-quest-for-planet-nine":[284083, 7.74, 98, 49950],"codenames":[178900, 7.52, 162, 106749],"decrypto":[225694, 7.76, 116, 28575],"the-resistance-avalon":[128882, 7.49, 241, 37329],"one-night-ultimate-werewolf":[147949, 7.03, 698, 31627],"dixit":[39856, 7.18, 444, 72758],"saboteur":[9220, 6.54, 1583, 37224],"incan-gold":[15512, 6.85, 909, 24823],"6-nimmt":[432, 6.99, 672, 33444],"halli-galli":[2944, 5.8, 8129, 3828],"coda":[8946, 6.13, 5102, 2366],"rummikub":[811, 6.54, 1741, 22776],"exploding-kittens":[172225, 6.07, 4077, 43225],"deception-murder-in-hong-kong":[156129, 7.41, 303, 25698],"cluedo":[1294, 5.69, 11096, 22958],"orapa-mine":[424152, 7.52, 1443, 2231],"orapa-space":[448740, 7.95, 3097, 658]};
 // BGG 每週更新的資料：data/bgg.json 由 GitHub Actions 抓（BGG 規定要從伺服器呼叫並快取，token 不能放進網頁）。
-// 讀到就蓋掉內建的人數、時間、重度、年份、評分和排名，最佳人數改用 BGG 玩家投票，沒有自己的封面就用 BGG 的
+// 內建遊戲除了中文名，其他資料都用這份：年份、人數、時間、重度、最佳人數（玩家投票）、類型、機制、封面、評分和排名
 let BX = {}, BGG_LIVE = false;
+// 從 BGG 加進來的遊戲（bgg-編號）：資料在 data/bgg-d 的分片裡。手機裡存一份（不含簡介），打開馬上有書背顏色；
+// 每次打開網站再到背景重讀一次，BGG 每週更新的資料就會跟上
+let BXC = {}; try { BXC = JSON.parse(localStorage.getItem("bggx.v1") || "{}") || {}; } catch (_) { BXC = {}; }
+Object.assign(BX, BXC);
+const BXasked = new Set();
+function needBX(ids){
+  const L = ids.filter(id => /^bgg-/.test(id) && !BXasked.has(id)); if (!L.length) return;
+  L.forEach(id => BXasked.add(id));
+  Promise.all(L.map(id => loadShard(+id.slice(4)).then(d => {
+    if (!d) return false;
+    const {d:desc, ...x} = d, was = JSON.stringify(BXC[id] || null);
+    BX[id] = x; BXC[id] = x; DX[id] = desc || "";
+    return JSON.stringify(x) !== was;
+  }))).then(ch => {
+    if (!ch.some(Boolean)) return;
+    try { localStorage.setItem("bggx.v1", JSON.stringify(BXC)); } catch (_) {}
+    refresh();
+  });
+}
 const bxCover = id => (BX[id] && BX[id].img) || "";
 function applyBGG(d){
   const slugOf = Object.fromEntries(Object.entries(BGG).map(([s, b]) => [String(b[0]), s]));
@@ -164,42 +178,118 @@ function normMeta(v){
 let api = null, me = null, mine = {}, reviews = {}, profiles = {}, shared = {}, COMM = {};
 let ready = {mine:false, rev:false}, online = false, view = "home", fl = {}, tt = null, subs = [];
 const CORE = ["zh","en","year","pmin","pmax","time","wt"];
-function core(id){ const s = CATI[id] || shared[id]; const o = {}; if (s) CORE.forEach(k => { if (s[k] != null && s[k] !== "") o[k] = s[k]; }); return o; }
+function core(id){ const s = CATI[id] || (/^bgg-/.test(id) && BX[id] ? introFor(id) : shared[id]); const o = {}; if (s) CORE.forEach(k => { if (s[k] != null && s[k] !== "") o[k] = s[k]; }); return o; }
 const all = () => Object.keys(mine).map(id => { const o = Object.assign({id}, mine[id], core(id)); if (!o.cover && shared[id] && shared[id].cover) o.cover = shared[id].cover; if (!o.cover) o.cover = bxCover(id); return o; });
-const CATS = ["經濟", "工業／製造", "城市建設", "文明", "領土擴張", "農業", "動物", "環境", "交通運輸", "航海", "太空探索", "科幻", "奇幻", "歷史", "探險", "冒險", "戰鬥", "戰爭", "政治", "醫療", "懸疑", "推理", "解謎", "虛張聲勢", "卡牌遊戲", "派對遊戲", "文字遊戲", "數字", "抽象策略", "幽默"];
-const MECHS = ["工人放置", "手牌管理", "引擎構築", "牌庫構築", "輪抽", "集合收集", "圖案建構", "板塊放置", "網路建設", "區域控制", "模組化地圖", "拍賣競標", "市場交易", "合約訂單", "行動選擇", "角色選擇", "同時行動", "變動能力", "擲骰", "拼運氣", "吃墩", "合作", "劇本戰役", "陣營對抗", "隱藏身分", "推理", "談判", "投票", "說故事", "互相攻擊", "紙筆", "即時反應", "輪盤"];
-// 內建遊戲的最佳人數、類型、機制（手動整理）；有 BGG 資料時最佳人數改用 BGG 玩家投票（見 loadBGG）
-const GD = {"terraforming-mars":["3", "經濟 太空探索 科幻", "手牌管理 引擎構築 板塊放置 輪抽"],"gaia-project":["3,4", "太空探索 科幻 經濟", "網路建設 變動能力 模組化地圖 引擎構築"],"barrage":["4", "經濟 工業／製造 環境", "工人放置 網路建設 變動能力 合約訂單"],"brass-birmingham":["3,4", "經濟 工業／製造 交通運輸", "手牌管理 網路建設 市場交易"],"ark-nova":["2", "動物 環境 經濟", "手牌管理 行動選擇 板塊放置 引擎構築"],"nucleum":["3,4", "經濟 工業／製造 科幻", "網路建設 合約訂單 手牌管理 市場交易"],"lisboa":["3", "城市建設 經濟 政治", "區域控制 手牌管理 板塊放置"],"seti-search-for-extraterrestrial-intelligence":["3", "太空探索 科幻", "區域控制 手牌管理 引擎構築"],"endeavor-deep-sea":["3", "探險 航海 環境", "行動選擇 模組化地圖 劇本戰役"],"terra-mystica":["4", "奇幻 領土擴張 文明", "網路建設 變動能力 行動選擇"],"agricola":["3,4", "農業 經濟 動物", "工人放置 手牌管理 輪抽"],"a-feast-for-odin":["2", "探險 航海 歷史", "工人放置 圖案建構 板塊放置"],"great-western-trail":["3", "經濟 動物 交通運輸", "牌庫構築 手牌管理 行動選擇"],"through-the-ages-a-new-story-of-civilization":["3", "文明 歷史 卡牌遊戲", "行動選擇 引擎構築 輪抽"],"power-grid":["4,5", "經濟 工業／製造", "拍賣競標 網路建設 市場交易"],"puerto-rico":["4", "經濟 農業 歷史", "角色選擇 引擎構築 板塊放置"],"concordia":["4", "經濟 歷史 航海", "手牌管理 牌庫構築 網路建設 市場交易"],"the-castles-of-burgundy":["2", "歷史 領土擴張", "擲骰 板塊放置 集合收集"],"scythe":["4", "經濟 領土擴張 戰鬥", "區域控制 變動能力 引擎構築 行動選擇"],"root":["4", "動物 戰爭 奇幻", "區域控制 變動能力 手牌管理"],"dune-imperium":["3", "科幻 政治", "牌庫構築 工人放置 區域控制"],"lost-ruins-of-arnak":["3", "探險 冒險", "牌庫構築 工人放置 手牌管理"],"spirit-island":["2", "奇幻 環境 領土擴張", "合作 變動能力 手牌管理 區域控制"],"gloomhaven":["3", "奇幻 冒險 戰鬥", "合作 手牌管理 劇本戰役 變動能力"],"eclipse-second-dawn-for-the-galaxy":["4", "科幻 太空探索 文明", "區域控制 板塊放置 擲骰"],"twilight-struggle":["2", "政治 戰爭 歷史", "區域控制 手牌管理 擲骰"],"hansa-teutonica":["5", "經濟 歷史 交通運輸", "網路建設 行動選擇 區域控制"],"stone-age":["4", "歷史 文明", "工人放置 擲骰 集合收集"],"wingspan":["3", "動物 卡牌遊戲", "手牌管理 引擎構築 擲骰 集合收集"],"7-wonders":["4,5", "文明 歷史 卡牌遊戲", "輪抽 同時行動 集合收集"],"7-wonders-duel":["2", "文明 歷史 卡牌遊戲", "輪抽 集合收集 引擎構築"],"dominion":["3", "卡牌遊戲 歷史", "牌庫構築 手牌管理 互相攻擊"],"catan":["4", "經濟 領土擴張", "擲骰 談判 網路建設 模組化地圖"],"carcassonne":["2", "歷史 城市建設 領土擴張", "板塊放置 區域控制"],"ticket-to-ride":["4", "交通運輸", "網路建設 集合收集 手牌管理"],"splendor":["3", "經濟 卡牌遊戲 歷史", "引擎構築 集合收集"],"splendor-duel":["2", "經濟 卡牌遊戲", "引擎構築 集合收集"],"azul":["2", "抽象策略", "圖案建構 輪抽 集合收集"],"pandemic":["4", "醫療", "合作 手牌管理 集合收集 變動能力"],"cartographers":["3,4", "奇幻 探險", "紙筆 圖案建構"],"patchwork":["2", "解謎 抽象策略", "圖案建構 板塊放置"],"lost-cities":["2", "探險 卡牌遊戲 數字", "手牌管理 集合收集"],"machi-koro":["4", "城市建設 卡牌遊戲", "擲骰 引擎構築"],"kingdomino":["2,4", "領土擴張 歷史", "板塊放置 輪抽 圖案建構"],"sushi-go":["4", "卡牌遊戲", "輪抽 集合收集 同時行動"],"citadels":["5", "歷史 城市建設 虛張聲勢", "角色選擇 手牌管理 變動能力"],"coup":["5", "虛張聲勢 卡牌遊戲 政治", "隱藏身分 互相攻擊"],"love-letter":["4", "卡牌遊戲 推理", "手牌管理 推理 互相攻擊"],"hanabi":["4", "卡牌遊戲 推理", "合作 推理 手牌管理"],"the-crew-the-quest-for-planet-nine":["4", "卡牌遊戲 太空探索", "吃墩 合作 劇本戰役"],"codenames":["6,8", "派對遊戲 文字遊戲 推理", "陣營對抗 拼運氣"],"decrypto":["4,6", "派對遊戲 文字遊戲 推理", "陣營對抗 推理"],"the-resistance-avalon":["7", "派對遊戲 虛張聲勢 推理", "隱藏身分 陣營對抗 投票"],"one-night-ultimate-werewolf":["6,7,8", "派對遊戲 虛張聲勢 推理", "隱藏身分 陣營對抗 投票"],"dixit":["6", "派對遊戲 卡牌遊戲", "說故事 投票"],"saboteur":["7,8", "奇幻 派對遊戲 探險", "隱藏身分 陣營對抗 手牌管理 互相攻擊"],"incan-gold":["6,7,8", "冒險 探險 派對遊戲", "拼運氣 同時行動"],"6-nimmt":["5,6", "卡牌遊戲 數字", "同時行動 手牌管理"],"halli-galli":["4", "派對遊戲 卡牌遊戲", "即時反應"],"coda":["4", "推理 數字", "推理"],"rummikub":["4", "數字 抽象策略", "集合收集 手牌管理"],"exploding-kittens":["4,5", "卡牌遊戲 動物 幽默", "互相攻擊 拼運氣 手牌管理"],"deception-murder-in-hong-kong":["6,7,8", "推理 懸疑 派對遊戲", "隱藏身分 推理 陣營對抗"],"cluedo":["4,5", "推理 懸疑", "推理 擲骰"],"exit-the-game":["2", "解謎 推理 懸疑", "合作 推理"],"unlock":["2", "解謎 冒險", "合作 推理"],"orapa-mine":["2", "推理 解謎", "推理"],"orapa-space":["2", "推理 太空探索", "推理"],"orapa-221b":["2", "推理 懸疑", "推理"],"orloj":["3", "歷史", "工人放置 輪盤 集合收集"]};
-const gdOf = id => { const d = GD[id]; return d ? {bests:BX[id] && BX[id].b && BX[id].b.length ? BX[id].b : d[0] ? d[0].split(",").map(Number) : [], cats:d[1] ? d[1].split(" ") : [], mechs:d[2] ? d[2].split(" ") : [], manual:true} : {}; };
-// 最佳人數：內建遊戲是清單（例如 [2,4]），自訂遊戲是 best～best2 的範圍
-// 書背和小封面的顏色看類型：取這款的第一個類型（主要類型）歸到 10 個色系，沒有類型的用中性的棕色
+// BGG 的類型、機制是英文，這裡只把 BGG 的分類名稱翻成中文；每款有哪些類型、機制都照 BGG
+const TZ = {
+  // 類型
+  "Abstract Strategy":"抽象策略","Action / Dexterity":"手眼協調","Adventure":"冒險","Age of Reason":"理性時代","American Civil War":"美國南北戰爭",
+  "American Indian Wars":"美洲印第安戰爭","American Revolutionary War":"美國獨立戰爭","American West":"美國西部","Ancient":"古代","Animals":"動物",
+  "Arabian":"阿拉伯","Aviation / Flight":"航空","Bluffing":"虛張聲勢","Book":"書本","Card Game":"卡牌遊戲","Children's Game":"兒童遊戲",
+  "City Building":"城市建設","Civil War":"內戰","Civilization":"文明","Collectible Components":"收集型配件","Comic Book / Strip":"漫畫",
+  "Deduction":"推理","Dice":"骰子","Economic":"經濟","Educational":"教育","Electronic":"電子","Environmental":"環境","Expansion for Base-game":"擴充","Third-party Expansion":"第三方擴充",
+  "Exploration":"探險","Fan Expansion":"玩家自製擴充","Fantasy":"奇幻","Farming":"農業","Fighting":"戰鬥","Game System":"遊戲系統","Horror":"恐怖",
+  "Humor":"幽默","Industry / Manufacturing":"工業／製造","Korean War":"韓戰","Mafia":"黑幫","Math":"數學","Mature / Adult":"成人","Maze":"迷宮",
+  "Medical":"醫療","Medieval":"中世紀","Memory":"記憶","Miniatures":"模型","Modern Warfare":"現代戰爭","Movies / TV / Radio theme":"影視改編",
+  "Murder / Mystery":"懸疑","Music":"音樂","Mythology":"神話","Napoleonic":"拿破崙時代","Nautical":"航海","Negotiation":"談判","Novel-based":"小說改編",
+  "Number":"數字","Party Game":"派對遊戲","Pike and Shot":"長矛火槍時代","Pirates":"海盜","Political":"政治","Post-Napoleonic":"後拿破崙時代",
+  "Prehistoric":"史前","Print & Play":"自印遊戲","Puzzle":"解謎","Racing":"競速","Real-time":"即時反應","Religious":"宗教","Renaissance":"文藝復興",
+  "Science Fiction":"科幻","Space Exploration":"太空探索","Spies/Secret Agents":"間諜","Spies / Secret Agents":"間諜","Sports":"運動","Territory Building":"領土擴張","Trains":"火車",
+  "Transportation":"交通運輸","Travel":"旅行","Trivia":"益智問答","Video Game Theme":"電玩改編","Vietnam War":"越戰","Wargame":"戰爭","Word Game":"文字遊戲",
+  "World War I":"一次大戰","World War II":"二次大戰","Zombies":"殭屍",
+  // 機制
+  "Acting":"表演","Action Drafting":"行動選擇","Action Points":"行動點數","Action Queue":"行動佇列","Action Retrieval":"行動回收","Action Timer":"行動計時",
+  "Action/Event":"行動或事件","Action / Event":"行動或事件","Advantage Token":"優勢標記","Alliances":"結盟","Area Majority / Influence":"區域控制","Area Movement":"區域移動",
+  "Area-Impulse":"區域脈衝","Auction Compensation":"拍賣補償","Auction: Dexterity":"手速拍賣","Auction: Dutch":"荷蘭式拍賣","Auction: Dutch Priority":"荷蘭式優先拍賣",
+  "Auction: English":"英式拍賣","Auction: Fixed Placement":"固定順位拍賣","Auction: Multiple Lot":"多標的拍賣","Auction: Once Around":"一輪拍賣",
+  "Auction: Sealed Bid":"密封競標","Auction: Turn Order Until Pass":"輪流加價拍賣","Auction/Bidding":"拍賣競標","Auction / Bidding":"拍賣競標","Automatic Resource Growth":"資源自動成長",
+  "Betting and Bluffing":"下注唬牌","Bias":"偏向","Bids As Wagers":"出價當賭注","Bingo":"賓果","Bribery":"賄賂","Campaign / Battle Card Driven":"卡牌驅動",
+  "Card Play Conflict Resolution":"出牌決勝","Catch the Leader":"壓制領先者","Chaining":"連鎖","Chit-Pull System":"抽籤系統","Closed Drafting":"輪抽",
+  "Closed Economy Auction":"封閉經濟拍賣","Command Cards":"指令卡","Commodity Speculation":"商品投機","Communication Limits":"溝通限制","Connections":"連線",
+  "Constrained Bidding":"限制出價","Contracts":"合約訂單","Cooperative Game":"合作","Crayon Rail System":"畫線鐵路","Critical Hits and Failures":"大成功大失敗",
+  "Cube Tower":"方塊塔","Deck Construction":"賽前組牌","Deck, Bag, and Pool Building":"牌庫構築","Delayed Purchase":"延遲購買","Dice Rolling":"擲骰",
+  "Die Icon Resolution":"骰面圖示判定","Different Dice Movement":"多種骰子移動","Drawing":"繪畫","Elapsed Real Time Ending":"時間到就結束","Enclosure":"圈地",
+  "End Game Bonuses":"終局獎勵","Events":"事件","Finale Ending":"終局決戰","Flicking":"彈指","Follow":"跟隨行動","Force Commitment":"兵力投入",
+  "Grid Coverage":"格子覆蓋","Grid Movement":"格子移動","Hand Management":"手牌管理","Hexagon Grid":"六角格","Hidden Movement":"隱藏移動",
+  "Hidden Roles":"隱藏身分","Hidden Victory Points":"隱藏分數","Highest-Lowest Scoring":"最高最低計分","Hot Potato":"燙手山芋","I Cut, You Choose":"我分你選",
+  "Impulse Movement":"脈衝移動","Income":"收入","Increase Value of Unchosen Resources":"沒人選的會增值","Induction":"歸納推理","Interrupts":"插斷",
+  "Investment":"投資","Kill Steal":"搶擊殺","King of the Hill":"佔山頭","Ladder Climbing":"比大小出牌","Layering":"疊放","Legacy Game":"傳承",
+  "Line Drawing":"畫線","Line of Sight":"視線","Loans":"貸款","Lose a Turn":"暫停一回合","Mancala":"播棋","Map Addition":"地圖擴展",
+  "Map Deformation":"地圖變形","Map Reduction":"地圖縮減","Market":"市場交易","Matching":"配對","Measurement Movement":"量尺移動",
+  "Melding and Splaying":"組合展開","Minimap Resolution":"小地圖判定","Modular Board":"模組化地圖","Move Through Deck":"走完牌庫",
+  "Movement Points":"移動點數","Movement Template":"移動模板","Moving Multiple Units":"多單位移動","Multi-Use Cards":"多用途卡","Multiple Maps":"多張地圖",
+  "Narrative Choice / Paragraph":"劇情選擇","Neighbor Scope":"只跟鄰座互動","Network and Route Building":"網路建設","Once-Per-Game Abilities":"一次性能力",
+  "Open Drafting":"公開輪選","Order Counters":"命令標記","Ownership":"所有權","Paper-and-Pencil":"紙筆","Passed Action Token":"傳遞行動標記",
+  "Pattern Building":"圖案建構","Pattern Movement":"圖案移動","Pattern Recognition":"圖形辨識","Physical Removal":"實體移除","Pick-up and Deliver":"取貨送貨",
+  "Pieces as Map":"配件即地圖","Player Elimination":"玩家淘汰","Player Judge":"玩家當裁判","Point to Point Movement":"點對點移動","Points to Spend":"點數分配",
+  "Predictive Bid":"預測出價","Prisoner's Dilemma":"囚徒困境","Programmed Movement":"預先規劃行動","Push Your Luck":"拼運氣","Questions and Answers":"問答",
+  "Race":"競賽","Random Production":"隨機產出","Ratio / Combat Results Table":"戰鬥結果表","Re-rolling and Locking":"重擲與鎖定","Real-Time":"即時反應",
+  "Relative Movement":"相對移動","Resource Queue":"資源佇列","Resource to Move":"用資源移動","Rock-Paper-Scissors":"剪刀石頭布","Role Playing":"角色扮演",
+  "Roles with Asymmetric Information":"不對稱資訊角色","Roll / Spin and Move":"擲骰移動","Rondel":"輪盤","Scenario / Mission / Campaign Game":"劇本戰役",
+  "Score-and-Reset Game":"計分後重置","Secret Unit Deployment":"秘密部署","Selection Order Bid":"競標順位","Semi-Cooperative Game":"半合作","Set Collection":"集合收集",
+  "Simulation":"模擬","Simultaneous Action Selection":"同時行動","Singing":"唱歌","Single Loser Game":"只有一個輸家","Slide/Push":"滑動推擠","Slide / Push":"滑動推擠",
+  "Solo / Solitaire Game":"單人模式","Speed Matching":"快速配對","Spelling":"拼字","Square Grid":"方格","Stacking and Balancing":"堆疊平衡",
+  "Stat Check Resolution":"數值檢定","Static Capture":"吃子","Stock Holding":"持股","Storytelling":"說故事","Sudden Death Ending":"提前結束條件","Tags":"標記",
+  "Take That":"互相攻擊","Targeted Clues":"指定線索","Team-Based Game":"陣營對抗","Tech Trees / Tech Tracks":"科技樹","Three Dimensional Movement":"立體移動",
+  "Tile Placement":"板塊放置","Track Movement":"軌道移動","Trading":"交易","Traitor Game":"叛徒","Trick-taking":"吃墩","Tug of War":"拔河",
+  "Turn Order: Auction":"競標行動順序","Turn Order: Claim Action":"搶先手","Turn Order: Pass Order":"先放棄先行動","Turn Order: Progressive":"起始玩家輪替",
+  "Turn Order: Random":"隨機行動順序","Turn Order: Role Order":"角色選擇","Turn Order: Stat-Based":"依數值決定順序","Turn Order: Time Track":"時間軌",
+  "Variable Phase Order":"可變階段順序","Variable Player Powers":"不對稱能力","Variable Set-up":"可變配置","Victory Points as a Resource":"分數當資源",
+  "Voting":"投票","Retirement":"角色退休","Ordering":"排序","Lane Battler":"分路對戰","Single Play":"一次性","Expiring Actions":"限期行動","Handicaps":"讓先手",
+  "Algorithmic Resolution":"自動判定","Worker Placement":"工人放置","Worker Placement with Dice Workers":"骰子工人","Worker Placement, Different Worker Types":"多種工人","Zone of Control":"控制區"};
+const tz = s => TZ[s] || s;
+// 自己新增（BGG 上沒有）的遊戲：類型、機制從這些常見的挑（用的是上面同一套中文名，篩選時才會跟 BGG 的遊戲合在一起）
+const PICK_CATS = ["經濟", "工業／製造", "城市建設", "文明", "領土擴張", "農業", "動物", "環境", "交通運輸", "航海", "太空探索", "科幻", "奇幻", "古代", "中世紀", "探險", "冒險", "戰鬥", "戰爭", "政治", "醫療", "恐怖", "懸疑", "推理", "解謎", "虛張聲勢", "談判", "卡牌遊戲", "派對遊戲", "文字遊戲", "數字", "抽象策略", "手眼協調", "幽默"];
+const PICK_MECHS = ["工人放置", "手牌管理", "牌庫構築", "輪抽", "公開輪選", "集合收集", "圖案建構", "板塊放置", "網路建設", "區域控制", "模組化地圖", "拍賣競標", "市場交易", "合約訂單", "行動選擇", "角色選擇", "同時行動", "不對稱能力", "擲骰", "拼運氣", "吃墩", "合作", "劇本戰役", "陣營對抗", "隱藏身分", "推理", "談判", "投票", "說故事", "互相攻擊", "紙筆", "即時反應", "輪盤", "科技樹", "單人模式"];
+const OLDTAG = {"變動能力":"不對稱能力"};     // 以前自訂遊戲用過、現在改名的標籤（「歷史」「引擎構築」這種 BGG 沒有的照舊顯示）
+const tags0 = a => [...new Set((a || []).map(x => x in OLDTAG ? OLDTAG[x] : x).filter(Boolean))];
+// 書背和小封面的顏色看類型：BGG 的類型歸到 10 個色系，數最多的那個；一樣多時，越前面的色系越優先。沒有類型的用中性的棕色
+// 時代類（古代、中世紀…）多半只是背景，算半個；談判、小說改編這類不歸色系
 const CAT_GROUPS = [
-  ["經濟建設", "#b0702a", ["經濟", "工業／製造", "城市建設", "交通運輸"]],
-  ["歷史文明", "#8a2f4f", ["文明", "歷史", "政治", "領土擴張"]],
-  ["戰爭戰鬥", "#c0392b", ["戰爭", "戰鬥"]],
-  ["自然動物", "#3f7d4e", ["農業", "動物", "環境", "醫療"]],
-  ["探險航海", "#1f7a7a", ["探險", "冒險", "航海"]],
   ["太空科幻", "#2a4f96", ["太空探索", "科幻"]],
-  ["奇幻", "#7048a0", ["奇幻"]],
-  ["推理解謎", "#55555f", ["推理", "懸疑", "解謎"]],
-  ["派對社交", "#b4467a", ["派對遊戲", "虛張聲勢", "文字遊戲", "幽默"]],
-  ["卡牌抽象", "#7a7f2a", ["卡牌遊戲", "數字", "抽象策略"]]];
+  ["奇幻", "#7048a0", ["奇幻", "神話", "恐怖", "殭屍"]],
+  ["推理解謎", "#55555f", ["推理", "懸疑", "解謎", "間諜", "迷宮", "記憶", "黑幫"]],
+  ["戰爭戰鬥", "#c0392b", ["戰爭", "戰鬥", "現代戰爭", "一次大戰", "二次大戰", "韓戰", "越戰", "內戰", "美國南北戰爭", "美國獨立戰爭", "美洲印第安戰爭", "長矛火槍時代", "拿破崙時代", "後拿破崙時代", "模型"]],
+  ["自然動物", "#3f7d4e", ["農業", "動物", "環境", "醫療"]],
+  ["探險航海", "#1f7a7a", ["探險", "冒險", "航海", "海盜", "旅行", "航空"]],
+  ["派對社交", "#b4467a", ["派對遊戲", "虛張聲勢", "文字遊戲", "幽默", "益智問答", "手眼協調", "即時反應", "音樂", "兒童遊戲", "運動", "競速", "成人"]],
+  ["歷史文明", "#8a2f4f", ["文明", "歷史", "政治", "領土擴張", "古代", "中世紀", "文藝復興", "理性時代", "美國西部", "史前", "阿拉伯", "宗教"]],
+  ["經濟建設", "#b0702a", ["經濟", "工業／製造", "城市建設", "交通運輸", "火車"]],
+  ["卡牌抽象", "#7a7f2a", ["卡牌遊戲", "數字", "抽象策略", "骰子", "數學"]]];
 const CAT_GROUP = Object.fromEntries(CAT_GROUPS.flatMap(([label, c, L], i) => L.map(x => [x, i])));
 const NO_GROUP = ["其他", "#6e5a4a"];
-const catsFor = id => GD[id] ? gdOf(id).cats : (shared[id] && shared[id].cats) || [];
-const groupOf = id => { const c = catsFor(id).find(x => x in CAT_GROUP); return c ? CAT_GROUP[c] : -1; };
+// 這款的類型、機制：有 BGG 資料的照 BGG（翻成中文），自己新增的遊戲用大家填的
+// 機制照「常見的核心機制」排前面（PICK_MECHS 的順序），其他照 BGG 的順序
+const mechRank = x => { const i = PICK_MECHS.indexOf(x); return i < 0 ? 999 : i; };
+const bggTax = (id, k) => { const L = [...new Set((BX[id][k] || []).map(tz))]; return k === "m" ? L.map((x, i) => [x, i]).sort((a, b) => mechRank(a[0]) - mechRank(b[0]) || a[1] - b[1]).map(a => a[0]) : L; };
+const catsFor = id => BX[id] ? bggTax(id, "c") : (!/^bgg-/.test(id) && shared[id] && tags0(shared[id].cats)) || [];
+const ERA = new Set(["古代", "中世紀", "文藝復興", "理性時代", "美國西部", "史前", "拿破崙時代", "後拿破崙時代", "長矛火槍時代"]);
+const groupOf = id => {
+  const n = CAT_GROUPS.map(() => 0); catsFor(id).forEach(x => { if (x in CAT_GROUP) n[CAT_GROUP[x]] += ERA.has(x) ? .5 : 1; });
+  const top = Math.max(...n); return top ? n.indexOf(top) : -1;
+};
 const bookColor = id => { const i = groupOf(id); return i < 0 ? NO_GROUP[1] : CAT_GROUPS[i][1]; };
-// 每款一兩句中文簡介：這款遊戲在做什麼（自己寫的，不是 BGG 的文字）
-const DESC = {"terraforming-mars":"扮演大企業改造火星：打出各種專案卡，提高溫度、含氧量和海洋，讓火星變得能住人，同時搶分數。","gaia-project":"每人帶領一個能力各異的外星種族，在銀河裡殖民星球、發展科技、建立聯盟。可以把它想成《神秘大地》的太空版。","barrage":"在阿爾卑斯山蓋水壩、導管和發電站，攔下山上流下來的水來發電、完成合約。水往低處流，大家會互相截水。","brass-birmingham":"工業革命時的英國伯明翰一帶，蓋工廠、貸款、鋪運河和鐵路，把貨賣出去。分成運河和鐵路兩個時代。","orloj":"扮演工匠，替布拉格天文鐘打造日曆盤。工人放置搭配像時鐘一樣轉動的輪盤來選行動，比誰得到最多和諧分。","ark-nova":"經營一座現代動物園：蓋園區、引進動物、支持保育計畫。五張行動卡會隨著使用升級，排出好的出牌順序是關鍵。","nucleum":"架空歷史的德國薩克森，用鈾蓋發電廠、鋪鐵路，把電送到城市完成合約。用過的行動板塊還能拿來鋪鐵路，形成連鎖。","lisboa":"1755 年大地震後重建里斯本：跟貴族打交道、開店、清廢墟、蓋公共建築，經濟和聲望兩條線要一起顧。","seti-search-for-extraterrestrial-intelligence":"帶領太空機構發射探測器、用望遠鏡掃描星空、分析資料，搜尋外星生命。玩到後面會真的發現外星物種，規則也跟著變。","endeavor-deep-sea":"帶領研究團隊探索海洋，一路往深處開拓、發現新物種、推動保育，搶先達成研究目標。","terra-mystica":"每人扮演一個奇幻種族，把地形改造成自己的家鄉、蓋建築、發展魔力。住得離鄰居越近越有好處，也越容易互卡。","agricola":"17 世紀的農家：每回合派家人去開墾、種田、養動物、擴建房子，還要定期餵飽全家，總是覺得行動不夠用。","a-feast-for-odin":"維京人的生活：打獵、捕魚、出海貿易和劫掠，再把收穫像拼圖一樣填進自己的領地板塊。","great-western-trail":"扮演牧場主人，把牛群從德州一路趕到堪薩斯城的車站賣掉。沿路蓋建築、雇用牛仔和工程師，讓每趟都更賺。","through-the-ages-a-new-story-of-civilization":"帶領一個文明從古代走到現代，平衡科技、生產、軍事和奇觀，用卡牌寫出自己的文明史。","power-grid":"競標發電廠、買燃料、把電網接到更多城市。燃料價格跟著供需起伏，領先的人反而會被拖慢。","puerto-rico":"殖民時期在波多黎各經營種植園。每回合輪流挑一個角色，所有人都會跟著做那個行動，挑角色的時機是關鍵。","concordia":"羅馬帝國的貿易家族，在地中海各城市建貿易站、生產和賣貨。手牌就是行動，最後的分數看你收集了哪些神祇卡。","the-castles-of-burgundy":"中世紀法國的領主：擲骰決定能拿哪些板塊，拼進自己的領地，蓋城堡、礦場、牧場和城鎮。","scythe":"1920 年代的架空歐洲，派英雄和機甲擴張領土、生產資源、完成目標。真正開打的次數不多，但每一步都在互相牽制。","root":"森林裡的動物派系爭奪控制權，每個派系的規則完全不同：有的擴張、有的游擊、有的靠外交，像同時在玩不同的遊戲。","dune-imperium":"《沙丘》宇宙的家族之爭：牌庫構築加上工人放置，爭取各大勢力的支持，再派兵到戰場搶資源。","lost-ruins-of-arnak":"到一座無人島探險：發現遺跡、對抗守護者、研究古文明。一邊構築牌庫，一邊派人到各地挖掘。","spirit-island":"合作遊戲：大家扮演島上的精靈，一起對抗前來殖民的侵略者，用恐懼和各種力量把他們趕出島嶼。","gloomhaven":"合作的地城冒險戰役：用手牌決定每回合的行動和先後順序，一關一關推進劇情，角色會成長，最後還會退休。","eclipse-second-dawn-for-the-galaxy":"銀河 4X 遊戲：探索星區、殖民擴張、研究科技、自己設計戰艦，跟其他種族開戰或結盟。","twilight-struggle":"兩人對戰的美蘇冷戰：用事件卡在世界各地爭奪影響力，還要小心別讓緊張升級成核戰。","hansa-teutonica":"中世紀的漢薩商人，在城市之間的商路上放人、建貿易站、搶連線，還能把人擠走，同時升級自己的能力。","stone-age":"石器時代的部落：派族人去打獵、採集木頭和石頭、蓋小屋，擲骰決定收穫多少，還要養活大家。","wingspan":"收集各種鳥類放進森林、草原和濕地，每種鳥都有能力，組成越來越強的引擎。卡片上都是真實鳥類的資料。","7-wonders":"大家同時從手牌挑一張、把剩下的傳給下一位，三個時代裡發展文明、蓋奇蹟。人多也玩得很快。","7-wonders-duel":"《七大奇蹟》的兩人版：從金字塔形的牌陣輪流拿牌，除了比分數，也能靠科技或軍事直接獲勝。","dominion":"牌庫構築的始祖：從一副小小的起始牌開始，每回合買卡強化自己的牌庫，最後比誰的領地分數多。","catan":"在卡坦島上開拓：擲骰取得資源，跟大家交易，蓋道路、村莊和城市，先拿到 10 分的人獲勝。","carcassonne":"輪流抽一塊地形板塊，拼出中世紀法國的城市、道路和修道院，再派小人去佔地拿分。","ticket-to-ride":"收集同色的車廂卡，在地圖上鋪鐵路，完成手上的路線任務。規則簡單，很適合入門。","splendor":"拿寶石買發展卡，卡片會變成永久折扣，越買越快，還能吸引貴族來訪拿分。","splendor-duel":"《璀璨寶石》的兩人版：從共用的寶石盤拿寶石，卡片多了特殊能力，獲勝的方式也不只一種。","azul":"輪流從工廠拿同色磁磚，拼到自己的牆上得分。拿太多放不下的會摔破扣分。","pandemic":"合作遊戲：大家扮演不同專長的專家，在世界各地控制疫情、研發解藥，要趕在疫情失控前一起獲勝。","cartographers":"紙筆遊戲：大家依翻出的卡片同時在自己的地圖上畫地形，配合每一季的計分目標，還要防怪物入侵。","patchwork":"兩人用鈕扣買布塊，拼到自己的拼布板上。每塊布都要花時間，最後留下的空洞會扣分。","lost-cities":"兩人卡牌遊戲：把同色的牌照數字由小到大排成探險路線。開了一條路就要走得夠遠，不然反而虧分。","machi-koro":"擲骰觸發建築收錢（有時連對手的也會觸發），再買更多建築，先蓋好所有地標的人獲勝。","kingdomino":"挑選像骨牌一樣的地形板塊，拼出 5×5 的王國。同種地形連成一片、上面有皇冠就加分；這輪挑越好，下一輪就越晚挑。","sushi-go":"大家同時挑一張壽司卡，再把手牌傳給下一位，湊出各種組合拿分，布丁要留到最後比多寡。","citadels":"每輪秘密挑一個角色，像刺客、盜賊、國王，用角色能力蓋建築。猜對手這輪選了誰是最大的樂趣。","coup":"每人有兩張隱藏身分，宣稱自己有某個角色就能用它的能力。可以虛張聲勢，也可能被質疑，最後留下的人獲勝。","love-letter":"只有十幾張牌的推理小品：每回合抽一張、打一張，用角色效果淘汰對手，讓自己的情書送到公主手上。","hanabi":"合作卡牌：看得到別人的牌卻看不到自己的，大家用有限的提示，照順序把煙火打出來。","the-crew-the-quest-for-planet-nine":"合作的吃墩遊戲：大家不能自由溝通，卻要讓指定的人吃到指定的牌。50 個任務會越來越難。","codenames":"兩隊對抗：隊長用一個詞加一個數字當提示，隊員從桌上 25 個詞裡找出自己隊的特務，猜到刺客就直接輸。","decrypto":"兩隊各有四個秘密關鍵字，要用提示把密碼傳給隊友，同時對手會從過去的提示試著破解你們的密碼。","the-resistance-avalon":"亞瑟王的正邪對決：大家投票組隊出任務，壞人混在隊伍裡破壞；好人贏了任務，還要保護梅林不被認出來。","one-night-ultimate-werewolf":"只有一晚的狼人殺：夜裡各角色依序行動、偷換身分，天亮後討論幾分鐘就投票，十分鐘一局。","dixit":"說書人用一句話形容手上的圖卡，其他人挑最像的牌混進去一起猜。說得太明白或太難猜，都拿不到分。","saboteur":"大家是挖金礦的矮人，但裡面藏著破壞者。用路徑卡挖向金礦，同時要找出誰在扯後腿。","incan-gold":"大家一起深入神廟，每翻一張卡就決定要繼續冒險還是帶著寶藏回營。同樣的危險出現兩次，還在裡面的人全部失去。","6-nimmt":"大家同時出一張數字牌，依大小接到四列後面，放到第六張的人要吃下整列的牛頭，牛頭最少的人獲勝。","halli-galli":"輪流翻水果牌，桌上某種水果剛好五個時搶著拍鈴。拍對收牌、拍錯罰牌，考的是眼力和反應。","coda":"每人一排蓋著的數字牌，照大小排好。輪流猜對手某張牌的數字，猜錯就要掀開自己的一張，最後沒被猜光的人獲勝。","rummikub":"用數字牌組成同色順子，或同數字不同色的組合打出，也能重組桌上的牌，先出完手牌的人獲勝。","exploding-kittens":"輪流抽牌，抽到爆炸貓又沒有拆彈卡就出局。用各種功能牌偷看、跳過、把危險丟給別人。","deception-murder-in-hong-kong":"兇手就藏在調查員之中。鑑識人員知道真相卻不能說，只能用線索板暗示，大家要找出兇器和關鍵證據。","cluedo":"在豪宅裡移動、提出推測，靠排除法找出兇手是誰、用了什麼兇器、在哪個房間。","exit-the-game":"裝在盒子裡的密室逃脫：大家合作解謎，過程中要折、剪、寫遊戲道具，所以每盒只能玩一次。","unlock":"卡牌版的密室逃脫：組合卡片上的數字找線索，搭配 App 輸入密碼和計時，合作在時間內逃出去。","orapa-mine":"一方把寶石藏在格子板上，另一方從邊緣發出超音波，看訊號從哪裡出來、變成什麼顏色，推理出寶石的位置和顏色。","orapa-space":"《奧拉帕礦井》的進階版：用雷射探測藏起來的星球，雷射會被反射、轉向、變色，要推出每顆星球的位置、方向和顏色。","orapa-221b":"奧拉帕系列的偵探版：發射腦波和光線，觀察反射的路徑和顏色變化，搶先推理出對手藏起來的物品是什麼、什麼顏色、放在哪裡。"};
+// 簡介：BGG 的英文介紹（開頭幾段），在 data/bgg-d 的分片裡，打開那款遊戲才讀
+const DX = {};
+// 最佳人數：BGG 玩家投票是清單（例如 [2,4]），自訂遊戲是 best～best2 的範圍
 const bestsOf = t => t.bests && t.bests.length ? t.bests : t.best ? Array.from({length:(t.best2 || t.best) - t.best + 1}, (_, i) => t.best + i) : [];
 const fmtBest = b => !b.length ? "" : b.length > 1 && b[b.length-1] - b[0] === b.length - 1 ? b[0] + "–" + b[b.length-1] : b.join("、");
+// 從 BGG 抓的部分：年份、人數、時間、重度、最佳人數（玩家投票）、類型、機制、封面、評分和排名
+function bggPart(id){
+  const x = BX[id]; if (!x) return {};
+  const p = x.p || [];
+  return {year:x.y ?? null, pmin:p[0] ?? null, pmax:p[1] ?? null, time:x.t ?? null, wt:x.w ?? null, bests:x.b || [], cats:bggTax(id, "c"), mechs:bggTax(id, "m"),
+    ...(x.img ? {cover:x.img} : {}), ...(x.r ? {bggRating:x.r, bggRank:x.k || 0, bggUsers:x.u} : {})};
+}
+// src：bgg＝內建、bggadd＝從 BGG 加進來的（只有中文名是大家填的）、custom＝自己新增
 function introFor(id){
-  if (CATI[id]) return Object.assign({}, CATI[id], gdOf(id), bggOf(id), {src:"bgg"}, bxCover(id) ? {cover:bxCover(id)} : {});
-  if (shared[id]) {
-    const t = Object.assign({id}, shared[id], {src:"custom"}), x = BX[id];
-    if (x) { Object.assign(t, {bggRating:x.r, bggRank:x.k || 0, bggUsers:x.u}); if (x.b && x.b.length) t.bests = x.b; if (!t.cover && x.img) t.cover = x.img; }
-    return t;
+  if (CATI[id]) return Object.assign({}, CATI[id], bggOf(id), bggPart(id), {src:"bgg", desc:DX[id] || ""});
+  if (/^bgg-/.test(id) && (shared[id] || BX[id])) {
+    const s = shared[id] || {}, x = BX[id] || {};
+    return Object.assign({id, zh:s.zh || (mine[id] && mine[id].zh) || x.z || x.n || "", en:s.en || x.n || "", year:s.year, pmin:s.pmin, pmax:s.pmax, time:s.time, wt:s.wt, cover:s.cover || "", by:s.by, eby:s.eby, eupd:s.eupd},
+      bggPart(id), {bggId:+id.slice(4), src:"bggadd", desc:DX[id] || ""});
   }
+  if (shared[id]) return Object.assign({id}, shared[id], {cats:tags0(shared[id].cats), mechs:tags0(shared[id].mechs), src:"custom"});
   if (mine[id]) { const m = mine[id]; return {id, zh:m.zh, en:m.en, year:m.year, pmin:m.pmin, pmax:m.pmax, time:m.time, wt:m.wt, src:"custom", by:me && me.uid}; }
   const c = COMM[id]; if (c) return {id, zh:c.zh, en:c.en, src:"custom"};
   return null;
@@ -663,10 +753,19 @@ function chipsHTML(f){
 }
 function renderFilterChips(){ $("#fltChips").innerHTML = chipsHTML(fl); $("#fltN").textContent = fCount(fl) || ""; }
 const fltD = $("#flt");
-function fltLabels(list, key, sel){
-  const pool = fT === "lib" ? libItems().filter(c => !mine[c.id]) : all();
-  const have = new Set(sel); pool.forEach(g => { const it = introFor(g.id) || g; (it[key] || []).forEach(x => have.add(x)); });
-  const L = list.filter(x => have.has(x)); return L.length ? L : list;
+// 類型、機制：只列這些遊戲裡有的，越多款有的排越前面（機制是常見的核心機制先）；太多時先列前 FLT_N 個
+const FLT_N = 18, fltOpen = {cats:false, mechs:false};
+function fltLabels(key, sel){
+  const pool = fT === "lib" ? libItems().filter(c => !mine[c.id]) : all(), n = new Map();
+  pool.forEach(g => { const it = introFor(g.id) || g; new Set(it[key] || []).forEach(x => n.set(x, (n.get(x) || 0) + 1)); });
+  sel.forEach(x => { if (!n.has(x)) n.set(x, 0); });
+  const core = key === "mechs" ? x => mechRank(x) < 999 ? 0 : 1 : () => 0;    // 機制：常見的核心機制排前面
+  return [...n].sort((a, b) => core(a[0]) - core(b[0]) || b[1] - a[1] || a[0].localeCompare(b[0], "zh-Hant")).map(([x]) => x);
+}
+function fltSection(title, key, attr, sel){
+  const L = fltLabels(key, sel), cut = !fltOpen[key] && L.length > FLT_N + 2;
+  const show = cut ? [...L.slice(0, FLT_N), ...sel.filter(x => !L.slice(0, FLT_N).includes(x))] : L;
+  return `<section class="fs"><h3>${title}</h3>${L.length ? `<div class="tp">${show.map(k => `<button type="button" data-${attr}="${esc(k)}" aria-pressed="${sel.includes(k)}">${esc(k)}</button>`).join("")}${cut ? `<button type="button" class="lnk" data-fmore="${key}">全部 ${L.length} 個</button>` : ""}</div>` : '<p class="hint">這些遊戲還沒有資料。</p>'}</section>`;
 }
 function renderFilter(){
   const f = FS(), chip = (attr, v, label, on) => `<button type="button" data-${attr}="${esc(v)}" aria-pressed="${on}">${esc(label)}</button>`;
@@ -675,16 +774,17 @@ function renderFilter(){
   <section class="fs"><h3>人數</h3><div class="tp">${["1","2","3","4","5","6","7","8","9"].map(n => chip("fp", n, n === "9" ? "9 人以上" : n + " 人", f.p === n)).join("")}</div>
    <label class="tog"><input type="checkbox" id="fbest"${f.best ? " checked" : ""}${f.p ? "" : " disabled"}><span>只看最佳人數</span></label></section>
   <section class="fs"><h3>重度</h3><div class="tp">${Object.entries(FW).map(([k, t]) => chip("fw", k, t, f.w.includes(k))).join("")}</div></section>
-  <section class="fs"><h3>類型<small>內建遊戲是手動整理的</small></h3><div class="tp">${fltLabels(CATS, "cats", f.cats).map(k => chip("fc", k, k, f.cats.includes(k))).join("")}</div></section>
-  <section class="fs"><h3>機制</h3><div class="tp">${fltLabels(MECHS, "mechs", f.mechs).map(k => chip("fm", k, k, f.mechs.includes(k))).join("")}</div></section>
+  ${fltSection("類型", "cats", "fc", f.cats)}
+  ${fltSection("機制", "mechs", "fm", f.mechs)}
   ${fT === "lib" ? "" : `<section class="fs"><h3>我的標籤</h3><div class="tp">${TAGS.map(k => chip("ft", k, k, f.tags.includes(k))).join("")}</div></section>`}`;
   $("#fltGo").textContent = `顯示 ${fT === "lib" ? libRows().length : listRows().length} 款`;
 }
-function openFilter(target){ fT = target; renderFilter(); fltD.showModal(); }
+function openFilter(target){ fT = target; fltOpen.cats = fltOpen.mechs = false; renderFilter(); fltD.showModal(); }
 const tgl = (arr, v) => arr.includes(v) ? arr.filter(x => x !== v) : [...arr, v];
 function filtersChanged(){ renderFilter(); if (fT === "lib") renderAdd(); else renderList(); }
 $("#fltBody").addEventListener("click", e => {
   const b = e.target.closest("button"), f = FS(); if (!b) return;
+  if (b.dataset.fmore) { fltOpen[b.dataset.fmore] = true; renderFilter(); return; }
   if (b.dataset.fp) { f.p = f.p === b.dataset.fp ? "" : b.dataset.fp; if (!f.p) f.best = false; }
   else if (b.dataset.fw) f.w = tgl(f.w, b.dataset.fw);
   else if (b.dataset.fc) f.cats = tgl(f.cats, b.dataset.fc);
@@ -721,6 +821,7 @@ function renderList(){
 function refresh(){ try { refresh0(); } catch (e) { console.error(e); showErr((e && e.stack) || String(e)); } }
 function refresh0(){
   if (!me) return;
+  needBX(Object.keys(mine));
   renderTabs(); setMode();
   if (view === "home") { renderShelf(); renderHome(); }
   else if (view === "friends") renderFriends();
@@ -751,23 +852,30 @@ function renderIntro(){
   if (t.wt) f.push(`<span>${wl(t.wt)} ${t.wt.toFixed(1)}</span>`);
   if (t.bggRating) f.push(`<a class="bg" href="https://boardgamegeek.com/boardgame/${t.bggId}" target="_blank" rel="noopener"><i class="bgg">BGG</i> ${t.bggRating.toFixed(1)} 分・${t.bggRank ? `第 ${t.bggRank.toLocaleString("en-US")} 名` : "未排名"}</a>`);
   else if (t.bggId) f.push(`<a class="bg" href="https://boardgamegeek.com/boardgame/${t.bggId}" target="_blank" rel="noopener"><i class="bgg">BGG</i> 看這款</a>`);
-  const chips = (lab, arr) => arr && arr.length ? `<p class="chips"><b>${lab}</b>${arr.map(x => `<i>${esc(x)}</i>`).join("")}</p>` : "";
+  // 機制常常十幾個：先列 8 個，其餘按「還有 N 個」再展開
+  const chips = (lab, arr, max) => arr && arr.length ? `<p class="chips${max && arr.length > max + 1 ? " cut" : ""}"><b>${lab}</b>${arr.map((x, i) => `<i${max && i >= max ? ' class="cx"' : ""}>${esc(x)}</i>`).join("")}${max && arr.length > max + 1 ? `<button type="button" class="lnk" data-unfold>還有 ${arr.length - max} 個</button>` : ""}</p>` : "";
   const nm = uid => !uid || (me && uid === me.uid) ? "你" : esc(nameOf(uid)) + (isAdmin(uid) ? "（管理者）" : "");
-  const byLine = !shared[id] ? "由你新增" : `${nm(t.by)}新增` + (t.eby && t.eby !== t.by ? `・${nm(t.eby)}最後修改` : t.eupd ? "・最後修改" : "") + (t.eupd ? `（${fmtT(t.eupd)}）` : "");
-  const note = t.src === "bgg"
-    ? `<p class="demo">${t.bggRating ? (BX[id] ? `人數、時間、重度、最佳人數、評分和排名來自 BGG，${BGG_DATE} 更新，點一下可以到 BGG 看這款。` : `BGG 評分和排名是 ${BGG_DATE} 的資料，點一下可以到 BGG 看這款。`) : "這款在 BGG 上沒有對應的條目。"}${t.manual ? (BX[id] ? "類型、機制是手動整理的中文分類，簡介是另外寫的中文說明。" : "類型、機制、最佳人數是手動整理的；簡介是另外寫的中文說明。") : ""}</p>`
-    : t.bggId ? `<p class="iact">${canEditIntro && $("#introEdit").hidden ? '<button type="button" class="lnk" id="introEditBtn">編輯遊戲資料</button>' : ""}${shared[id] && me && isAdmin(me.uid) ? '<button type="button" class="lnk" id="introDelBtn">刪除這款遊戲</button>' : ""}</p>`
-    : `<p class="demo">BGG 上沒有這款・${byLine}${canEditIntro && $("#introEdit").hidden ? '<button type="button" class="lnk" id="introEditBtn">編輯遊戲資料</button>' : ""}${shared[id] && me && isAdmin(me.uid) ? '<button type="button" class="lnk" id="introDelBtn">刪除這款遊戲</button>' : ""}</p>`;
-  $("#intro").innerHTML = `<div class="icv" style="--c:${bookColor(id)}">${face}</div><div class="ith"><h3>${esc(t.zh || "未命名")}</h3>${sub(t) ? `<p class="ien">${esc(sub(t))}</p>` : ""}</div>${f.length ? `<div class="facts">${f.join("")}</div>` : ""}${DESC[id] || t.desc ? `<p class="idesc">${esc(DESC[id] || t.desc)}</p>` : ""}${chips("類型", t.cats)}${chips("機制", t.mechs)}${note}`;
+  const byLine = !shared[id] ? "" : `${nm(t.by)}新增` + (t.eby && t.eby !== t.by ? `・${nm(t.eby)}最後修改` : t.eupd ? "・最後修改" : "") + (t.eupd ? `（${fmtT(t.eupd)}）` : "");
+  const btns = (canEditIntro && $("#introEdit").hidden ? '<button type="button" class="lnk" id="introEditBtn">編輯遊戲資料</button>' : "") + (shared[id] && me && isAdmin(me.uid) ? '<button type="button" class="lnk" id="introDelBtn">刪除這款遊戲</button>' : "");
+  const act = t.src === "bgg" ? "" : `<p class="iact">${t.src === "custom" && byLine ? `<span>${byLine}</span>` : ""}${btns}</p>`;
+  // 簡介：BGG 的是英文原文，太長的先摺起來
+  const ds = (t.desc || "").trim(), long = ds.length > 240;
+  const desc = ds ? `<div class="idesc${long ? " fold" : ""}"${t.src === "custom" ? "" : ' lang="en"'}>${ds.split(/\n\s*\n/).map(x => `<p>${esc(x)}</p>`).join("")}</div>${long ? '<button type="button" class="lnk imore" data-more>展開全部</button>' : ""}` : "";
+  $("#intro").innerHTML = `<div class="icv" style="--c:${bookColor(id)}">${face}</div><div class="ith"><h3>${esc(t.zh || "未命名")}</h3>${sub(t) ? `<p class="ien">${esc(sub(t))}</p>` : ""}</div>${f.length ? `<div class="facts">${f.join("")}</div>` : ""}${desc}${chips("類型", t.cats)}${chips("機制", t.mechs, 8)}${act}`;
 }
 let inCats = [], inMechs = [], inCover = "";
 function paintIntroForm(){
   const chips = (all, sel, key) => all.map(x => `<button type="button" data-${key}="${esc(x)}" aria-pressed="${sel.includes(x)}">${esc(x)}</button>`).join("");
-  $("#f-icats").innerHTML = chips(CATS, inCats, "icat"); $("#f-imechs").innerHTML = chips(MECHS, inMechs, "imech");
+  const opts = (L, sel) => [...L, ...sel.filter(x => !L.includes(x))];
+  $("#f-icats").innerHTML = chips(opts(PICK_CATS, inCats), inCats, "icat"); $("#f-imechs").innerHTML = chips(opts(PICK_MECHS, inMechs), inMechs, "imech");
   $("#f-icvrm").hidden = !inCover;
 }
-function readIntroForm(){ const v = k => $("#f-"+k).value.trim(); return normMeta({zh:v("zh"), en:v("en"), year:v("year"), pmin:v("pmin"), pmax:v("pmax"), best:v("best"), best2:v("best2"), time:v("time"), wt:v("wt"), cats:inCats, mechs:inMechs, cover:inCover, desc:$("#f-idesc").value, bggId:curIntro.bggId, by:me.uid}); }
-function introChanged(){ curIntro = Object.assign({}, curIntro, readIntroForm(), {by:me.uid}); renderIntro(); }
+function readIntroForm(){
+  const v = k => $("#f-"+k).value.trim(), t = curIntro;
+  // 從 BGG 加進來的：只有中文名是大家填的；其他存一份 BGG 的資料，遊戲庫列表不用另外讀 BGG 檔就能顯示
+  if (t.src === "bggadd") { const b = bestsOf(t); return normMeta({zh:v("zh"), en:t.en, year:t.year, pmin:t.pmin, pmax:t.pmax, best:b[0], best2:b.length > 1 ? b[b.length - 1] : null, time:t.time, wt:t.wt, cover:t.cover, bggId:t.bggId, by:me.uid}); }
+  return normMeta({zh:v("zh"), en:v("en"), year:v("year"), pmin:v("pmin"), pmax:v("pmax"), best:v("best"), best2:v("best2"), time:v("time"), wt:v("wt"), cats:inCats, mechs:inMechs, cover:inCover, desc:$("#f-idesc").value, bggId:curIntro.bggId, by:me.uid}); }
+function introChanged(){ curIntro = Object.assign({}, curIntro, curIntro.src === "bggadd" ? {zh:$("#f-zh").value.trim()} : readIntroForm(), {by:me.uid}); renderIntro(); }
 $("#introEdit").addEventListener("click", e => {
   const c = e.target.closest("[data-icat]"), m = e.target.closest("[data-imech]");
   if (c) { const x = c.dataset.icat; inCats = inCats.includes(x) ? inCats.filter(y => y !== x) : [...inCats, x].slice(0, 8); c.setAttribute("aria-pressed", inCats.includes(x)); introChanged(); }
@@ -961,14 +1069,20 @@ function openEd(id, base){
   const g = base ? norm(base) : mine[id]; if (!g) return; cur = id; isNew = !!base;
   curIntro = introFor(id) || {id, zh:g.zh, en:g.en, year:g.year, pmin:g.pmin, pmax:g.pmax, time:g.time, wt:g.wt, src:"custom", by:me.uid};
   canEditIntro = id.startsWith("c-") || id.startsWith("bgg-");
-  if (pendingBGG && pendingBGG.id === id && !shared[id]) curIntro = Object.assign({id, zh:g.zh, en:g.en, year:g.year, pmin:g.pmin, pmax:g.pmax, time:g.time, wt:g.wt, by:me.uid}, pendingBGG.meta);
-  pendingBGG = null;
-  if (id.startsWith("bgg-") && !BX[id]) loadShard(+id.slice(4)).then(d => { if (d) { BX[id] = d; if (cur === id) { curIntro = Object.assign(introFor(id) || curIntro, $("#introEdit").hidden ? {} : readIntroForm()); renderIntro(); } } });
+  if (isNew && curIntro.src === "bggadd" && !shared[id]) curIntro.zh = g.zh;   // 剛從 BGG 搜尋選的：中文名用搜尋時挑好的
+  // BGG 的簡介（和從 BGG 加進來的遊戲的資料）在分片裡，打開才讀
+  if (curIntro.bggId && !(id in DX)) loadShard(curIntro.bggId).then(d => {
+    DX[id] = (d && d.d) || "";
+    if (d && /^bgg-/.test(id)) { const {d:_, ...x} = d; BX[id] = x; }
+    if (cur === id && ed.open) { const zh = $("#introEdit").hidden ? null : $("#f-zh").value.trim(); curIntro = Object.assign(introFor(id) || curIntro, zh ? {zh} : {}); renderIntro(); }
+  });
   $("#edT").textContent = isNew ? "加入我的記錄" : "遊戲";
   CORE.forEach(k => { $("#f-"+k).value = curIntro[k] ?? ""; }); $("#f-idesc").value = curIntro.desc || "";
   $("#f-best").value = curIntro.best ?? ""; $("#f-best2").value = curIntro.best2 ?? ""; inCats = [...(curIntro.cats || [])]; inMechs = [...(curIntro.mechs || [])]; inCover = curIntro.cover || "";
   $("#f-icvurl").value = inCover.startsWith("https://") ? inCover : ""; paintIntroForm();
   $("#introEdit").hidden = !(canEditIntro && isNew && !shared[id]);
+  const fromBGG = curIntro.src === "bggadd"; $("#introMore").hidden = fromBGG; $("#f-enL").hidden = fromBGG;
+  $("#introHint").textContent = fromBGG ? "中文名稱大家都可以改，其他資料每週從 BGG 更新" : "BGG 上沒有的遊戲，大家都可以補充和修改";
   ["note","price","bought","shop","budget"].forEach(k => { $("#f-"+k).value = g[k] ?? ""; }); paintBought();
   const L0 = g.log && g.log.length ? g.log.map(x => Object.assign({}, x)) : (g.last ? [{d:g.last, w:"", n:"", c:1}] : []), fe = L0.find(x => x.f);
   edLog = L0.filter(x => !x.f); edFirstE = fe ? Object.assign({}, fe) : {d:g.first || today(), w:"", n:"", c:1};
@@ -999,7 +1113,10 @@ $("#intro").addEventListener("click", async e => {
     catch (x) { console.error(x); toast("刪除失敗：" + ((x && x.code) || "")); }
   }
 });
-$("#intro").addEventListener("click", e => { if (e.target.closest("#introEditBtn")) { $("#introEdit").hidden = false; renderIntro(); $("#f-zh").focus(); } });
+$("#intro").addEventListener("click", e => {
+  const m = e.target.closest("[data-more]"); if (m) { const d = m.previousElementSibling; d.classList.toggle("fold"); m.textContent = d.classList.contains("fold") ? "展開全部" : "收起"; return; }
+  const u = e.target.closest("[data-unfold]"); if (u) { u.parentElement.classList.remove("cut"); u.remove(); return; }
+  if (e.target.closest("#introEditBtn")) { $("#introEdit").hidden = false; renderIntro(); $("#f-zh").focus(); } });
 $("#introEdit").addEventListener("input", e => { if (e.target.id !== "f-icvurl") introChanged(); });
 // 存檔前提醒會刪掉的東西：改回「還沒玩過」、或把「第一次玩」改成「之前就玩過」
 function pwarn(){
@@ -1021,7 +1138,7 @@ $("#edF").addEventListener("submit", e => {
   const v = k => $("#f-"+k).value.trim();
   const editing = canEditIntro && !$("#introEdit").hidden;
   let meta = null, t = curIntro;
-  if (editing) { meta = readIntroForm(); if (!$("#f-zh").value.trim()) { $("#f-zh").focus(); return; } if (meta.pmin != null && meta.pmax != null && meta.pmin > meta.pmax) [meta.pmin, meta.pmax] = [meta.pmax, meta.pmin]; t = meta; }
+  if (editing) { meta = readIntroForm(); if (!$("#f-zh").value.trim()) { $("#f-zh").focus(); return; } if (meta.pmin != null && meta.pmax != null && meta.pmin > meta.pmax) [meta.pmin, meta.pmax] = [meta.pmax, meta.pmin]; t = curIntro.src === "bggadd" ? Object.assign({}, curIntro, {zh:meta.zh}) : meta; }
   const zh = t.zh || "未命名";
   const old = isNew ? null : mine[cur], own = ownVal();
   const wantOn = $("#f-want").checked, played = playedOn(), fOn = firstOn();
@@ -1049,7 +1166,7 @@ function libItems(){
 }
 // ---------- 搜尋 BGG 上的遊戲 ----------
 // 索引（data/bgg-index.json，排名前 10000 名）打開新增視窗時才載入；詳細資料依編號分在 data/bgg-d/NN.json，選了才讀那一片
-let IDX = null, IDXload = null, pendingBGG = null;
+let IDX = null, IDXload = null;
 const SHARD = {};
 // BGG 上很多遊戲只有簡體中文名：顯示時逐字轉成繁體，搜尋時兩邊都先轉繁體再比
 const S2T = (() => { const p = "这這个個们們来來说說会會对對时時国國过過还還发發开開关關点點机機动動历歷么麼宝寶游遊戏戲电電纪紀号號斗鬥骑騎剑劍兽獸灵靈风風云雲黄黃钟鐘馆館乐樂联聯兰蘭尔爾维維万萬实實验驗门門问問间間闻聞阅閱马馬鸟鳥鱼魚龙龍车車东東长長张張见見页頁头頭买買卖賣读讀语語话話该該请請谁誰让讓认認记記设設许許论論识識证證红紅绿綠蓝藍纸紙织織级級给給经經结結绝絕统統线線练練组組终終罗羅岛島岁歲园園圆圓团團围圍图圖场場块塊声聲处處备備复復奖獎学學宁寧宫宮宽寬寻尋导導将將层層岭嶺币幣师師带帶帮幫广廣庆慶库庫应應庙廟废廢异異弃棄弹彈强強归歸当當录錄彻徹径徑从從态態怀懷总總恋戀恶惡悬懸惊驚惧懼惯慣战戰户戶扑撲执執扩擴扫掃扬揚扰擾抚撫抢搶护護报報担擔拟擬拥擁择擇挂掛挡擋挥揮损損换換据據掷擲摆擺摄攝摇搖无無旧舊显顯晋晉暂暫术術杀殺权權条條杨楊极極构構枪槍柜櫃标標栏欄树樹样樣桥橋档檔梦夢检檢楼樓欢歡欧歐气氣汇匯汉漢汤湯沟溝没沒泪淚泽澤洁潔浅淺测測济濟浓濃涂塗涛濤润潤涨漲渊淵渐漸渔漁湾灣湿濕满滿灭滅灯燈灾災炉爐炼煉烂爛热熱爱愛爷爺牵牽犹猶狱獄独獨猎獵猫貓献獻环環现現玛瑪画畫畅暢疗療疯瘋盐鹽监監盖蓋盘盤矿礦码碼砖磚确確礼禮祸禍离離种種积積称稱稳穩穷窮窃竊竞競笔筆笼籠筑築签簽简簡粮糧紧緊约約纯純纳納纵縱纹紋细細绍紹绕繞绘繪络絡继繼续續绳繩综綜缓緩编編缘緣缩縮网網罚罰习習职職肠腸肤膚胜勝脉脈脑腦脚腳脱脫脸臉舰艦艺藝节節苍蒼苏蘇荐薦荡蕩荣榮药藥获獲营營萨薩虑慮虚虛虫蟲补補装裝观觀规規视視览覽觉覺触觸计計订訂讨討训訓议議讯訊讲講访訪评評诉訴诗詩诚誠详詳误誤诸諸课課调調谈談谋謀谍諜谜謎谢謝谣謠谱譜财財败敗货貨质質贪貪贫貧购購贯貫贵貴费費贺賀贼賊资資赌賭赏賞赔賠赚賺赛賽赞贊赢贏赶趕跃躍践踐踪蹤轨軌转轉轮輪软軟轰轟轻輕载載较較辅輔辆輛辉輝输輸边邊达達迁遷迈邁运運进進远遠违違连連迟遲适適选選递遞逻邏遗遺邮郵邻鄰钢鋼钥鑰钱錢铁鐵铃鈴银銀锁鎖锅鍋锋鋒错錯锦錦键鍵镇鎮镜鏡闪閃闭閉闯闖闹鬧阁閣队隊阳陽阴陰阵陣阶階际際陆陸陈陳险險随隨隐隱难難雾霧须須顶頂项項顺順顾顧预預领領频頻题題颜顏额額飞飛饭飯饮飲饰飾驱驅驾駕骗騙鲁魯鲜鮮鸡雞鸣鳴鹰鷹麦麥齐齊齿齒龟龜义義亚亞伦倫侠俠仓倉优優伟偉传傳伤傷体體侦偵农農冲衝决決净淨凤鳳划劃刘劉则則刚剛创創别別剧劇劳勞势勢勋勳区區华華协協单單卢盧卫衛压壓厅廳县縣双雙变變叶葉吗嗎吴吳员員响響唤喚喷噴严嚴丧喪坛壇坚堅坝壩垒壘堕墮墙牆壮壯壳殼够夠夺奪奋奮妇婦妈媽娱娛婴嬰孙孫宠寵审審宪憲宾賓寿壽尸屍屿嶼岗崗峡峽巩鞏帅帥并並庄莊庐廬弯彎弥彌忆憶忧憂怜憐恳懇悦悅惩懲愿願抛拋拣揀挤擠挣掙捞撈捡撿搅攪携攜摊攤敌敵数數断斷旷曠昼晝晓曉杂雜杆桿杰傑枣棗枫楓柠檸栈棧栋棟桩樁椭橢歼殲残殘毁毀毕畢毙斃汹洶沦淪沧滄沪滬泼潑泻瀉洒灑浆漿浇澆浊濁涡渦涩澀渗滲温溫溃潰滞滯滤濾滥濫潜潛烛燭烟煙烦煩烧燒烫燙焕煥狮獅狰猙猪豬琼瓊疮瘡痒癢瘫癱皱皺盏盞盗盜睁睜矫矯矶磯础礎硕碩碍礙祷禱禅禪秃禿稣穌竖豎笃篤筛篩筹籌篮籃类類纠糾纤纖纬緯纱紗纲綱纷紛纽紐绅紳绑綁绒絨绢絹绣繡绩績绪緒绵綿绸綢缀綴缅緬缆纜缔締缠纏缴繳罢罷羁羈翘翹耸聳聂聶聋聾聪聰肃肅肾腎肿腫胀脹胆膽胁脅胶膠脐臍脓膿腊臘舆輿舱艙艳豔芜蕪芦蘆苇葦苹蘋茧繭荆荊荞蕎荤葷荧熒莱萊莲蓮莹瑩萤螢萧蕭蓟薊虏虜虽雖蚀蝕蚁蟻蚕蠶蛎蠣蛮蠻蛰蟄蜗蝸蝇蠅蝉蟬蝼螻衅釁衔銜衬襯袄襖袜襪袭襲裤褲觅覓誉譽誊謄讣訃讥譏讳諱讶訝讽諷诀訣诅詛诈詐诊診词詞译譯试試诞誕诡詭询詢诫誡诬誣诱誘诵誦诺諾谅諒谊誼谎謊谐諧谓謂谦謙谨謹贝貝贞貞负負贡貢责責贤賢账賬贩販贱賤贴貼贷貸贸貿贿賄赁賃赋賦赎贖赐賜赖賴赠贈赵趙趋趨踊踴轩軒辈輩辑輯辖轄辽遼逊遜邓鄧郑鄭酱醬酿釀释釋鉴鑒针針钉釘钓釣钩鉤钻鑽铅鉛铸鑄铺鋪链鏈销銷锄鋤锈鏽锐銳锡錫锤錘锻鍛镰鐮闰閏闲閒闷悶闸閘阀閥阔闊陇隴隶隸雏雛雳靂静靜韦韋韩韓顽頑顿頓颁頒颂頌颇頗颗顆颠顛飘飄饥饑饱飽饲飼饺餃饼餅馒饅驭馭驯馴驰馳驳駁驴驢驶駛驹駒驻駐驼駝骂罵骄驕骆駱骇駭骚騷骤驟鲸鯨鸦鴉鸭鴨鸽鴿鹅鵝鹏鵬鹤鶴与與乱亂争爭亲親圣聖尽盡庞龐灿燦烬燼铠鎧魇魘镖鏢业業奥奧丝絲乡鄉冈岡岚嵐迹跡虾蝦赃贓浒滸峦巒尘塵粤粵炽熾烁爍筝箏拦攔揽攬栖棲涌湧狞獰珑瓏窝窩窥窺篱籬胧朧艰艱荫蔭莺鶯蔷薔蛊蠱蜡蠟袅裊谒謁谴譴赈賑赘贅轿轎辐輻辗輾辙轍辞辭钝鈍钞鈔钧鈞钮鈕钳鉗铜銅铭銘铲鏟锣鑼镀鍍镶鑲闺閨阎閻阐闡霁霽韧韌韵韻颈頸颖穎饪飪馅餡骏駿髅髏鲨鯊鳄鱷鸥鷗鸾鸞鹦鸚鹉鵡龛龕军軍击擊帐帳帜幟儿兒兴興养養冻凍凉涼减減凯凱剂劑劝勸办辦务務劲勁励勵医醫却卻厉厲厨廚参參叹嘆吓嚇听聽启啟坏壞坟墳夸誇娇嬌寝寢岂豈帘簾产產洼窪滩灘滨濱潇瀟瑶瑤瓮甕砚硯谬謬蹒蹣轶軼辕轅鸿鴻龄齡怼懟愤憤懒懶拨撥拧擰搂摟敛斂涤滌渍漬犷獷狈狽猕獼玮瑋畴疇皑皚", m = new Map(); for (let i = 0; i < p.length; i += 2) m.set(p[i], p[i + 1]); return m; })();
@@ -1102,12 +1219,11 @@ function wantThumbs(ids){
 async function pickBGG(bid){
   const id = "bgg-" + bid; add.close();
   if (mine[id] || shared[id]) return openGame(id);
-  const row = (IDX || []).find(g => g.id === bid) || {}, d = await loadShard(bid), b = (d && d.b) || [];
-  if (d) BX[id] = d;
+  const row = (IDX || []).find(g => g.id === bid) || {}, d = await loadShard(bid);
+  if (d) { const {d:desc, ...x} = d; BX[id] = x; DX[id] = desc || ""; }
+  else BX[id] = {n:row.en, y:row.year, k:row.rank};   // 排名 2000 名以後的只有索引裡的名字、年份、排名
   const zh = (d && d.z) || zhPick(row.zs) || (d && d.n) || row.en || "";
-  const en = (d && d.n) || row.en || "", p = (d && d.p) || [];
-  pendingBGG = {id, meta:{bggId:bid, cover:(d && d.img) || "", best:b[0] || null, best2:b.length > 1 ? b[b.length - 1] : null, src:"custom", ...(d && d.r ? {bggRating:d.r, bggRank:d.k || 0} : {})}};
-  openEd(id, {zh, en, year:(d && d.y) || row.year || "", pmin:p[0] || "", pmax:p[1] || "", time:(d && d.t) || "", wt:(d && d.w) || "", tags:[]});
+  openEd(id, {zh, en:(d && d.n) || row.en || "", tags:[]});
 }
 function renderAdd(){
   const raw = $("#a-q").value.trim(), t = raw.toLowerCase(), mt = x => !t || (x.zh||"").toLowerCase().includes(t) || (x.en||"").toLowerCase().includes(t);
@@ -1120,7 +1236,7 @@ function renderAdd(){
   let h = mineHit.map(g => `<li><button type="button" data-open="${esc(g.id)}">${coverHTML(g, "sm")}<span><b>${esc(g.zh)}</b><small>${esc(sub(g))}</small></span><em class="have">已在記錄裡</em></button></li>`).join("");
   h += cat.map(c => `<li><button type="button" data-pick="${esc(c.id)}">${coverHTML(c.cover ? c : Object.assign({}, c, {cover:bxCover(c.id)}), "sm")}<span><b>${esc(c.zh)}</b><small>${esc(info(c))}</small></span></button></li>`).join("");
   $("#addCustom").innerHTML = raw ? `<b>找不到「${esc(raw)}」？</b>自己新增這款遊戲` : "<b>BGG 上找不到？</b>自己新增一款遊戲";
-  const bg = fOn ? {html:"", n:0} : bggRows(raw); h += bg.html;   // 有篩選時不列 BGG（BGG 的遊戲沒有中文類型可以篩）
+  const bg = fOn ? {html:"", n:0} : bggRows(raw); h += bg.html;   // 有篩選時不列 BGG 搜尋結果（索引裡只有名字和排名，沒辦法依人數、類型篩）
   $("#a-res").innerHTML = h || '<li class="none">遊戲庫的都加過了。</li>';
   $("#a-hd").textContent = t || fOn ? `符合的遊戲 ${lib.length + bg.n} 款` : "遊戲庫（朋友評過的排前面，其餘照 BGG 排名）";
 }
