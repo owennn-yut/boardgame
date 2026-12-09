@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "83";
+const APP_VERSION = "84";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -74,7 +74,7 @@ const catalog = CAT.map(r => ({id:slug(r[1]), zh:r[0], en:r[1]}));
 const CATI = Object.fromEntries(catalog.map(c => [c.id, c]));
 // 這些代號對應的 BGG 編號：[BGG 編號, 平均評分, 排名（0＝未排名）, 評分人數]，後三個是還沒讀到 data/bgg.json 時先用的
 let BGG_DATE = "2026/12/7";
-const BGG = {"terraforming-mars":[167791, 8.33, 9, 116147],"gaia-project":[220308, 8.35, 13, 32182],"barrage":[251247, 8.13, 38, 22618],"brass-birmingham":[224517, 8.56, 1, 61369],"orloj":[429405, 7.93, 878, 2621],"ark-nova":[342942, 8.54, 2, 64425],"nucleum":[396790, 8.11, 128, 9346],"lisboa":[161533, 8.16, 71, 13276],"seti-search-for-extraterrestrial-intelligence":[418059, 8.41, 14, 23568],"endeavor-deep-sea":[367966, 8.2, 62, 12527],"terra-mystica":[120677, 8.03, 36, 51649],"agricola":[31260, 7.85, 66, 77607],"a-feast-for-odin":[177736, 8.16, 26, 34589],"great-western-trail":[193738, 8.14, 21, 44363],"through-the-ages-a-new-story-of-civilization":[182028, 8.24, 19, 35395],"power-grid":[2651, 7.8, 76, 70466],"puerto-rico":[3076, 7.9, 58, 75078],"concordia":[124361, 8.07, 30, 46878],"the-castles-of-burgundy":[84876, 8.16, 17, 71198],"scythe":[169786, 8.09, 27, 95410],"root":[237182, 8.07, 34, 67294],"dune-imperium":[316554, 8.41, 6, 60752],"lost-ruins-of-arnak":[312484, 8.09, 29, 59909],"spirit-island":[162886, 8.34, 11, 65723],"gloomhaven":[174430, 8.53, 4, 68095],"eclipse-second-dawn-for-the-galaxy":[246900, 8.38, 23, 18180],"twilight-struggle":[12333, 8.22, 16, 52715],"hansa-teutonica":[43015, 7.76, 146, 17753],"stone-age":[34635, 7.51, 191, 56547],"wingspan":[266192, 7.99, 40, 117124],"7-wonders":[68448, 7.66, 118, 114459],"7-wonders-duel":[173346, 8.07, 24, 111709],"dominion":[36218, 7.6, 147, 97947],"catan":[13, 7.09, 623, 145850],"carcassonne":[822, 7.42, 240, 142730],"ticket-to-ride":[9209, 7.38, 264, 100269],"splendor":[148228, 7.42, 245, 92505],"splendor-duel":[364073, 7.88, 110, 21268],"azul":[230802, 7.71, 101, 112550],"pandemic":[30549, 7.51, 176, 137138],"cartographers":[263918, 7.54, 187, 37466],"patchwork":[163412, 7.57, 150, 75638],"lost-cities":[50, 7.26, 351, 51921],"machi-koro":[143884, 6.59, 1419, 36477],"kingdomino":[204583, 7.29, 337, 54204],"sushi-go":[133473, 6.98, 667, 53636],"citadels":[478, 7.05, 594, 57683],"coup":[131357, 6.97, 729, 53488],"love-letter":[129622, 7.23, 377, 72699],"hanabi":[98778, 7.03, 606, 53519],"the-crew-the-quest-for-planet-nine":[284083, 7.74, 98, 49950],"codenames":[178900, 7.52, 162, 106749],"decrypto":[225694, 7.76, 116, 28575],"the-resistance-avalon":[128882, 7.49, 241, 37329],"one-night-ultimate-werewolf":[147949, 7.03, 698, 31627],"dixit":[39856, 7.18, 444, 72758],"saboteur":[9220, 6.54, 1583, 37224],"incan-gold":[15512, 6.85, 909, 24823],"6-nimmt":[432, 6.99, 672, 33444],"halli-galli":[2944, 5.8, 8129, 3828],"coda":[8946, 6.13, 5102, 2366],"rummikub":[811, 6.54, 1741, 22776],"exploding-kittens":[172225, 6.07, 4077, 43225],"deception-murder-in-hong-kong":[156129, 7.41, 303, 25698],"cluedo":[1294, 5.69, 11096, 22958],"orapa-mine":[424152, 7.52, 1443, 2231],"orapa-space":[448740, 7.95, 3097, 658]};
+const BGG = {"terraforming-mars":[167791, 8.33, 9, 116147],"gaia-project":[220308, 8.35, 13, 32182],"barrage":[251247, 8.13, 38, 22618],"brass-birmingham":[224517, 8.56, 1, 61369],"orloj":[429405, 7.93, 878, 2621],"ark-nova":[342942, 8.54, 2, 64425],"nucleum":[396790, 8.11, 128, 9346],"lisboa":[161533, 8.16, 71, 13276],"seti-search-for-extraterrestrial-intelligence":[418059, 8.41, 14, 23568],"endeavor-deep-sea":[367966, 8.2, 62, 12527],"terra-mystica":[120677, 8.03, 36, 51649],"agricola":[31260, 7.85, 66, 77607],"a-feast-for-odin":[177736, 8.16, 26, 34589],"great-western-trail":[193738, 8.14, 21, 44363],"through-the-ages-a-new-story-of-civilization":[182028, 8.24, 19, 35395],"power-grid":[2651, 7.8, 76, 70466],"puerto-rico":[3076, 7.9, 58, 75078],"concordia":[124361, 8.07, 30, 46878],"the-castles-of-burgundy":[84876, 8.16, 17, 71198],"scythe":[169786, 8.09, 27, 95410],"root":[237182, 8.07, 34, 67294],"dune-imperium":[316554, 8.41, 6, 60752],"lost-ruins-of-arnak":[312484, 8.09, 29, 59909],"spirit-island":[162886, 8.34, 11, 65723],"gloomhaven":[174430, 8.53, 4, 68095],"eclipse-second-dawn-for-the-galaxy":[246900, 8.38, 23, 18180],"twilight-struggle":[12333, 8.22, 16, 52715],"hansa-teutonica":[43015, 7.76, 146, 17753],"stone-age":[34635, 7.51, 191, 56547],"wingspan":[266192, 7.99, 40, 117124],"7-wonders":[68448, 7.66, 118, 114459],"7-wonders-duel":[173346, 8.07, 24, 111709],"dominion":[36218, 7.6, 147, 97947],"catan":[13, 7.09, 623, 145850],"carcassonne":[822, 7.42, 240, 142730],"ticket-to-ride":[9209, 7.38, 264, 100269],"splendor":[148228, 7.42, 245, 92505],"splendor-duel":[364073, 7.88, 110, 21268],"azul":[230802, 7.71, 101, 112550],"pandemic":[30549, 7.51, 176, 137138],"cartographers":[263918, 7.54, 187, 37466],"patchwork":[163412, 7.57, 150, 75638],"lost-cities":[50, 7.26, 351, 51921],"machi-koro":[143884, 6.59, 1419, 36477],"kingdomino":[204583, 7.29, 337, 54204],"sushi-go":[133473, 6.98, 667, 53636],"citadels":[478, 7.05, 594, 57683],"coup":[131357, 6.97, 729, 53488],"love-letter":[129622, 7.23, 377, 72699],"hanabi":[98778, 7.03, 606, 53519],"the-crew-the-quest-for-planet-nine":[284083, 7.74, 98, 49950],"codenames":[178900, 7.52, 162, 106749],"decrypto":[225694, 7.76, 116, 28575],"the-resistance-avalon":[128882, 7.49, 241, 37329],"one-night-ultimate-werewolf":[147949, 7.03, 698, 31627],"dixit":[39856, 7.18, 444, 72758],"saboteur":[9220, 6.54, 1583, 37224],"incan-gold":[15512, 6.85, 909, 24823],"6-nimmt":[432, 6.99, 672, 33444],"halli-galli":[2944, 5.8, 8129, 3828],"coda":[8946, 6.13, 5102, 2366],"rummikub":[811, 6.54, 1741, 22776],"exploding-kittens":[172225, 6.07, 4077, 43225],"deception-murder-in-hong-kong":[156129, 7.41, 303, 25698],"cluedo":[1294, 5.69, 11096, 22958],"orapa-mine":[424152, 7.52, 1443, 2231],"orapa-space":[448740, 7.95, 3097, 658],"orapa-221b":[482386, 0, 0, 0]};
 // 早期記錄的一些遊戲用英文代號當編號（例如 terraforming-mars，見 const BGG），BGG 編號對到這些代號時沿用舊編號，大家的評分才接得上
 const LEGACY = Object.fromEntries(Object.entries(BGG).map(([s, b]) => [b[0], s]));
 const gidOf = bid => LEGACY[bid] || "bgg-" + bid;
@@ -288,7 +288,7 @@ function introFor(id){
   const s = shared[id] || {}, c = CATI[id];
   if (BGG[id] || (/^bgg-/.test(id) && (shared[id] || BX[id]))) {
     const x = BX[id] || {};
-    return Object.assign({id, zh:s.zh || (c && c.zh) || (mine[id] && mine[id].zh) || x.z || x.n || "", en:(c && c.en) || s.en || x.n || "", year:s.year, pmin:s.pmin, pmax:s.pmax, time:s.time, wt:s.wt, cover:s.cover || "", by:s.by, eby:s.eby, eupd:s.eupd},
+    return Object.assign({id, zh:s.zh || (c && c.zh) || (mine[id] && mine[id].zh) || x.z || x.n || "", en:x.n || (c && c.en) || s.en || "", year:s.year, pmin:s.pmin, pmax:s.pmax, time:s.time, wt:s.wt, cover:s.cover || "", by:s.by, eby:s.eby, eupd:s.eupd},
       bggOf(id), bggPart(id), {bggId:bidOf(id), src:"bgg"});
   }
   if (shared[id]) return Object.assign({id}, shared[id], {cats:tags0(shared[id].cats), mechs:tags0(shared[id].mechs), src:"custom"});
@@ -298,8 +298,8 @@ function introFor(id){
   return null;
 }
 const nameOf = uid => (profiles[uid] && profiles[uid].name) || "朋友";
-// 自己新增的遊戲是哪個帳號新增的：顯示那個帳號現在的暱稱（改名會跟著變）。早期網站一開始就有、BGG 上沒有的幾款，算管理者新增的
-const adderOf = id => (shared[id] && shared[id].by) || (CATI[id] && !BGG[id] ? ADMINS[0] || "" : "");
+// 自己新增的遊戲是哪個帳號新增的：顯示那個帳號現在的暱稱（改名會跟著變）
+const adderOf = id => (shared[id] && shared[id].by) || "";
 const acctName = uid => !uid ? "" : me && uid === me.uid ? myName() : nameOf(uid);
 const myName = () => (me && profiles[me.uid] && profiles[me.uid].name) || (me && me.email ? me.email.split("@")[0] : "我");
 const loading = () => !ready.mine;
@@ -1167,9 +1167,6 @@ function libItems(){
   // 索引還沒載入，或排名在 10000 名以後的：舊代號的遊戲、大家加過的 BGG 遊戲、自己新增的遊戲
   for (const c of catalog) if (BGG[c.id] && !m.has(c.id)) m.set(c.id, {id:c.id, bggId:BGG[c.id][0], en:c.en, rank:BGG[c.id][2] || 0});
   for (const [id, g] of Object.entries(shared)) if (!m.has(id)) m.set(id, {id, bggId:bidOf(id), en:g.en || "", year:g.year});
-  // BGG 上沒有、網站一開始就有的（奧拉帕221b）：沒有同名的自訂遊戲才列
-  const same = c => Object.entries(shared).some(([id, g]) => /^c-/.test(id) && [normQ(g.zh), normQ(g.en)].some(k => k && (k === normQ(c.zh) || k === normQ(c.en))));
-  for (const c of catalog) if (!BGG[c.id] && !m.has(c.id) && !same(c)) m.set(c.id, {id:c.id, bggId:0, en:c.en});
   // 朋友有記錄、但不在上面的（只剩朋友記錄、遊戲本身已被管理者刪掉的自訂／BGG 遊戲不列）
   for (const g of Object.values(COMM)) if (!m.has(g.id) && !/^(c|bgg)-/.test(g.id)) m.set(g.id, {id:g.id, bggId:bidOf(g.id), en:g.en || ""});
   for (const it of m.values()) {
