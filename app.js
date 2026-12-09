@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "101";
+const APP_VERSION = "102";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -91,7 +91,7 @@ function needBX(ids){
   const L = ids.filter(id => /^bgg-/.test(id) && !BXasked.has(id)); if (!L.length) return;
   L.forEach(id => BXasked.add(id));
   Promise.all(L.map(id => loadShard(+id.slice(4)).then(d => {
-    if (!d) return false;
+    if (!d) { const b = +id.slice(4); askBGG(b).catch(() => {}); watchPending(id, b); return false; }   // 還沒有資料：請 BGG 補，補好就自動換上
     const {d:_, ...x} = d, was = JSON.stringify(BXC[id] || null);
     BX[id] = x; BXC[id] = x;
     return JSON.stringify(x) !== was;
@@ -1051,7 +1051,7 @@ function renderIntro(){
     + (shared[id] && admin ? '<button type="button" class="lnk" id="introDelBtn">刪除這款遊戲</button>' : "");
   const qa = t.src === "bgg" ? ASKED.get(t.bggId) : 0;    // 負的＝那次登記已經處理過了，還是沒資料
   const asked = !qa ? "" : qa < 0 ? `<span class="askd">已在 ${hhmm(-qa)} 請 BGG 補資料，但 BGG 上沒有這款的詳細資料。管理者可以按「從 BGG 重新抓資料」再試一次。</span>`
-    : `<span class="askd">已在 ${hhmm(qa)} 請 BGG ${FORCED.has(t.bggId) ? "重新抓資料" : "補資料"}，還在排隊。通常 10–20 分鐘內會補上，之後重新打開網站就會看到</span>`;
+    : `<span class="askd">已在 ${hhmm(qa)} 請 BGG ${FORCED.has(t.bggId) ? "重新抓資料" : "補資料"}，還在排隊。通常 10–20 分鐘內會補上，補好會自動換上</span>`;
   // 來源：BGG 的遊戲看上面的 BGG 那格；自己新增的寫出是哪個帳號新增的
   const act = t.src === "bgg" && !btns && !asked ? "" : `<p class="iact">${t.src === "custom" && byLine ? `<span>${byLine}</span>` : ""}${asked}${btns}</p>`;
   // 簡介只有自己新增的遊戲才有（大家填的）；BGG 的英文介紹不放
@@ -1336,7 +1336,8 @@ $("#intro").addEventListener("click", async e => {
     const bid = curIntro.bggId; rb.disabled = true; rb.textContent = "登記中…";
     const r = await Promise.race([askBGG(bid, true).then(() => "ok", x => x), new Promise(res => setTimeout(() => res("slow"), 6000))]);
     if (r === "ok" || r === "slow") {
-      FORCED.add(bid); if (cur === curIntro.id) renderIntro();
+      FORCED.add(bid); PENDING.set(curIntro.id, bid); if (!pollT) pollT = setTimeout(pollPending, 60000);   // 重新抓好也會自動換上
+      if (cur === curIntro.id) renderIntro();
       toast(r === "ok" ? "已登記，大約 10–20 分鐘後會換上 BGG 的最新資料和封面" : "網路比較慢，連上網路後會自動登記");
     } else {
       console.error(r); ASKED.delete(bid); rb.disabled = false; rb.textContent = "登記失敗，再按一次";
@@ -1451,10 +1452,43 @@ async function checkQueued(id, b){
       const d = await loadShard(b);
       if (d) { const {d:_, ...x} = d; BX[id] = x; ASKED.delete(b); }
       else ASKED.set(b, -ASKED.get(b));
-    }
+    } else watchPending(id, b);
   } catch (e) { console.error(e); }
   if (cur === id && ed.open) { curIntro = Object.assign(introFor(id) || curIntro, $("#introEdit").hidden ? {} : {zh:$("#f-zh").value.trim()}); renderIntro(); }
 }
+// 等 BGG 補資料的遊戲（遊戲 ID → BGG 編號）：網站開著時每分鐘看一次補好了沒，補好就直接換上，不用重開網站
+const PENDING = new Map();
+let pollT = 0;
+function watchPending(id, bid){
+  if (BX[id] && BX[id].p) return;
+  PENDING.set(id, bid); if (!pollT) pollT = setTimeout(pollPending, 60000);
+}
+async function pollPending(){
+  pollT = 0; if (!PENDING.size) return;
+  if (document.visibilityState === "visible") {
+    let q = {}; try { q = await fetch("data/bgg-queue.json", {cache:"no-cache"}).then(r => r.ok ? r.json() : {}); } catch (_) {}
+    QDONE = Promise.resolve(q);
+    const got = [];
+    for (const [id, bid] of [...PENDING]) {
+      const done = q[String(bid)] || 0, at = Math.abs(ASKED.get(bid) || 0);
+      if (!done || (at && done < at)) continue;                       // 還沒做到這次登記
+      delete SHARD[String(bid % 64).padStart(2, "0")];
+      const d = await loadShard(bid); PENDING.delete(id);
+      if (d) { const {d:_, ...x} = d; BX[id] = x; BXC[id] = x; ASKED.delete(bid); got.push(id); }
+      else if (ASKED.has(bid)) ASKED.set(bid, -at);                  // 做完了還是沒有：BGG 上沒有這款的資料
+    }
+    if (got.length) {
+      try { localStorage.setItem("bggx.v1", JSON.stringify(BXC)); } catch (_) {}
+      refresh();
+      if (ed.open && got.includes(cur)) { curIntro = Object.assign(introFor(cur) || curIntro, $("#introEdit").hidden ? {} : {zh:$("#f-zh").value.trim()}); renderIntro(); }
+      const nm = id => (introFor(id) || {}).zh || "遊戲";
+      toast(got.length === 1 ? `「${nm(got[0])}」的 BGG 資料補好了` : `${got.length} 款遊戲的 BGG 資料補好了`);
+    }
+  }
+  if (PENDING.size) pollT = setTimeout(pollPending, 60000);
+}
+// 切回網站時馬上看一次
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && PENDING.size) { clearTimeout(pollT); pollPending(); } });
 // 補資料的工作做完的會記在 data/bgg-queue.json（編號 → 處理的是哪一次登記）：做完了還是沒資料，就是 BGG 上沒有
 let QDONE = null;
 const loadQDone = () => QDONE || (QDONE = fetch("data/bgg-queue.json", {cache:"no-cache"}).then(r => r.ok ? r.json() : {}).catch(() => ({})));
@@ -1476,7 +1510,7 @@ async function pickBGG(bid){
   if (mine[id] || shared[id] || CATI[id]) return openGame(id);
   const row = (IDX || []).find(g => g.id === bid) || {}, d = await loadShard(bid), hint = LINK && LINK.bid === bid ? LINK.name : "";
   if (d) { const {d:_, ...x} = d; BX[id] = x; }
-  else { BX[id] = {n:row.en || hint || "BGG #" + bid, y:row.year, k:row.rank}; askBGG(bid).catch(() => {}); }   // 排名 2000 名以後的先只有名字、年份、排名，同時請 BGG 補資料
+  else { BX[id] = {n:row.en || hint || "BGG #" + bid, y:row.year, k:row.rank}; askBGG(bid).catch(() => {}); watchPending(id, bid); }   // 排名 2000 名以後的先只有名字、年份、排名，同時請 BGG 補資料
   const zh = (d && d.z) || zhPick(row.zs) || (d && d.n) || row.en || hint || "";
   openEd(id, {zh, en:(d && d.n) || row.en || hint || "", tags:[]});
 }
