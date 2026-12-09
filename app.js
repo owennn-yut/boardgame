@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "95";
+const APP_VERSION = "96";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -616,7 +616,7 @@ function dragStep(){
     if (x >= r.left && x <= r.right) { ref = x < r.left + r.width / 2 ? b : b.nextElementSibling; hit = true; break; }
     const nx = b.nextElementSibling === sp ? sp.nextElementSibling : b.nextElementSibling;
     const nr = nx && nx.getBoundingClientRect();
-    if (x > r.right && (!nx || nr.top > r.top + 1)) { ref = b.nextElementSibling; hit = true; break; }   // 這層最後一本的右邊
+    if (x > r.right && (!nx || nr.bottom > r.bottom + 1)) { ref = b.nextElementSibling; hit = true; break; }   // 這層最後一本的右邊（同一層的書底部都對齊在木板上，高度不同沒關係）
   }
   if (!hit && others.length && y > others[others.length - 1].getBoundingClientRect().bottom + 13) { ref = null; hit = true; }
   if (hit && ref !== sp && ref !== sp.nextElementSibling) row.insertBefore(sp, ref || null);
