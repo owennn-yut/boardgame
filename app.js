@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "68";
+const APP_VERSION = "69";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -84,19 +84,27 @@ const BGG = {"terraforming-mars":[167791, 8.33, 9, 116147],"gaia-project":[22030
 // 讀到就蓋掉內建的人數、時間、重度、年份、評分和排名，最佳人數改用 BGG 玩家投票，沒有自己的封面就用 BGG 的
 let BX = {}, BGG_LIVE = false;
 const bxCover = id => (BX[id] && BX[id].img) || "";
+function applyBGG(d){
+  const slugOf = Object.fromEntries(Object.entries(BGG).map(([s, b]) => [String(b[0]), s]));
+  for (const [bid, x] of Object.entries(d.games)) {
+    const s = slugOf[bid]; if (!s) continue;
+    BX[s] = x;
+    if (x.r) BGG[s] = [+bid, x.r, x.k || 0, x.u || 0];
+    const c = CATI[s]; if (!c) continue;
+    if (x.p && x.p[0]) c.pmin = x.p[0]; if (x.p && x.p[1]) c.pmax = x.p[1]; if (x.t) c.time = x.t; if (x.w) c.wt = x.w; if (x.y) c.year = x.y;
+  }
+  if (d.date) { const [y, m, dd] = d.date.split("-"); BGG_DATE = `${y}/${+m}/${+dd}`; }
+  BGG_LIVE = true;
+}
+// 先用手機裡存的上一份（馬上就有，不用等網路），再在背景看 GitHub 上有沒有新的；有新的才重畫
 function loadBGG(){
-  fetch("data/bgg.json", {cache:"no-cache"}).then(r => r.ok ? r.json() : null).then(d => {
-    if (!d || !d.games) return;
-    const slugOf = Object.fromEntries(Object.entries(BGG).map(([s, b]) => [String(b[0]), s]));
-    for (const [bid, x] of Object.entries(d.games)) {
-      const s = slugOf[bid]; if (!s) continue;
-      BX[s] = x;
-      if (x.r) BGG[s] = [+bid, x.r, x.k || 0, x.u || 0];
-      const c = CATI[s]; if (!c) continue;
-      if (x.p && x.p[0]) c.pmin = x.p[0]; if (x.p && x.p[1]) c.pmax = x.p[1]; if (x.t) c.time = x.t; if (x.w) c.wt = x.w; if (x.y) c.year = x.y;
-    }
-    if (d.date) { const [y, m, dd] = d.date.split("-"); BGG_DATE = `${y}/${+m}/${+dd}`; }
-    BGG_LIVE = true; refresh();
+  let oldTxt = null;
+  try { oldTxt = localStorage.getItem("bgg.v1"); const old = oldTxt && JSON.parse(oldTxt); if (old && old.games) applyBGG(old); else oldTxt = null; } catch (_) { oldTxt = null; }
+  fetch("data/bgg.json", {cache:"no-cache"}).then(r => r.ok ? r.text() : null).then(txt => {
+    if (!txt || txt === oldTxt) return;
+    const d = JSON.parse(txt); if (!d || !d.games) return;
+    applyBGG(d); refresh();
+    try { localStorage.setItem("bgg.v1", txt); } catch (_) {}
   }).catch(() => {});
 }
 const bggOf = id => { const b = BGG[id]; return b ? {bggId:b[0], bggRating:b[1], bggRank:b[2], bggUsers:b[3]} : {}; };
