@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "96";
+const APP_VERSION = "97";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -171,11 +171,13 @@ function shopsOf(log){
   for (const x of log || []) if (x.w === "shop" && (x.n || "").trim()) { const k = x.n.trim().toLowerCase(), e = m.get(k) || {n:x.n.trim(), c:0}; e.c += x.c === 0 ? 0 : x.c || 1; m.set(k, e); }
   return [...m.values()].slice(0, 30);
 }
+// 管理者可以固定的欄位（BGG 的遊戲）：寫在 fix 裡的就用 games/{id} 裡的值，不用 BGG 的
+const FIXABLE = ["year", "pmin", "pmax", "best", "best2", "time", "wt", "cats", "mechs", "cover", "desc"];
 function normMeta(v){
-  const n = norm(v), list = a => Array.isArray(a) ? a.filter(x => typeof x === "string" && x).map(x => x.slice(0, 12)).slice(0, 8) : [];
+  const n = norm(v), list = a => Array.isArray(a) ? [...new Set(a.filter(x => typeof x === "string" && x).map(x => x.slice(0, 12)))].slice(0, 30) : [];
   let best = numv(v && v.best), best2 = numv(v && v.best2); if (best === null && best2 !== null) [best, best2] = [best2, null];
   if (best !== null && (best < 1 || best > 100)) best = null; if (best === null || best2 === null || best2 <= best || best2 > 100) best2 = null;
-  return {zh:n.zh,en:n.en,year:n.year,pmin:n.pmin,pmax:n.pmax,best,best2,time:n.time,wt:n.wt,cats:list(v && v.cats),mechs:list(v && v.mechs),cover:validCover(v && v.cover),desc:s0(v && v.desc,300).trim(),bggId:(() => { const b = numv(v && v.bggId); return b && b > 0 && b < 1e7 ? Math.round(b) : null; })(),by:s0(v&&v.by,128),eby:s0(v&&v.eby,128),eupd:numv(v&&v.eupd)||0};
+  return {zh:n.zh,en:n.en,year:n.year,pmin:n.pmin,pmax:n.pmax,best,best2,time:n.time,wt:n.wt,cats:list(v && v.cats),mechs:list(v && v.mechs),cover:validCover(v && v.cover),desc:s0(v && v.desc,300).trim(),fix:Array.isArray(v && v.fix) ? [...new Set(v.fix.filter(k => FIXABLE.includes(k)))] : [],bggId:(() => { const b = numv(v && v.bggId); return b && b > 0 && b < 1e7 ? Math.round(b) : null; })(),by:s0(v&&v.by,128),eby:s0(v&&v.eby,128),eupd:numv(v&&v.eupd)||0};
 }
 
 /* ---------- state ---------- */
@@ -285,14 +287,24 @@ function bggPart(id){
   return {year:x.y ?? null, pmin:p[0] ?? null, pmax:p[1] ?? null, time:x.t ?? null, wt:x.w ?? null, bests:x.b || [], cats:bggTax(id, "c"), mechs:bggTax(id, "m"),
     ...(x.img ? {cover:x.img} : {}), ...(x.r ? {bggRating:x.r, bggRank:x.k || 0, bggUsers:x.u} : {})};
 }
+// BGG 的遊戲：BGG 的資料，蓋上管理者固定的欄位（s.fix）；s 是 games/{id}（沒有就是 {}）
+function bggView(id, s){
+  const x = BX[id] || {}, c = CATI[id], fx = new Set(s.fix || []), ov = {};
+  for (const k of fx) {
+    if (k === "best" || k === "best2") { const b = bestsOf({best:s.best, best2:s.best2}); if (b.length) ov.bests = b; }
+    else if (k === "cats" || k === "mechs") ov[k] = tags0(s[k]);
+    else if (s[k] != null && s[k] !== "") ov[k] = s[k];
+  }
+  return Object.assign({id, zh:s.zh || (c && c.zh) || (mine[id] && mine[id].zh) || x.z || x.n || "", en:x.n || (c && c.en) || s.en || "", year:s.year, pmin:s.pmin, pmax:s.pmax, time:s.time, wt:s.wt, cover:s.cover || "", by:s.by, eby:s.eby, eupd:s.eupd},
+    bggOf(id), bggPart(id), ov, {bggId:bidOf(id), src:"bgg", fix:[...fx]});
+}
+// 只有 BGG 的資料（不含管理者改的），編輯時拿來比較哪些欄位改過
+const bggBase = id => Object.assign({year:null, pmin:null, pmax:null, time:null, wt:null, bests:[], cats:[], mechs:[], cover:""}, bggPart(id));
+const amAdmin = () => !!(me && isAdmin(me.uid));
 // src：bgg＝BGG 上的遊戲（中文名大家可以改，其他資料照 BGG）、custom＝大家自己新增的（資料都是大家填的）
 function introFor(id){
   const s = shared[id] || {}, c = CATI[id];
-  if (BGG[id] || (/^bgg-/.test(id) && (shared[id] || BX[id]))) {
-    const x = BX[id] || {};
-    return Object.assign({id, zh:s.zh || (c && c.zh) || (mine[id] && mine[id].zh) || x.z || x.n || "", en:x.n || (c && c.en) || s.en || "", year:s.year, pmin:s.pmin, pmax:s.pmax, time:s.time, wt:s.wt, cover:s.cover || "", by:s.by, eby:s.eby, eupd:s.eupd},
-      bggOf(id), bggPart(id), {bggId:bidOf(id), src:"bgg"});
-  }
+  if (BGG[id] || (/^bgg-/.test(id) && (shared[id] || BX[id]))) return bggView(id, s);
   if (shared[id]) return Object.assign({id}, shared[id], {cats:tags0(shared[id].cats), mechs:tags0(shared[id].mechs), src:"custom"});
   if (c) return Object.assign({}, c, {src:"custom"});
   if (mine[id]) { const m = mine[id]; return {id, zh:m.zh, en:m.en, year:m.year, pmin:m.pmin, pmax:m.pmax, time:m.time, wt:m.wt, src:"custom", by:me && me.uid}; }
@@ -401,7 +413,7 @@ function opsFor(id, o, meta){
   if (isPub(o))
     ops.push({t:"set", p:["reviews", rid], data:{gameId:id, uid:me.uid, zh:o.zh, en:o.en, rating:o.rating, note:o.note, tags:o.tags, played:o.played, want:o.want, upd:o.upd, shops:shopsOf(o.log), ...hasOf(o), ...(o.own === "owned" ? {own:true} : {})}});
   else if (reviews[rid]) ops.push({t:"del", p:["reviews", rid]});
-  if (meta) ops.push({t:"set", p:["games", id], data:{zh:meta.zh, en:meta.en, year:meta.year, pmin:meta.pmin, pmax:meta.pmax, best:meta.best, ...(meta.best2 ? {best2:meta.best2} : {}), time:meta.time, wt:meta.wt, cats:meta.cats, mechs:meta.mechs, cover:meta.cover, ...(meta.desc ? {desc:meta.desc} : {}), ...(meta.bggId ? {bggId:meta.bggId} : {}), by:(shared[id] && shared[id].by) || me.uid, eby:me.uid, eupd:Date.now()}});
+  if (meta) ops.push({t:"set", p:["games", id], data:{zh:meta.zh, en:meta.en, year:meta.year, pmin:meta.pmin, pmax:meta.pmax, best:meta.best, ...(meta.best2 ? {best2:meta.best2} : {}), time:meta.time, wt:meta.wt, cats:meta.cats, mechs:meta.mechs, cover:meta.cover, ...(meta.desc ? {desc:meta.desc} : {}), ...(meta.bggId ? {bggId:meta.bggId} : {}), ...(meta.fix && meta.fix.length ? {fix:meta.fix} : {}), by:(shared[id] && shared[id].by) || me.uid, eby:me.uid, eupd:Date.now()}});
   else if (id.startsWith("c-") && !shared[id] && !COMM[id])
     ops.push({t:"set", p:["games", id], data:{zh:o.zh, en:o.en, year:o.year, pmin:o.pmin, pmax:o.pmax, time:o.time, wt:o.wt, by:me.uid, eby:me.uid, eupd:Date.now()}});
   return ops;
@@ -1039,7 +1051,7 @@ function renderIntro(){
   // 來源：BGG 的遊戲看上面的 BGG 那格；自己新增的寫出是哪個帳號新增的
   const act = t.src === "bgg" && !btns && !asked ? "" : `<p class="iact">${t.src === "custom" && byLine ? `<span>${byLine}</span>` : ""}${asked}${btns}</p>`;
   // 簡介只有自己新增的遊戲才有（大家填的）；BGG 的英文介紹不放
-  const ds = t.src === "custom" ? (t.desc || "").trim() : "";
+  const ds = t.src === "custom" || (t.fix || []).includes("desc") ? (t.desc || "").trim() : "";
   const desc = ds ? `<p class="idesc">${esc(ds)}</p>` : "";
   $("#intro").innerHTML = `<div class="icv" style="--c:${bookColor(id)}">${face}</div><div class="ith"><h3>${esc(t.zh || "未命名")}</h3>${sub(t) ? `<p class="ien">${esc(sub(t))}</p>` : ""}</div>${f.length ? `<div class="facts">${f.join("")}</div>` : ""}${desc}${chips("類型", t.cats)}${chips("機制", t.mechs, 8)}${act}`;
 }
@@ -1053,9 +1065,29 @@ function paintIntroForm(){
 function readIntroForm(){
   const v = k => $("#f-"+k).value.trim(), t = curIntro;
   // 從 BGG 加進來的：只有中文名是大家填的；其他存一份 BGG 的資料，遊戲庫列表不用另外讀 BGG 檔就能顯示
-  if (t.src === "bgg") { const b = bestsOf(t); return normMeta({zh:v("zh"), en:t.en, year:t.year, pmin:t.pmin, pmax:t.pmax, best:b[0], best2:b.length > 1 ? b[b.length - 1] : null, time:t.time, wt:t.wt, cover:t.cover, bggId:t.bggId, by:me.uid}); }
+  if (t.src === "bgg" && !amAdmin()) {
+    const s = shared[cur], zh = s0(v("zh")) || "未命名";
+    if (s) return Object.assign({}, s, {zh});     // 一般人只改中文名，其他（包括管理者固定的欄位）原樣存回去
+    const b = bestsOf(t); return normMeta({zh, en:t.en, year:t.year, pmin:t.pmin, pmax:t.pmax, best:b[0], best2:b.length > 1 ? b[b.length - 1] : null, time:t.time, wt:t.wt, cover:t.cover, bggId:t.bggId, by:me.uid});
+  }
+  if (t.src === "bgg") {
+    // 管理者：跟 BGG 不一樣的欄位就固定下來；清空或改回跟 BGG 一樣，就恢復跟著 BGG
+    const m = normMeta({zh:v("zh"), en:t.en, year:v("year"), pmin:v("pmin"), pmax:v("pmax"), best:v("best"), best2:v("best2"), time:v("time"), wt:v("wt"), cats:inCats, mechs:inMechs, cover:inCover, desc:$("#f-idesc").value, bggId:t.bggId, by:me.uid});
+    const B = bggBase(cur), same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null), sset = a => [...(a || [])].sort(), fix = [];
+    for (const k of ["year", "pmin", "pmax", "time", "wt"]) { if (m[k] != null && !same(m[k], B[k])) fix.push(k); else m[k] = B[k] ?? null; }
+    const fb = bestsOf(m);
+    if (fb.length && !same(fb, B.bests)) fix.push("best", "best2"); else { m.best = B.bests[0] ?? null; m.best2 = B.bests.length > 1 ? B.bests[B.bests.length - 1] : null; }
+    for (const k of ["cats", "mechs"]) { if (m[k].length && !same(sset(m[k]), sset(B[k]))) fix.push(k); else m[k] = []; }
+    if (m.cover && m.cover !== (B.cover || "")) fix.push("cover"); else m.cover = B.cover || "";
+    if (m.desc) fix.push("desc");
+    m.fix = fix; return m;
+  }
   return normMeta({zh:v("zh"), en:v("en"), year:v("year"), pmin:v("pmin"), pmax:v("pmax"), best:v("best"), best2:v("best2"), time:v("time"), wt:v("wt"), cats:inCats, mechs:inMechs, cover:inCover, desc:$("#f-idesc").value, bggId:curIntro.bggId, by:me.uid}); }
-function introChanged(){ curIntro = Object.assign({}, curIntro, curIntro.src === "bgg" ? {zh:$("#f-zh").value.trim()} : readIntroForm(), {by:me.uid}); renderIntro(); }
+function introChanged(){
+  if (curIntro.src === "bgg" && amAdmin()) { const m = readIntroForm(); curIntro = Object.assign(bggView(cur, Object.assign({}, shared[cur] || {}, m)), {zh:m.zh}); }
+  else curIntro = Object.assign({}, curIntro, curIntro.src === "bgg" ? {zh:$("#f-zh").value.trim()} : readIntroForm(), {by:me.uid});
+  renderIntro();
+}
 $("#introEdit").addEventListener("click", e => {
   const c = e.target.closest("[data-icat]"), m = e.target.closest("[data-imech]");
   if (c) { const x = c.dataset.icat; inCats = inCats.includes(x) ? inCats.filter(y => y !== x) : [...inCats, x].slice(0, 8); c.setAttribute("aria-pressed", inCats.includes(x)); introChanged(); }
@@ -1258,11 +1290,18 @@ function openEd(id, base){
   });
   $("#edT").textContent = isNew ? "加入我的記錄" : "遊戲";
   CORE.forEach(k => { $("#f-"+k).value = curIntro[k] ?? ""; }); $("#f-idesc").value = curIntro.desc || "";
-  $("#f-best").value = curIntro.best ?? ""; $("#f-best2").value = curIntro.best2 ?? ""; inCats = [...(curIntro.cats || [])]; inMechs = [...(curIntro.mechs || [])]; inCover = curIntro.cover || "";
+  { const b = bestsOf(curIntro); $("#f-best").value = b[0] ?? ""; $("#f-best2").value = b.length > 1 ? b[b.length - 1] : ""; }
+  inCats = [...(curIntro.cats || [])]; inMechs = [...(curIntro.mechs || [])]; inCover = curIntro.cover || "";
+  { // 管理者改 BGG 遊戲時，每格的提示字寫 BGG 原本的值（清空就恢復用這個）
+    const B = curIntro.src === "bgg" ? bggBase(id) : null, ph = (k, val) => { $("#f-" + k).placeholder = B ? (val != null && val !== "" ? "BGG：" + val : "BGG 沒有") : ""; };
+    ph("year", B && B.year); ph("pmin", B && B.pmin); ph("pmax", B && B.pmax); ph("time", B && B.time); ph("wt", B && B.wt); ph("best", B && B.bests[0]); ph("best2", B && B.bests.length > 1 ? B.bests[B.bests.length - 1] : "");
+    if (!B) { $("#f-pmin").placeholder = "最少"; $("#f-pmax").placeholder = "最多"; $("#f-best").placeholder = "從"; $("#f-best2").placeholder = "到"; }
+    $("#f-idesc").value = curIntro.src === "bgg" ? ((curIntro.fix || []).includes("desc") ? (shared[id] && shared[id].desc) || "" : "") : $("#f-idesc").value;
+  }
   $("#f-icvurl").value = inCover.startsWith("https://") ? inCover : ""; paintIntroForm();
   $("#introEdit").hidden = !(canEditIntro && isNew && !shared[id] && !CATI[id]);   // 剛從 BGG 搜尋加的、自己新增的：先打開讓你填中文名
-  const fromBGG = curIntro.src === "bgg"; $("#introMore").hidden = fromBGG; $("#f-enL").hidden = fromBGG;
-  $("#introHint").textContent = fromBGG ? "中文名稱大家都可以改，其他資料每週從 BGG 更新" : "BGG 上沒有的遊戲，大家都可以補充和修改";
+  const fromBGG = curIntro.src === "bgg", adm = fromBGG && amAdmin(); $("#introMore").hidden = fromBGG && !adm; $("#f-enL").hidden = fromBGG;
+  $("#introHint").textContent = adm ? "管理者可以改所有欄位：改過的會固定用你填的，每週 BGG 更新不會蓋掉；清空或改回跟 BGG 一樣（灰字），就恢復跟著 BGG" : fromBGG ? "中文名稱大家都可以改，其他資料每週從 BGG 更新" : "BGG 上沒有的遊戲，大家都可以補充和修改";
   ["note","price","bought","shop","budget"].forEach(k => { $("#f-"+k).value = g[k] ?? ""; }); paintBought();
   const L0 = g.log && g.log.length ? g.log.map(x => Object.assign({}, x)) : (g.last ? [{d:g.last, w:"", n:"", c:1}] : []), fe = L0.find(x => x.f);
   edLog = L0.filter(x => !x.f); edFirstE = fe ? Object.assign({}, fe) : {d:g.first || today(), w:"", n:"", c:1};

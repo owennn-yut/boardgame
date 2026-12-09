@@ -10,13 +10,13 @@ service cloud.firestore {
     function member() { return signedIn() && (isAdmin() || !gateOn() || exists(/databases/$(database)/documents/members/$(request.auth.uid))); }
     function optStr(d, k, n) { return !(k in d) || d[k] == null || (d[k] is string && d[k].size() <= n); }
     function optNum(d, k) { return !(k in d) || d[k] == null || d[k] is number; }
-    function optList(d, k) { return !(k in d) || d[k] == null || (d[k] is list && d[k].size() <= 8); }
+    function optList(d, k) { return !(k in d) || d[k] == null || (d[k] is list && d[k].size() <= 30); }
     function validGame(d) {
-      return d.keys().hasOnly(['zh', 'en', 'year', 'pmin', 'pmax', 'best', 'best2', 'time', 'wt', 'cats', 'mechs', 'cover', 'desc', 'bggId', 'by', 'eby', 'eupd'])
+      return d.keys().hasOnly(['zh', 'en', 'year', 'pmin', 'pmax', 'best', 'best2', 'time', 'wt', 'cats', 'mechs', 'cover', 'desc', 'bggId', 'fix', 'by', 'eby', 'eupd'])
         && d.zh is string && d.zh.size() <= 200
         && optStr(d, 'en', 200) && optStr(d, 'cover', 200000) && optStr(d, 'desc', 300)
         && optNum(d, 'year') && optNum(d, 'pmin') && optNum(d, 'pmax') && optNum(d, 'best') && optNum(d, 'best2') && optNum(d, 'time') && optNum(d, 'wt') && optNum(d, 'bggId')
-        && optList(d, 'cats') && optList(d, 'mechs') && optNum(d, 'eupd');
+        && optList(d, 'cats') && optList(d, 'mechs') && optList(d, 'fix') && optNum(d, 'eupd');
     }
 
     // 暱稱：登入的人都看得到，只能改自己的
@@ -98,13 +98,17 @@ service cloud.firestore {
     match /games/{gameId} {
       allow read: if member();
       // 大家都可以新增和修改；新增者（by）不能改，最後修改者（eby）一定是自己
+      // fix＝管理者固定的欄位（BGG 的遊戲用管理者填的值，不用 BGG 的）：只有管理者能設定；
+      // 其他人可以改中文名，但不能動 fix 和 fix 裡的欄位
       allow create: if member()
         && request.resource.data.by == me()
         && request.resource.data.get('eby', me()) == me()
+        && (request.resource.data.get('fix', []).size() == 0 || isAdmin())
         && validGame(request.resource.data);
       allow update: if member()
         && request.resource.data.by == resource.data.by
         && request.resource.data.get('eby', '') == me()
+        && (isAdmin() || !request.resource.data.diff(resource.data).affectedKeys().hasAny(resource.data.get('fix', []).concat(['fix'])))
         && validGame(request.resource.data);
       allow delete: if isAdmin();
     }

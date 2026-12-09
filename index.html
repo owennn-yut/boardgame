@@ -699,7 +699,7 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
    <ul>
     <li><b>存檔失敗：</b>畫面上會跳出提醒和原因。若寫著沒有權限，通常是資料庫規則還沒更新，請通知管理者。</li>
     <li><b>畫面是舊的：</b>網站有新版時會自動重新整理一次。還是舊畫面的話，手動重新整理就好。</li>
-    <li><b>遊戲資料有錯：</b>人數、時間、類型等資料來自 BGG，會跟著 BGG 更新。中文名有錯，可以在遊戲頁按「編輯遊戲資料」直接改（早期就有記錄的一些熱門遊戲不能改，請告訴管理者）；自己新增的遊戲，資料都可以改。</li>
+    <li><b>遊戲資料有錯：</b>人數、時間、類型等資料來自 BGG，會跟著 BGG 更新。BGG 沒有或不對的（例如還沒人投重度的新遊戲），管理者可以按「編輯遊戲資料」直接改：改過的欄位會固定用管理者填的，每週更新不會蓋掉；清空或改回跟 BGG 一樣（格子裡的灰字），就恢復跟著 BGG。中文名有錯，可以在遊戲頁按「編輯遊戲資料」直接改（早期就有記錄的一些熱門遊戲不能改，請告訴管理者）；自己新增的遊戲，資料都可以改。</li>
    </ul>
   </section>
  </div>
@@ -746,6 +746,6 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
-<script type="module" src="app.js?v=96"></script>
+<script type="module" src="app.js?v=97"></script>
 </body>
 </html>
