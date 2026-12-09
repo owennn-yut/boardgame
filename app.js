@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "74";
+const APP_VERSION = "75";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -750,13 +750,14 @@ function renderIntro(){
   if (t.time) f.push(`<span>${esc(t.time)} 分鐘</span>`);
   if (t.wt) f.push(`<span>${wl(t.wt)} ${t.wt.toFixed(1)}</span>`);
   if (t.bggRating) f.push(`<a class="bg" href="https://boardgamegeek.com/boardgame/${t.bggId}" target="_blank" rel="noopener"><i class="bgg">BGG</i> ${t.bggRating.toFixed(1)} 分・${t.bggRank ? `第 ${t.bggRank.toLocaleString("en-US")} 名` : "未排名"}</a>`);
-  else if (t.bggId) f.push(`<a class="bg" href="https://boardgamegeek.com/boardgame/${t.bggId}" target="_blank" rel="noopener"><i class="bgg">BGG</i> 看這款 ↗</a>`);
+  else if (t.bggId) f.push(`<a class="bg" href="https://boardgamegeek.com/boardgame/${t.bggId}" target="_blank" rel="noopener"><i class="bgg">BGG</i> 看這款</a>`);
   const chips = (lab, arr) => arr && arr.length ? `<p class="chips"><b>${lab}</b>${arr.map(x => `<i>${esc(x)}</i>`).join("")}</p>` : "";
   const nm = uid => !uid || (me && uid === me.uid) ? "你" : esc(nameOf(uid)) + (isAdmin(uid) ? "（管理者）" : "");
   const byLine = !shared[id] ? "由你新增" : `${nm(t.by)}新增` + (t.eby && t.eby !== t.by ? `・${nm(t.eby)}最後修改` : t.eupd ? "・最後修改" : "") + (t.eupd ? `（${fmtT(t.eupd)}）` : "");
   const note = t.src === "bgg"
     ? `<p class="demo">${t.bggRating ? (BX[id] ? `人數、時間、重度、最佳人數、評分和排名來自 BGG，${BGG_DATE} 更新，點一下可以到 BGG 看這款。` : `BGG 評分和排名是 ${BGG_DATE} 的資料，點一下可以到 BGG 看這款。`) : "這款在 BGG 上沒有對應的條目。"}${t.manual ? (BX[id] ? "類型、機制是手動整理的中文分類，簡介是另外寫的中文說明。" : "類型、機制、最佳人數是手動整理的；簡介是另外寫的中文說明。") : ""}</p>`
-    : `<p class="demo">${t.bggId ? `從 BGG 加入${BX[id] ? `，評分和排名每週更新（${BGG_DATE}）` : ""}・` : "BGG 上沒有這款・"}${byLine}${canEditIntro && $("#introEdit").hidden ? '<button type="button" class="lnk" id="introEditBtn">編輯遊戲資料</button>' : ""}${shared[id] && me && isAdmin(me.uid) ? '<button type="button" class="lnk" id="introDelBtn">刪除這款遊戲</button>' : ""}</p>`;
+    : t.bggId ? `<p class="iact">${canEditIntro && $("#introEdit").hidden ? '<button type="button" class="lnk" id="introEditBtn">編輯遊戲資料</button>' : ""}${shared[id] && me && isAdmin(me.uid) ? '<button type="button" class="lnk" id="introDelBtn">刪除這款遊戲</button>' : ""}</p>`
+    : `<p class="demo">BGG 上沒有這款・${byLine}${canEditIntro && $("#introEdit").hidden ? '<button type="button" class="lnk" id="introEditBtn">編輯遊戲資料</button>' : ""}${shared[id] && me && isAdmin(me.uid) ? '<button type="button" class="lnk" id="introDelBtn">刪除這款遊戲</button>' : ""}</p>`;
   $("#intro").innerHTML = `<div class="icv" style="--c:${bookColor(id)}">${face}</div><div class="ith"><h3>${esc(t.zh || "未命名")}</h3>${sub(t) ? `<p class="ien">${esc(sub(t))}</p>` : ""}</div>${f.length ? `<div class="facts">${f.join("")}</div>` : ""}${DESC[id] || t.desc ? `<p class="idesc">${esc(DESC[id] || t.desc)}</p>` : ""}${chips("類型", t.cats)}${chips("機制", t.mechs)}${note}`;
 }
 let inCats = [], inMechs = [], inCover = "";
@@ -1084,10 +1085,19 @@ function bggRows(raw){
   hits.sort((a, b) => a[0] - b[0] || a[1].rank - b[1].rank);
   const L = hits.slice(0, 25).map(([, g]) => g);
   if (!L.length) return {html:"", n:0};
+  wantThumbs(L.map(g => g.id));
   return {n:hits.length, html:`<li class="sec">BGG 上的遊戲${hits.length > L.length ? `（先列前 ${L.length} 款，打更完整的名字可以縮小範圍）` : ""}</li>` + L.map(g => { const zh = zhPick(g.zs);
     // 是靠別的中文名對到的（例如《星球大戰：叛亂》又叫「起義軍」），就把那個名字也列出來
     const aka = cj ? (g.zs ? g.zs.split("|") : []).map(toTrad).find(v => v !== zh && (normQ(v).includes(q) || subseq(q, normQ(v)))) : "";
-    return `<li><button type="button" data-bgg="${g.id}">${coverHTML({id:"bgg-" + g.id, zh:zh || g.en}, "sm")}<span><b>${esc(zh || g.en)}</b><small>${esc([aka ? `又名「${aka}」` : "", zh ? g.en : "", g.year || "", "BGG 第 " + g.rank.toLocaleString("en-US") + " 名"].filter(Boolean).join(" · "))}</small></span><em class="have">BGG</em></button></li>`; }).join("")};
+    return `<li><button type="button" data-bgg="${g.id}">${coverHTML({id:"bgg-" + g.id, zh:zh || g.en, cover:THUMB[g.id] || ""}, "sm")}<span><b>${esc(zh || g.en)}</b><small>${esc([aka ? `又名「${aka}」` : "", zh ? g.en : "", g.year || "", "BGG 第 " + g.rank.toLocaleString("en-US") + " 名"].filter(Boolean).join(" · "))}</small></span><em class="have">BGG</em></button></li>`; }).join("")};
+}
+// 搜尋結果的縮圖：前 2000 名的詳細資料裡有，讀完那幾片再重畫一次（讀過的會記住）
+const THUMB = {};
+function wantThumbs(ids){
+  const need = ids.filter(id => !(id in THUMB)); if (!need.length) return;
+  need.forEach(id => { THUMB[id] = ""; });
+  Promise.all(need.map(id => loadShard(id).then(d => { if (d && d.img) THUMB[id] = d.img; return !!(d && d.img); })))
+    .then(got => { if (got.some(Boolean) && add.open) renderAdd(); });
 }
 async function pickBGG(bid){
   const id = "bgg-" + bid; add.close();
@@ -1096,7 +1106,7 @@ async function pickBGG(bid){
   if (d) BX[id] = d;
   const zh = (d && d.z) || zhPick(row.zs) || (d && d.n) || row.en || "";
   const en = (d && d.n) || row.en || "", p = (d && d.p) || [];
-  pendingBGG = {id, meta:{bggId:bid, cover:(d && d.img) || "", best:b[0] || null, best2:b.length > 1 ? b[b.length - 1] : null, src:"custom"}};
+  pendingBGG = {id, meta:{bggId:bid, cover:(d && d.img) || "", best:b[0] || null, best2:b.length > 1 ? b[b.length - 1] : null, src:"custom", ...(d && d.r ? {bggRating:d.r, bggRank:d.k || 0} : {})}};
   openEd(id, {zh, en, year:(d && d.y) || row.year || "", pmin:p[0] || "", pmax:p[1] || "", time:(d && d.t) || "", wt:(d && d.w) || "", tags:[]});
 }
 function renderAdd(){
@@ -1108,7 +1118,7 @@ function renderAdd(){
   const fOn = fCount(lfl) > 0, mineHit = t ? all().filter(g => mt(g) && matchF(g, lfl)).slice(0,5) : [], cat = lib.slice(0, t || fOn ? 60 : 80);
   const info = c => [c.en && c.en !== c.zh ? c.en : "", c.year || "", players(c), BGG[c.id] ? "BGG " + BGG[c.id][1].toFixed(1) : "", commLine(c.id)].filter(Boolean).join(" · ");
   let h = mineHit.map(g => `<li><button type="button" data-open="${esc(g.id)}">${coverHTML(g, "sm")}<span><b>${esc(g.zh)}</b><small>${esc(sub(g))}</small></span><em class="have">已在記錄裡</em></button></li>`).join("");
-  h += cat.map(c => `<li><button type="button" data-pick="${esc(c.id)}">${coverHTML(c, "sm")}<span><b>${esc(c.zh)}</b><small>${esc(info(c))}</small></span></button></li>`).join("");
+  h += cat.map(c => `<li><button type="button" data-pick="${esc(c.id)}">${coverHTML(c.cover ? c : Object.assign({}, c, {cover:bxCover(c.id)}), "sm")}<span><b>${esc(c.zh)}</b><small>${esc(info(c))}</small></span></button></li>`).join("");
   $("#addCustom").innerHTML = raw ? `<b>找不到「${esc(raw)}」？</b>自己新增這款遊戲` : "<b>BGG 上找不到？</b>自己新增一款遊戲";
   const bg = fOn ? {html:"", n:0} : bggRows(raw); h += bg.html;   // 有篩選時不列 BGG（BGG 的遊戲沒有中文類型可以篩）
   $("#a-res").innerHTML = h || '<li class="none">遊戲庫的都加過了。</li>';
