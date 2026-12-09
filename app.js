@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "89";
+const APP_VERSION = "90";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -510,7 +510,7 @@ const CJK_CH = /[\u3000-\u303f\u3400-\u9fff\uff00-\uffef]/;
 function spineTitle(name, room){
   const t = String(name || ""), cjk = CJK_CH.test(t);
   // 每個字大約佔幾個字高：中文 1；中文書名裡直排的英數 1；躺著排的英文（Cinzel 大寫字型）窄很多
-  const u = ch => CJK_CH.test(ch) ? 1 : ch === " " ? (cjk ? .3 : .25) : /[A-Za-z0-9]/.test(ch) ? (cjk ? 1 : /[A-Z]/.test(ch) ? .52 : .45) : .5;
+  const u = ch => CJK_CH.test(ch) ? 1 : ch === " " ? (cjk ? .3 : .25) : /[A-Za-z0-9]/.test(ch) ? (cjk ? 1.05 : /[A-Z]/.test(ch) ? .52 : .45) : .5;
   const units = [...t].reduce((n, ch) => n + u(ch), 0) || 1;
   let fs = Math.floor(room / units - 1);              // 每個字多 1px 字距
   if (fs < 13) fs = Math.floor(room / units);        // 13px 以下拿掉字距（見 boxHTML），可以再大一點
