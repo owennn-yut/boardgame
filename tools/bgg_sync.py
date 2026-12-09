@@ -8,18 +8,19 @@ GitHub Actions 每週跑一次。token 放在 repo secret BGG_TOKEN，不會出�
   app.js 裡的 const BGG：內建 70 款的 BGG 編號
   data/bgg-ranks.json：BGG 排名資料（data_dumps/bg_ranks）前 10000 名的本體遊戲
 輸出
-  data/bgg.json         內建遊戲的資料（每次打開網站都會讀，所以只放內建的）
+  data/bgg.json         內建遊戲的資料（每次打開網站都會讀，所以只放內建的，也不放簡介）
   data/bgg-index.json   搜尋用：前 10000 名的編號、英文名、年份、排名、中文名
   data/bgg-d/NN.json    前 TOP 名＋內建遊戲的詳細資料，依編號分 64 個小檔，新增遊戲時才讀
 
 用法：BGG_TOKEN=... python3 tools/bgg_sync.py            （在 repo 根目錄跑）
       python3 tools/bgg_sync.py --parse sample.xml       （只解析本機的 XML，測試用）
 """
-import datetime, json, os, re, sys, time, urllib.error, urllib.request
+import datetime, html, json, os, re, sys, time, urllib.error, urllib.request
 import xml.etree.ElementTree as ET
 
 API = "https://boardgamegeek.com/xmlapi2/thing?stats=1&id="
-TOP = 2000          # 前幾名抓詳細資料（封面、人數、時間、重度、最佳人數、中文名）
+TOP = 2000          # 前幾名抓詳細資料（封面、人數、時間、重度、最佳人數、中文名、類型、機制、簡介）
+DESC_MAX = 900      # 簡介最多留幾個字（BGG 的介紹很長，網站上只放開頭幾段）
 SHARDS = 64
 
 # 判斷中文名是繁體還是簡體用的常見字（只求大致分得出來）
@@ -103,6 +104,28 @@ def chinese_names(item):
     return names, (max(trad, key=score) if trad else "")
 
 
+def description(item):
+    """BGG 的介紹：把 &#10; 等轉回文字，留開頭幾段，太長就在句號處截斷"""
+    t = html.unescape(html.unescape(item.findtext("description") or "")).replace("\r", "")
+    paras = [re.sub(r"\s+", " ", p).strip() for p in re.split(r"\n+", t)]
+    out, n = [], 0
+    for p in (p for p in paras if p):
+        if n + len(p) <= DESC_MAX:
+            out.append(p); n += len(p) + 2; continue
+        if not out:                                  # 第一段就太長：截在最後一個句號
+            cut = p[:DESC_MAX]
+            m = max(cut.rfind(". "), cut.rfind("! "), cut.rfind("? "))
+            out.append((cut[:m + 1] if m > DESC_MAX // 3 else cut.rsplit(" ", 1)[0]) + " …")
+        else:
+            out[-1] += " …"
+        break
+    return "\n\n".join(out)
+
+
+def links(item, kind):
+    return [l.get("value") for l in item.findall("link[@type='%s']" % kind) if l.get("value")]
+
+
 def parse(xml_bytes):
     games = {}
     for it in ET.fromstring(xml_bytes).findall("item"):
@@ -122,6 +145,9 @@ def parse(xml_bytes):
             "u": num(it, st + "usersrated", int),
             "b": best_counts(it),
             "img": (it.findtext("thumbnail") or "").strip(),
+            "c": links(it, "boardgamecategory"),
+            "m": links(it, "boardgamemechanic"),
+            "d": description(it),
             "zs": zs,
         }
         games[it.get("id")] = {k: v for k, v in g.items() if v not in (None, "", [], [None, None])}
@@ -150,9 +176,9 @@ def main():
         if i and i % 400 == 0:
             print("已抓 %d / %d" % (i, len(ids)), flush=True)
     today = datetime.date.today().isoformat()
-    slim = lambda g: {k: v for k, v in g.items() if k != "zs"}
-    # 內建遊戲：每次打開網站都會讀
-    dump("data/bgg.json", {"date": today, "games": {str(i): slim(games[str(i)]) for i in catalog if str(i) in games}})
+    slim = lambda g, drop=("zs",): {k: v for k, v in g.items() if k not in drop}
+    # 內建遊戲：每次打開網站都會讀，所以不放簡介（簡介在分片裡，打開那款才讀）
+    dump("data/bgg.json", {"date": today, "games": {str(i): slim(games[str(i)], ("zs", "d")) for i in catalog if str(i) in games}})
     # 詳細資料分片：新增遊戲時才讀那一片
     shards = {}
     for k, g in games.items():
