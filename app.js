@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "94";
+const APP_VERSION = "95";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -1033,7 +1033,9 @@ function renderIntro(){
   const btns = (canEditIntro && $("#introEdit").hidden ? '<button type="button" class="lnk" id="introEditBtn">編輯遊戲資料</button>' : "")
     + (admin && t.src === "bgg" && t.bggId ? (FORCED.has(t.bggId) ? '<button type="button" class="lnk ok" disabled>✓ 已登記重新抓資料</button>' : '<button type="button" class="lnk" id="introBggBtn">從 BGG 重新抓資料</button>') : "")
     + (shared[id] && admin ? '<button type="button" class="lnk" id="introDelBtn">刪除這款遊戲</button>' : "");
-  const asked = t.src === "bgg" && ASKED.has(t.bggId) ? `<span class="askd">已在 ${hhmm(ASKED.get(t.bggId))} 請 BGG ${FORCED.has(t.bggId) ? "重新抓資料" : "補資料"}，大約 10–20 分鐘後重新打開網站就會看到</span>` : "";
+  const qa = t.src === "bgg" ? ASKED.get(t.bggId) : 0;    // 負的＝那次登記已經處理過了，還是沒資料
+  const asked = !qa ? "" : qa < 0 ? `<span class="askd">已在 ${hhmm(-qa)} 請 BGG 補資料，但 BGG 上沒有這款的詳細資料。管理者可以按「從 BGG 重新抓資料」再試一次。</span>`
+    : `<span class="askd">已在 ${hhmm(qa)} 請 BGG ${FORCED.has(t.bggId) ? "重新抓資料" : "補資料"}，還在排隊。通常 10–20 分鐘內會補上，之後重新打開網站就會看到</span>`;
   // 來源：BGG 的遊戲看上面的 BGG 那格；自己新增的寫出是哪個帳號新增的
   const act = t.src === "bgg" && !btns && !asked ? "" : `<p class="iact">${t.src === "custom" && byLine ? `<span>${byLine}</span>` : ""}${asked}${btns}</p>`;
   // 簡介只有自己新增的遊戲才有（大家填的）；BGG 的英文介紹不放
@@ -1250,7 +1252,7 @@ function openEd(id, base){
   if (isNew && /^bgg-/.test(id) && !shared[id]) curIntro.zh = g.zh;   // 剛從 BGG 搜尋選的：中文名用搜尋時挑好的
   // 從 BGG 加進來的遊戲：資料在分片裡，還沒讀過就讀
   if (/^bgg-/.test(id) && !BX[id]) loadShard(+id.slice(4)).then(d => {
-    if (!d) { const b = +id.slice(4); if (!ASKED.has(b)) askBGG(b).then(() => { if (cur === id && ed.open) renderIntro(); }).catch(() => {}); return; }
+    if (!d) { const b = +id.slice(4); if (!ASKED.has(b)) checkQueued(id, b); return; }
     const {d:_, ...x} = d; BX[id] = x;
     if (cur === id && ed.open) { const zh = $("#introEdit").hidden ? null : $("#f-zh").value.trim(); curIntro = Object.assign(introFor(id) || curIntro, zh ? {zh} : {}); renderIntro(); }
   });
@@ -1287,7 +1289,7 @@ $("#intro").addEventListener("click", async e => {
   if (rb) {
     // 按下去馬上有反應：先變「登記中…」，成功後按鈕變成「✓ 已登記」，上面多一行說明；網路太慢就先當作已送出（連上網路後會自動送）
     const bid = curIntro.bggId; rb.disabled = true; rb.textContent = "登記中…";
-    const r = await Promise.race([askBGG(bid).then(() => "ok", x => x), new Promise(res => setTimeout(() => res("slow"), 6000))]);
+    const r = await Promise.race([askBGG(bid, true).then(() => "ok", x => x), new Promise(res => setTimeout(() => res("slow"), 6000))]);
     if (r === "ok" || r === "slow") {
       FORCED.add(bid); if (cur === curIntro.id) renderIntro();
       toast(r === "ok" ? "已登記，大約 10–20 分鐘後會換上 BGG 的最新資料和封面" : "網路比較慢，連上網路後會自動登記");
@@ -1385,9 +1387,34 @@ function loadShard(bid){
   return SHARD[n].then(d => (d && d.games && d.games[String(bid)]) || null);
 }
 // 請 BGG 補資料：登記到 Firestore 的 bggq，GitHub Actions 每 10 分鐘抓一次（瀏覽器不能直接跟 BGG 拿資料）
-const ASKED = new Map(), FORCED = new Set();       // 這次打開網站後登記過的：BGG 編號 → 登記時間；FORCED＝管理者按了重新抓
-const askBGG = bid => { ASKED.set(bid, Date.now()); return api.commit([{t:"set", p:["bggq", String(bid)], data:{at:Date.now()}}]); };
-const hhmm = ms => { const d = new Date(ms); return d.getHours() + ":" + String(d.getMinutes()).padStart(2, "0"); };
+// 已經有人登記過、還在排隊的就不再登記，時間維持第一次登記的那一刻；管理者按「從 BGG 重新抓資料」才會用新的時間再登記一次
+const ASKED = new Map(), FORCED = new Set();       // BGG 編號 → 登記時間；FORCED＝管理者這次按了重新抓
+async function askBGG(bid, force){
+  if (!force) {
+    try { const q = await api.get("bggq", String(bid)); if (q && q.at) { ASKED.set(bid, q.at); return; } } catch (_) {}
+  }
+  const at = Date.now(); ASKED.set(bid, at);
+  return api.commit([{t:"set", p:["bggq", String(bid)], data:{at}}]);
+}
+// 打開一款還沒有 BGG 資料的遊戲：登記補資料（已經登記過就沿用原本的時間）；那次登記已經處理過的話，重讀一次最新的分片，
+// 有資料就直接顯示，還是沒有才說 BGG 上沒有
+async function checkQueued(id, b){
+  try {
+    const [, q] = await Promise.all([askBGG(b), loadQDone()]);
+    if ((q[String(b)] || 0) >= (ASKED.get(b) || Infinity)) {
+      const n = String(b % 64).padStart(2, "0"); delete SHARD[n];
+      const d = await loadShard(b);
+      if (d) { const {d:_, ...x} = d; BX[id] = x; ASKED.delete(b); }
+      else ASKED.set(b, -ASKED.get(b));
+    }
+  } catch (e) { console.error(e); }
+  if (cur === id && ed.open) { curIntro = Object.assign(introFor(id) || curIntro, $("#introEdit").hidden ? {} : {zh:$("#f-zh").value.trim()}); renderIntro(); }
+}
+// 補資料的工作做完的會記在 data/bgg-queue.json（編號 → 處理的是哪一次登記）：做完了還是沒資料，就是 BGG 上沒有
+let QDONE = null;
+const loadQDone = () => QDONE || (QDONE = fetch("data/bgg-queue.json", {cache:"no-cache"}).then(r => r.ok ? r.json() : {}).catch(() => ({})));
+const hhmm = ms => { const d = new Date(ms), t = d.getHours() + ":" + String(d.getMinutes()).padStart(2, "0");
+  return new Date().toDateString() === d.toDateString() ? t : `${d.getMonth() + 1}/${d.getDate()} ${t}`; };
 const isCJK = s => /[\u4e00-\u9fff]/.test(s);
 const subseq = (q, s) => { let i = 0; for (const c of s) if (c === q[i]) i++; return i === q.length; };
 const zhPick = zs => { const L = zs ? zs.split("|") : []; return L.find(v => toTrad(v) === v) || toTrad(L[0] || ""); };   // 有繁體名用繁體，只有簡體就轉成繁體

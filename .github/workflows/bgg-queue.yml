@@ -3,7 +3,7 @@
 name: BGG 補資料
 on:
   schedule:
-    - cron: "*/10 * * * *"
+    - cron: "3-59/10 * * * *"    # 每 10 分鐘（避開整點，整點 GitHub 最忙、排程常被延後或跳過）
   workflow_dispatch:
 permissions:
   contents: write
