@@ -252,6 +252,7 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area
 .cover:not(.pic)::after{content:"";position:absolute;inset:5px 5px 5px 8px;border:1px solid rgba(201,162,74,.75);border-radius:1px;pointer-events:none}
 .cover:not(.pic)>span{background:linear-gradient(90deg,#b8862b,#f7e7a6 45%,#d9ad45 60%,#9c7023);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 1px 1px rgba(0,0,0,.7))}
 .cover.sm{width:36px;font-size:17px;flex:none}.cover.sm:not(.pic)::after{inset:3px 3px 3px 6px}
+.cover.pic>span{display:none}.cover.pic img{display:block;width:100%;height:100%;object-fit:cover}.icv .ph[hidden]{display:none}
 .cover.pic{aspect-ratio:1;background:var(--soft);box-shadow:1px 2px 4px rgba(0,0,0,.2);overflow:hidden}
 .cover img{display:block;width:100%;height:100%;object-fit:cover}
 .cb{display:flex;flex-direction:column;gap:2px}
@@ -294,7 +295,7 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area
 .seg3.pf{grid-template-columns:repeat(3,auto)}
 .pf button{padding:0 16px;height:38px}
 </style>
-<footer class="band foot"><div class="in"><span id="mode">載入中…</span><button type="button" class="lnk" data-help>使用說明</button><span>BGG 評分和排名資料來源：<a href="https://boardgamegeek.com" target="_blank" rel="noopener">BoardGameGeek</a>（2026/12/7）・人數、時間、重度是約值</span></div></footer>
+<footer class="band foot"><div class="in"><span id="mode">載入中…</span><button type="button" class="lnk" data-help>使用說明</button><span class="bggsrc">遊戲資料每週從 BoardGameGeek 更新<a class="pbgg" href="https://boardgamegeek.com" target="_blank" rel="noopener" aria-label="Powered by BGG，前往 BoardGameGeek"><picture><source srcset="icons/powered-by-bgg.webp" type="image/webp"><img src="icons/powered-by-bgg.png" alt="Powered by BGG" width="168" height="38"></picture></a></span></div></footer>
 
 <style>
 dialog{width:min(620px,calc(100% - 24px));max-height:min(92svh,920px);padding:0;border:0;border-radius:18px;background:var(--bg);color:var(--ink);box-shadow:0 24px 70px rgba(0,0,0,.4)}
@@ -351,7 +352,7 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
 .facts{display:flex;flex-wrap:wrap;gap:6px;font-size:14px}
 .facts span,.facts a{padding:3px 10px;border-radius:8px;background:var(--soft);white-space:nowrap}
 .facts a{color:inherit;text-decoration:none}.facts a::after{content:" ↗";color:var(--mute)}
-.foot a{color:inherit}
+.foot a{color:inherit}.bggsrc{display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap}.pbgg{display:inline-flex}.pbgg img{display:block;height:38px;width:auto}
 .facts .bg{background:light-dark(#fde7d9,#3a2418)}
 .chips{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0;font-size:13px}
 .chips b{color:var(--mute);margin-right:4px}
@@ -560,7 +561,7 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
    <h4>遊戲介紹</h4>
    <ul>
     <li><b>基本資料：</b>人數、最佳人數、時間、重度、類型和機制。這部分不能改，資料來自 BGG。</li>
-    <li><b>BGG 評分和排名：</b>點一下會打開這款遊戲的 BGG 頁面。</li>
+    <li><b>BGG 資料：</b>封面、人數、時間、重度、最佳人數（BGG 玩家投票）、評分和排名每週一從 BGG 自動更新，點 BGG 那格會打開這款的 BGG 頁面。類型、機制和簡介是另外整理的中文版。</li>
     <li><b>大家的評分：</b>朋友的平均分數、幾人玩過、幾人想玩，以及大家的心得。</li>
     <li><b>朋友提到的桌遊店：</b>朋友說店裡有這款、或在那裡玩過的桌遊店，分開標示。在那裡玩過不代表店裡有，可能是朋友自己帶去的。</li>
    </ul>
@@ -678,6 +679,6 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
-<script type="module" src="app.js?v=67"></script>
+<script type="module" src="app.js?v=68"></script>
 </body>
 </html>
