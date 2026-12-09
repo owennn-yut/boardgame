@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "90";
+const APP_VERSION = "91";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -877,9 +877,13 @@ function renderIntro(){
   const chips = (lab, arr, max) => arr && arr.length ? `<p class="chips${max && arr.length > max + 1 ? " cut" : ""}"><b>${lab}</b>${arr.map((x, i) => `<i${max && i >= max ? ' class="cx"' : ""}>${esc(x)}</i>`).join("")}${max && arr.length > max + 1 ? `<button type="button" class="lnk" data-unfold>還有 ${arr.length - max} 個</button>` : ""}</p>` : "";
   const by = t.by || adderOf(id), nm = uid => esc(acctName(uid));
   const byLine = !by || (!shared[id] && !CATI[id]) ? "" : `${nm(by)} 新增` + (t.eby && t.eby !== by ? `・${nm(t.eby)} 最後修改` : t.eupd ? "・最後修改" : "") + (t.eupd ? `（${fmtT(t.eupd)}）` : "");
-  const btns = (canEditIntro && $("#introEdit").hidden ? '<button type="button" class="lnk" id="introEditBtn">編輯遊戲資料</button>' : "") + (shared[id] && me && isAdmin(me.uid) ? '<button type="button" class="lnk" id="introDelBtn">刪除這款遊戲</button>' : "");
+  const admin = me && isAdmin(me.uid);
+  const btns = (canEditIntro && $("#introEdit").hidden ? '<button type="button" class="lnk" id="introEditBtn">編輯遊戲資料</button>' : "")
+    + (admin && t.src === "bgg" && t.bggId ? '<button type="button" class="lnk" id="introBggBtn">從 BGG 重新抓資料</button>' : "")
+    + (shared[id] && admin ? '<button type="button" class="lnk" id="introDelBtn">刪除這款遊戲</button>' : "");
+  const asked = t.src === "bgg" && ASKED.has(t.bggId) ? "<span>已請 BGG 補資料，大約 10–20 分鐘後重新打開網站就會看到</span>" : "";
   // 來源：BGG 的遊戲看上面的 BGG 那格；自己新增的寫出是哪個帳號新增的
-  const act = t.src === "bgg" && !btns ? "" : `<p class="iact">${t.src === "custom" && byLine ? `<span>${byLine}</span>` : ""}${btns}</p>`;
+  const act = t.src === "bgg" && !btns && !asked ? "" : `<p class="iact">${t.src === "custom" && byLine ? `<span>${byLine}</span>` : ""}${asked}${btns}</p>`;
   // 簡介只有自己新增的遊戲才有（大家填的）；BGG 的英文介紹不放
   const ds = t.src === "custom" ? (t.desc || "").trim() : "";
   const desc = ds ? `<p class="idesc">${esc(ds)}</p>` : "";
@@ -1094,7 +1098,7 @@ function openEd(id, base){
   if (isNew && /^bgg-/.test(id) && !shared[id]) curIntro.zh = g.zh;   // 剛從 BGG 搜尋選的：中文名用搜尋時挑好的
   // 從 BGG 加進來的遊戲：資料在分片裡，還沒讀過就讀
   if (/^bgg-/.test(id) && !BX[id]) loadShard(+id.slice(4)).then(d => {
-    if (!d) return;
+    if (!d) { const b = +id.slice(4); if (!ASKED.has(b)) askBGG(b).then(() => { if (cur === id && ed.open) renderIntro(); }).catch(() => {}); return; }
     const {d:_, ...x} = d; BX[id] = x;
     if (cur === id && ed.open) { const zh = $("#introEdit").hidden ? null : $("#f-zh").value.trim(); curIntro = Object.assign(introFor(id) || curIntro, zh ? {zh} : {}); renderIntro(); }
   });
@@ -1127,6 +1131,13 @@ function openEd(id, base){
 function openGame(id){ if (mine[id]) return openEd(id); const m = introFor(id); if (m && okId(id)) openEd(id, {zh:m.zh, en:m.en, year:m.year, pmin:m.pmin, pmax:m.pmax, time:m.time, wt:m.wt, tags:[]}); }
 let gDelArm = false;
 $("#intro").addEventListener("click", async e => {
+  const rb = e.target.closest("#introBggBtn");
+  if (rb) {
+    rb.disabled = true;
+    try { await askBGG(curIntro.bggId); toast("已登記，大約 10–20 分鐘後會換上 BGG 的最新資料和封面"); renderIntro(); }
+    catch (x) { console.error(x); rb.disabled = false; toast("登記失敗：" + ((x && x.code) || "")); }
+    return;
+  }
   const del = e.target.closest("#introDelBtn");
   if (del) {
     if (!gDelArm) { gDelArm = true; del.textContent = "確定刪除？大家都看不到這款的介紹了"; return; }
@@ -1211,9 +1222,12 @@ function loadIndex(){
 }
 function loadShard(bid){
   const n = String(bid % 64).padStart(2, "0");
-  SHARD[n] = SHARD[n] || fetch(`data/bgg-d/${n}.json`).then(r => r.ok ? r.json() : null).catch(() => null);
+  SHARD[n] = SHARD[n] || fetch(`data/bgg-d/${n}.json`, {cache:"no-cache"}).then(r => r.ok ? r.json() : null).catch(() => null);
   return SHARD[n].then(d => (d && d.games && d.games[String(bid)]) || null);
 }
+// 請 BGG 補資料：登記到 Firestore 的 bggq，GitHub Actions 每 10 分鐘抓一次（瀏覽器不能直接跟 BGG 拿資料）
+const ASKED = new Set();
+const askBGG = bid => { ASKED.add(bid); return api.commit([{t:"set", p:["bggq", String(bid)], data:{at:Date.now()}}]); };
 const isCJK = s => /[\u4e00-\u9fff]/.test(s);
 const subseq = (q, s) => { let i = 0; for (const c of s) if (c === q[i]) i++; return i === q.length; };
 const zhPick = zs => { const L = zs ? zs.split("|") : []; return L.find(v => toTrad(v) === v) || toTrad(L[0] || ""); };   // 有繁體名用繁體，只有簡體就轉成繁體
@@ -1230,7 +1244,7 @@ async function pickBGG(bid){
   if (mine[id] || shared[id] || CATI[id]) return openGame(id);
   const row = (IDX || []).find(g => g.id === bid) || {}, d = await loadShard(bid);
   if (d) { const {d:_, ...x} = d; BX[id] = x; }
-  else BX[id] = {n:row.en, y:row.year, k:row.rank};   // 排名 2000 名以後的只有索引裡的名字、年份、排名
+  else { BX[id] = {n:row.en, y:row.year, k:row.rank}; askBGG(bid).catch(() => {}); }   // 排名 2000 名以後的先只有名字、年份、排名，同時請 BGG 補資料
   const zh = (d && d.z) || zhPick(row.zs) || (d && d.n) || row.en || "";
   openEd(id, {zh, en:(d && d.n) || row.en || "", tags:[]});
 }

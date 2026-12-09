@@ -1,0 +1,29 @@
+# 每 10 分鐘看一次網站上「排隊要補資料」的遊戲（Firestore 的 bggq），有就從 BGG 抓回來存進 data/。
+# 排名 2000 名以後的遊戲被加進來、或管理者按了「從 BGG 重新抓資料」時會排隊。沒有排隊的話十幾秒就結束。
+name: BGG 補資料
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: bgg-sync       # 跟每週更新共用，不會同時改同一批檔案
+jobs:
+  queue:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: 抓排隊中的遊戲
+        env:
+          BGG_TOKEN: ${{ secrets.BGG_TOKEN }}
+        run: python3 tools/bgg_sync.py --queue
+      - name: 有變動就存回 repo
+        run: |
+          git add data/
+          if git diff --cached --quiet; then echo "沒有新資料。"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "BGG 補資料 $(date '+%F %H:%M')"
+          git pull --rebase origin main
+          git push

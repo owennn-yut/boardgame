@@ -3,7 +3,7 @@ service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
     // 管理者的使用者 ID（網站「我的帳號」裡可以複製）；要加人就在清單裡多放一個
-    function isAdmin() { return signedIn() && request.auth.uid in ['bL9OyxjMtAdgZBAZNInlpMIzFpR2']; }
+    function isAdmin() { return signedIn() && request.auth.uid in ['bL9OyxjMtAdgZBAZNInlpMIzFpR2', 'M6i7Fj3qanflagpWUozUD1uwrgB2']; }
     function me() { return request.auth.uid; }
     function optStr(d, k, n) { return !(k in d) || d[k] == null || (d[k] is string && d[k].size() <= n); }
     function optNum(d, k) { return !(k in d) || d[k] == null || d[k] is number; }
@@ -51,7 +51,16 @@ service cloud.firestore {
       allow delete: if signedIn() && rid.matches('.*__' + me() + '$');
     }
 
-    // 玩家自己新增、不在內建遊戲庫裡的遊戲
+    // 要請 BGG 補資料的遊戲（文件 ID 是 BGG 編號，裡面只有登記時間）。
+    // GitHub Actions 每 10 分鐘讀一次、沒有登入，所以設成大家都讀得到；登入的人都能登記，只有管理者能刪
+    match /bggq/{bid} {
+      allow read: if true;
+      allow create, update: if signedIn() && bid.matches('^[0-9]{1,8}$')
+        && request.resource.data.keys().hasOnly(['at']) && request.resource.data.at is number;
+      allow delete: if isAdmin();
+    }
+
+    // 大家加進來的遊戲：BGG 上的（bgg-編號，只有中文名是大家填的）和自己新增的（c-）
     match /games/{gameId} {
       allow read: if signedIn();
       // 大家都可以新增和修改；新增者（by）不能改，最後修改者（eby）一定是自己

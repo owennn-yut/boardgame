@@ -12,7 +12,11 @@ GitHub Actions 每週跑一次。token 放在 repo secret BGG_TOKEN，不會出�
   data/bgg-index.json   搜尋用：前 10000 名的編號、英文名、年份、排名、中文名
   data/bgg-d/NN.json    前 TOP 名＋內建遊戲的詳細資料，依編號分 64 個小檔，新增遊戲時才讀
 
-用法：BGG_TOKEN=... python3 tools/bgg_sync.py            （在 repo 根目錄跑）
+另外也抓網站上「排隊要補資料」的遊戲（Firestore 的 bggq，排名 2000 名以後、大家加進來的遊戲，
+或管理者按了「從 BGG 重新抓資料」的遊戲）。bggq 只有 BGG 編號和登記時間，設成不用登入也讀得到。
+
+用法：BGG_TOKEN=... python3 tools/bgg_sync.py            （每週：全部重抓，在 repo 根目錄跑）
+      BGG_TOKEN=... python3 tools/bgg_sync.py --queue    （每 10 分鐘：只抓排隊中、還沒抓過的遊戲）
       python3 tools/bgg_sync.py --parse sample.xml       （只解析本機的 XML，測試用）
 """
 import datetime, html, json, os, re, sys, time, urllib.error, urllib.request
@@ -29,6 +33,37 @@ SIMP = set("这个们来说会对时国过还发开关点机动历么宝游戏�
 TRAD = set("這個們來說會對時國過還發開關點機動歷麼寶遊戲電紀號鬥騎劍獸靈風雲黃鐘館樂聯蘭爾維萬實驗門問間聞閱馬鳥魚龍車東長張見頁頭買賣讀語話該請誰讓認記設許論識證紅綠藍紙織級給經結絕統線練組終羅島歲園圓團圍圖場塊聲處備復獎學寧宮寬尋導將層嶺幣師帶幫廣慶庫應廟廢異棄彈強歸當錄徹徑從態懷總戀惡懸驚懼慣戰戶撲執擴掃揚擾撫搶護報擔擬擁擇掛擋揮損換據擲擺攝搖無舊顯晉暫術殺權條楊極構槍櫃標欄樹樣橋檔夢檢樓歡歐氣匯漢湯溝沒淚澤潔淺測濟濃塗濤潤漲淵漸漁灣濕滿滅燈災爐煉爛熱愛爺牽猶獄獨獵貓獻環現瑪瑣畫暢療瘋盞鹽監蓋盤礦碼磚礎確礙禮禍離種積稱穩窮竊豎競筆籠築簽簡糧緊糾約純綱納縱紋紡紐細紹繞繪絡繼績續繩綿綜緩編緣纏縮網罰罷習聾職肅腸膚脹勝脈臟腦腳脫臉捨艦藝節蒼蘇薦蕩榮藥獲營薩虜慮虛蟲蟻補裝觀規視覽覺觸譽計訂討訓議訊講訪評詐訴詩誠詢詳誤諸課調談誼謀諜謎謝謠謹譜財敗賬貨質貪貧購貫貴費賀賊資賭賞賠賴賺賽贊贏趕躍踐蹤軌轉輪軟轟輕載較輔輛輝輸邊達遷邁運進遠違連遲適選遞遜邏遺郵鄰釘針釣鋼鑰鉤錢鐵鈴銀鎖鍋鋒錯錦鍵鎮鏡閃閉闖閒鬧閣闊隊陽陰陣階際陸陳險隨隱難霧須頂項順顧頓預領頻顆題顏額飄飛飯飲飾飽驅馳駕罵驕騙魯鮮雞鳴鷹麥齊齒龜")
 CJK = re.compile(r"[一-鿿]")
 KANA_HANGUL = re.compile(r"[぀-ヿ가-힯]")
+
+
+PROJECT = "boardgame-bar"
+QUEUE_MAX = 100     # 每次最多補幾款（bggq 誰登入都能登記，免得一次被塞太多）
+
+
+def api_key():
+    m = re.search(r'apiKey:\s*"([^"]+)"', open("config.js", encoding="utf-8").read())
+    return m.group(1) if m else ""
+
+
+def queued():
+    """網站上排隊要補資料的遊戲：{BGG 編號: 登記時間(毫秒)}"""
+    base = ("https://firestore.googleapis.com/v1/projects/%s/databases/(default)/documents/bggq?pageSize=300&key=%s"
+            % (PROJECT, api_key()))
+    out, tok = {}, ""
+    for _ in range(50):
+        try:
+            with urllib.request.urlopen(base + ("&pageToken=" + tok if tok else ""), timeout=30) as r:
+                data = json.load(r)
+        except Exception as e:                      # 讀不到就當沒有排隊的，不影響每週更新
+            print("讀不到排隊清單：", e); break
+        for d in data.get("documents", []):
+            bid = d["name"].rsplit("/", 1)[-1]
+            at = d.get("fields", {}).get("at", {})
+            if bid.isdigit():
+                out[int(bid)] = int(float(at.get("integerValue") or at.get("doubleValue") or 0))
+        tok = data.get("nextPageToken", "")
+        if not tok:
+            break
+    return out
 
 
 def catalog_ids():
@@ -155,6 +190,57 @@ def parse(xml_bytes):
     return games
 
 
+def slim(g, drop=("zs",)):
+    return {k: v for k, v in g.items() if k not in drop}
+
+
+def load(path, default):
+    try:
+        return json.load(open(path, encoding="utf-8"))
+    except (OSError, ValueError):
+        return default
+
+
+def fetch_all(ids, token):
+    games = {}
+    for i in range(0, len(ids), 20):            # 一次最多 20 款，中間停 5 秒，對 BGG 客氣一點
+        if i: time.sleep(5)
+        games.update(parse(fetch(ids[i:i + 20], token)))
+        if i and i % 400 == 0:
+            print("已抓 %d / %d" % (i, len(ids)), flush=True)
+    return games
+
+
+def run_queue(token):
+    """只補排隊中的遊戲：分片裡還沒有這款，或登記時間比上次抓的還新（管理者要求重抓）"""
+    q = queued()
+    done = load("data/bgg-queue.json", {})
+    shards = {}
+    def shard(bid):
+        n = bid % SHARDS
+        if n not in shards:
+            shards[n] = load("data/bgg-d/%02d.json" % n, {"date": "", "games": {}})
+        return shards[n]
+    need = sorted(b for b, at in q.items() if str(b) not in shard(b)["games"] or at > done.get(str(b), 0))[:QUEUE_MAX]
+    if not need:
+        print("沒有要補的遊戲（排隊中 %d 款）" % len(q)); return
+    games = fetch_all(need, token)
+    catalog, bj, touched = set(catalog_ids()), load("data/bgg.json", {"date": "", "games": {}}), set()
+    for k, g in games.items():
+        sh = shard(int(k)); sh["games"][k] = slim(g); touched.add(int(k) % SHARDS)
+        if int(k) in catalog:
+            bj["games"][k] = slim(g, ("zs", "d"))
+    for n in touched:
+        sh = shards[n]
+        dump("data/bgg-d/%02d.json" % n, {"date": sh.get("date", ""), "games": dict(sorted(sh["games"].items(), key=lambda kv: int(kv[0])))})
+    if any(int(k) in catalog for k in games):
+        dump("data/bgg.json", bj)
+    for b in need:                              # BGG 沒回傳的也記下來，免得每 10 分鐘一直重抓
+        done[str(b)] = q[b]
+    dump("data/bgg-queue.json", dict(sorted(done.items(), key=lambda kv: int(kv[0]))))
+    print("補了 %d 款：%s" % (len(games), ", ".join(sorted(games, key=int))))
+
+
 def dump(path, data):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:
@@ -167,17 +253,15 @@ def main():
     token = os.environ.get("BGG_TOKEN", "").strip()
     if not token:
         sys.exit("沒有 BGG_TOKEN：請到 repo 的 Settings → Secrets and variables → Actions 新增。")
+    if len(sys.argv) == 2 and sys.argv[1] == "--queue":
+        run_queue(token); return
     ranks = json.load(open("data/bgg-ranks.json", encoding="utf-8"))["games"]   # [id, 英文名, 年份, 排名, 平均, 人數]
     catalog = catalog_ids()
-    ids = sorted(set(catalog) | {g[0] for g in ranks[:TOP]})
-    games = {}
-    for i in range(0, len(ids), 20):            # 一次最多 20 款，中間停 5 秒，對 BGG 客氣一點
-        if i: time.sleep(5)
-        games.update(parse(fetch(ids[i:i + 20], token)))
-        if i and i % 400 == 0:
-            print("已抓 %d / %d" % (i, len(ids)), flush=True)
+    q = queued()                                # 排隊補過資料的遊戲也一起重抓，才不會每週被洗掉
+    ids = sorted(set(catalog) | {g[0] for g in ranks[:TOP]} | set(q))
+    games = fetch_all(ids, token)
     today = datetime.date.today().isoformat()
-    slim = lambda g, drop=("zs",): {k: v for k, v in g.items() if k not in drop}
+    dump("data/bgg-queue.json", dict(sorted(((str(b), at) for b, at in q.items()), key=lambda kv: int(kv[0]))))
     # 內建遊戲：每次打開網站都會讀，所以不放簡介（簡介在分片裡，打開那款才讀）
     dump("data/bgg.json", {"date": today, "games": {str(i): slim(games[str(i)], ("zs", "d")) for i in catalog if str(i) in games}})
     # 詳細資料分片：新增遊戲時才讀那一片
