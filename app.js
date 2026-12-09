@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "92";
+const APP_VERSION = "93";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -509,21 +509,22 @@ const lastPlay = g => (g.log && g.log.find(x => x.d)) || (g.last ? {d:g.last} : 
 // 書背的書名：中文書名裡的英文、數字（例如 221b）直著排，不要躺著；全英文的書名照書背習慣躺著排。
 // 字太多放不下時把字縮小（最小 10px），還是放不下才用「…」
 const CJK_CH = /[\u3000-\u303f\u3400-\u9fff\uff00-\uffef]/;
+const spineU = (ch, cjk) => CJK_CH.test(ch) ? 1 : ch === " " ? (cjk ? .3 : .25) : /[A-Za-z0-9]/.test(ch) ? (cjk ? 1.05 : /[A-Z]/.test(ch) ? .52 : .45) : .5;
 function spineTitle(name, room){
   const t = String(name || ""), cjk = CJK_CH.test(t);
   // 每個字大約佔幾個字高：中文 1；中文書名裡直排的英數 1；躺著排的英文（Cinzel 大寫字型）窄很多
-  const u = ch => CJK_CH.test(ch) ? 1 : ch === " " ? (cjk ? .3 : .25) : /[A-Za-z0-9]/.test(ch) ? (cjk ? 1.05 : /[A-Z]/.test(ch) ? .52 : .45) : .5;
-  const units = [...t].reduce((n, ch) => n + u(ch), 0) || 1;
+  const units = [...t].reduce((n, ch) => n + spineU(ch, cjk), 0) || 1;
   let fs = Math.floor(room / units - 1);              // 每個字多 1px 字距
   if (fs < 13) fs = Math.floor(room / units);        // 13px 以下拿掉字距（見 boxHTML），可以再大一點
   fs = Math.max(10, Math.min(15, fs));
   const html = cjk ? t.split(/([A-Za-z0-9]+)/).map((x, i) => i % 2 ? `<span class="up">${esc(x)}</span>` : esc(x)).join("") : esc(t);
-  return {fs, html};
+  return {fs, html, cjk};
 }
+// 厚度＝重度（1～5 分 → 28～64px，重度差 1 分就差 9px），高度＝遊戲時間（15 分鐘以下最矮、180 分鐘以上最高，中間照比例取對數，短遊戲之間也分得出來）；沒有資料的用中間值
+const spineSize = g => ({w:g.wt ? Math.round(28 + (Math.min(5, Math.max(1, g.wt)) - 1) * 9) : 40,
+  h:g.time > 0 ? Math.round(150 + (Math.log(Math.min(180, Math.max(15, g.time))) - Math.log(15)) / (Math.log(180) - Math.log(15)) * 44) : 172});
 function boxHTML(g, cls, arranging, demo){
-  // 厚度＝重度（1～5 分 → 28～64px，重度差 1 分就差 9px），高度＝遊戲時間（15 分鐘以下最矮、180 分鐘以上最高，中間照比例取對數，短遊戲之間也分得出來）；沒有資料的用中間值
-  const w = g.wt ? Math.round(28 + (Math.min(5, Math.max(1, g.wt)) - 1) * 9) : 40;
-  const h = g.time > 0 ? Math.round(150 + (Math.log(Math.min(180, Math.max(15, g.time))) - Math.log(15)) / (Math.log(180) - Math.log(15)) * 44) : 172;
+  const {w, h} = spineSize(g);
   const tt = spineTitle(g.zh, h - 23 - (g.cover ? w - 2 : 0) - (g.rating ? 23 : 0));
   return `<button type="button" class="bk ${cls}" style="--c:${bookColor(g.id)};--w:${w}px;--h:${h}px" ${demo ? 'tabindex="-1"' : arranging ? `data-sid="${esc(g.id)}"` : `data-open="${esc(g.id)}"`} aria-label="${esc(g.zh)}${g.rating ? "，" + g.rating + " 分" : ""}">${g.cover ? `<img class="cv" src="${esc(g.cover)}" alt="" loading="lazy" draggable="false" onerror="this.remove()">` : ""}<span class="t" style="font-size:${tt.fs}px${tt.fs < 13 ? ";letter-spacing:0" : ""}">${tt.html}</span>${g.rating ? `<i class="r">${g.rating}</i>` : ""}</button>`;
 }
@@ -549,8 +550,8 @@ function shelfLists(){
 function shelfBlock(k, title, list, link){
   const on = !!(arr && arr.k === k), L = applyOrder(list, on ? arr.ids : SHELF[k]);
   const head = `<div class="shead"><h2>${title}</h2><span class="sha">${on || !list.length ? "" : `<button type="button" class="lnk2" data-arr="${k}">整理</button>`}<a href="#${link}">看全部 →</a></span></div>`;
-  const bar = on ? `<div class="arrbar"><p>按住書背左右拖曳，或一鍵排好：</p><div class="sorts">${SHELF_SORTS[k].map(([s, t]) => `<button type="button" data-sort="${s}">${t}</button>`).join("")}</div><div class="arract"><button type="button" class="ab" data-arrx>取消</button><button type="button" class="ab ok" data-arrok>完成</button></div></div>` : "";
-  return head + bar + (list.length ? `<div class="rshelf${on ? " arr" : ""}" data-k="${k}">${(on ? L : L.slice(0, 60)).map(g => boxHTML(g, k === "played" ? "own" : "wp", on)).join("")}</div>${legendHTML(list)}` : "");
+  const bar = on ? `<div class="arrbar"><p>按住書背拖到想放的位置（可以拖到別層），或一鍵排好：</p><div class="sorts">${SHELF_SORTS[k].map(([s, t]) => `<button type="button" data-sort="${s}">${t}</button>`).join("")}</div><div class="arract"><button type="button" class="ab" data-arrx>取消</button><button type="button" class="ab ok" data-arrok>完成</button></div></div>` : "";
+  return head + bar + (list.length ? `<div class="rshelf${on ? " arr" : ""}" data-k="${k}" data-link="${link}">${L.map(g => boxHTML(g, k === "played" ? "own" : "wp", on)).join("")}</div>${legendHTML(list)}` : "");
 }
 // 書櫃下面的圖例：這排有哪些類型（顏色）、各幾款
 function legendHTML(list){
@@ -572,8 +573,23 @@ function renderShelf(){
   const {played, want} = shelfLists();
   el.innerHTML = shelfBlock("played", `總共玩過 ${played.length} 款`, played, "played")
     + (played.length ? "" : '<p class="empty-sh">還沒有玩過的記錄。按「＋」新增遊戲，評分或記一次遊玩就會出現在這裡。</p>')
-    + (want.length ? shelfBlock("want", `想玩<span class="cnt0">${want.length}</span>`, want, "wantplay") : "");
+    + (want.length ? shelfBlock("want", `想玩<span class="cnt0">${want.length}</span>`, want, "wantplay") : "")
+    + (!arr && (played.length || want.length) ? '<button type="button" class="shimg" id="shImg">把書櫃存成圖片</button>' : "");
+  el.querySelectorAll(".rshelf:not(.arr)").forEach(capTiers);
 }
+// 總覽每個書櫃最多放 SHELF_TIERS 層，其餘收起來，給一個「還有幾款」的連結（整理時全部都會出現）
+const SHELF_TIERS = 4;
+function capTiers(row){
+  const B = [...row.children]; if (!B.length) return;
+  const t0 = B[0].offsetTop, step = parseFloat(getComputedStyle(row).getPropertyValue("--rowh")) + 13;
+  const cut = B.filter(b => Math.round((b.offsetTop - t0) / step) >= SHELF_TIERS);
+  cut.forEach(b => b.classList.add("cut"));
+  if (cut.length) row.insertAdjacentHTML("afterend", `<a class="shmore" href="#${row.dataset.link}">還有 ${cut.length} 款 →</a>`);
+}
+// 螢幕寬度改變（轉向、拉視窗）時，每層放得下的書不一樣，重排一次
+let shelfW = 0;
+window.addEventListener("resize", () => { const w = window.innerWidth; if (w === shelfW) return; shelfW = w;
+  clearTimeout(window.__shT); window.__shT = setTimeout(() => { if (me && view === "home" && !drag) renderShelf(); }, 200); });
 $("#shelf").addEventListener("click", e => {
   const a = e.target.closest("[data-arr]"); if (a) { const k = a.dataset.arr; arr = {k, ids:applyOrder(shelfLists()[k], SHELF[k]).map(g => g.id)}; renderShelf(); return; }
   if (!arr) return;
@@ -585,33 +601,41 @@ $("#shelf").addEventListener("click", e => {
       .then(() => toast("書櫃排好了")).catch(err => toast(dbWhy(err)));
   }
 });
-// 拖曳：書背跟著手指走，越過隔壁那本的中線就換位置；拖到兩端會自動捲動
+// 拖曳：書背跟著手指走（可以拖到別層）。手指停在哪本書的左半邊就插到它前面、右半邊就插到它後面；
+// 停在某一層最後一本的右邊、或最下層下面，就放到那層的最後／整排最後。手指靠近螢幕上下緣會自動捲動
 function dragStep(){
-  const {sp, row} = drag, gap = parseFloat(getComputedStyle(row).columnGap) || 0;
-  const place = () => { sp.style.transform = `translate(${drag.x - drag.x0 + (row.scrollLeft - drag.s0) - drag.off}px,-10px)`; };
-  place();
-  for (let n = 0; n < 80; n++) {
-    const r = sp.getBoundingClientRect(), c = r.left + r.width / 2, nx = sp.nextElementSibling, pv = sp.previousElementSibling;
-    if (nx) { const q = nx.getBoundingClientRect(); if (c > q.left + q.width / 2) { row.insertBefore(nx, sp); drag.off += q.width + gap; place(); continue; } }
-    if (pv) { const q = pv.getBoundingClientRect(); if (c < q.left + q.width / 2) { row.insertBefore(sp, pv); drag.off -= q.width + gap; place(); continue; } }
-    break;
+  const {sp, row, x, y} = drag;
+  sp.style.transform = "";
+  const others = [...row.children].filter(b => b !== sp), step = parseFloat(getComputedStyle(row).getPropertyValue("--rowh")) + 13;
+  let ref, hit = false;
+  for (const b of others) {
+    const r = b.getBoundingClientRect(), top = r.bottom - step + 13, bot = r.bottom + 13;
+    if (y < top || y > bot) continue;                              // 不在這一層
+    if (x >= r.left && x <= r.right) { ref = x < r.left + r.width / 2 ? b : b.nextElementSibling; hit = true; break; }
+    const nx = b.nextElementSibling === sp ? sp.nextElementSibling : b.nextElementSibling;
+    const nr = nx && nx.getBoundingClientRect();
+    if (x > r.right && (!nx || nr.top > r.top + 1)) { ref = b.nextElementSibling; hit = true; break; }   // 這層最後一本的右邊
   }
+  if (!hit && others.length && y > others[others.length - 1].getBoundingClientRect().bottom + 13) { ref = null; hit = true; }
+  if (hit && ref !== sp && ref !== sp.nextElementSibling) row.insertBefore(sp, ref || null);
+  const r = sp.getBoundingClientRect();
+  sp.style.transform = `translate(${x - drag.gx - r.left}px,${y - drag.gy - r.top - 10}px)`;
 }
 function autoScroll(){
   if (!drag) return;
-  const {row} = drag, r = row.getBoundingClientRect(), edge = 40;
-  const v = drag.x < r.left + edge ? -Math.ceil((r.left + edge - drag.x) / 4) : drag.x > r.right - edge ? Math.ceil((drag.x - r.right + edge) / 4) : 0;
-  if (v) { const before = row.scrollLeft; row.scrollLeft += v; if (row.scrollLeft !== before) dragStep(); }
+  const edge = 60, H = window.innerHeight, y = drag.y;
+  const v = y < edge ? -Math.ceil((edge - y) / 5) : y > H - edge ? Math.ceil((y - H + edge) / 5) : 0;
+  if (v) { const before = window.scrollY; window.scrollBy(0, v); if (window.scrollY !== before) dragStep(); }
   requestAnimationFrame(autoScroll);
 }
 $("#shelf").addEventListener("pointerdown", e => {
   const sp = e.target.closest(".rshelf.arr .bk"); if (!sp || e.button > 0) return;
-  e.preventDefault(); const row = sp.parentElement;
-  drag = {sp, row, x0:e.clientX, x:e.clientX, s0:row.scrollLeft, off:0, id:e.pointerId};
+  e.preventDefault(); const row = sp.parentElement, r = sp.getBoundingClientRect();
+  drag = {sp, row, x:e.clientX, y:e.clientY, gx:e.clientX - r.left, gy:e.clientY - r.top, id:e.pointerId};
   try { sp.setPointerCapture(e.pointerId); } catch (_) {}
   sp.classList.add("drag"); dragStep(); requestAnimationFrame(autoScroll);
 });
-$("#shelf").addEventListener("pointermove", e => { if (drag && e.pointerId === drag.id) { drag.x = e.clientX; dragStep(); } });
+$("#shelf").addEventListener("pointermove", e => { if (drag && e.pointerId === drag.id) { drag.x = e.clientX; drag.y = e.clientY; dragStep(); } });
 const endDrag = e => {
   if (!drag || e.pointerId !== drag.id) return;
   const {sp, row} = drag; sp.style.transform = ""; sp.classList.remove("drag");
@@ -619,6 +643,130 @@ const endDrag = e => {
   drag = null;
 };
 $("#shelf").addEventListener("pointerup", endDrag); $("#shelf").addEventListener("pointercancel", endDrag);
+/* ---------- 書櫃存成圖片 ----------
+   在 canvas 上照書櫃的樣子重畫一次（厚度、高度、顏色、封面、評分都一樣），一層放不下就換下一層，存成 PNG。
+   BGG 的封面要對方允許跨網域才能畫進圖片，不允許的那幾本就不畫封面（不會讓整張圖存不了） */
+const mixHex = (a, b, t) => { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), A = p(a), B = p(b);
+  return "#" + A.map((x, i) => Math.round(x * t + B[i] * (1 - t)).toString(16).padStart(2, "0")).join(""); };
+const loadImg = src => new Promise(res => { if (!src) return res(null); const i = new Image(); if (!src.startsWith("data:")) i.crossOrigin = "anonymous";
+  const t = setTimeout(() => res(null), 5000); i.onload = () => { clearTimeout(t); res(i); }; i.onerror = () => { clearTimeout(t); res(null); }; i.src = src; });
+const ROT = new Set([..."-－—–~～ー（）()「」『』[]【】<>《》〈〉"]);
+async function shelfImage(){
+  const {played, want} = shelfLists(), P = applyOrder(played, SHELF.played), Wt = applyOrder(want, SHELF.want);
+  const W = 1080, k = 2.4, pad = 54, inner = W - pad * 2 - 20 * k, ROWH = 204, PL = 13;
+  const all2 = [...P, ...Wt];
+  // 字型和封面先載好（中文字型是分片載入的，要把用到的字告訴瀏覽器）
+  const text = all2.map(g => g.zh).join("") + myName() + "的桌遊書櫃玩過想玩款0123456789.・" + CAT_GROUPS.map(c => c[0]).join("") + NO_GROUP[0] + "桌遊吧";
+  try { await Promise.race([Promise.all([document.fonts.load('900 40px "Noto Serif TC"', text), document.fonts.load("700 40px Cinzel", text), document.fonts.load('700 40px "Noto Sans TC"', text), document.fonts.load('400 40px "Noto Sans TC"', text), document.fonts.load("700 20px Rubik", "0123456789.")]), new Promise(r => setTimeout(r, 6000))]); } catch (_) {}
+  const imgs = new Map(await Promise.all(all2.map(async g => [g.id, await loadImg(g.cover)])));
+  const tiers = list => { const T = []; let row = [], x = 0;
+    for (const g of list) { const w = spineSize(g).w * k + 3 * k; if (row.length && x + w > inner) { T.push(row); row = []; x = 0; } row.push(g); x += w; }
+    if (row.length) T.push(row); return T; };
+  const secs = [["玩過", P, "own"], ["想玩", Wt, "wp"]].filter(x => x[1].length).map(([t, L, cls]) => ({t, L, cls, T:tiers(L)}));
+  // 圖例：一行放不下就換行
+  const lgdRows = L => { const cnt = new Map(); for (const g of L) { const i = groupOf(g.id); cnt.set(i, (cnt.get(i) || 0) + 1); }
+    return [...cnt].sort((a, b) => b[1] - a[1] || a[0] - b[0]).map(([i, n]) => { const [l, c] = i < 0 ? NO_GROUP : CAT_GROUPS[i]; return {t:`${l} ${n}`, c}; }); };
+  const cv = document.createElement("canvas"), ctx = cv.getContext("2d");
+  ctx.font = '400 28px "Noto Sans TC"';
+  const lgdLayout = items => { const out = []; let x = 0, y = 0; for (const it of items) { const w = 30 + ctx.measureText(it.t).width + 34; if (x && x + w > W - pad * 2) { x = 0; y += 44; } out.push(Object.assign({x, y}, it)); x += w; } return {out, h:y + 44}; };
+  let H = pad + 90 + 56 + 30;
+  for (const sc of secs) { sc.lg = lgdLayout(lgdRows(sc.L)); H += 70 + sc.T.length * (ROWH + PL) * k + 20 + sc.lg.h + 40; }
+  H += 60 + pad;
+  cv.width = W; cv.height = Math.ceil(H);
+  // 背景：深色木紋感的漸層
+  const bg = ctx.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, "#33241a"); bg.addColorStop(1, "#1f150f"); ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+  let y = pad;
+  ctx.fillStyle = "#f3e7da"; ctx.font = '900 64px "Noto Serif TC"'; ctx.textBaseline = "alphabetic"; ctx.fillText(`${myName()} 的桌遊書櫃`, pad, y + 64);
+  y += 90; ctx.fillStyle = "#cdb9a6"; ctx.font = '400 30px "Noto Sans TC"'; ctx.fillText(`玩過 ${played.length} 款・想玩 ${want.length} 款`, pad, y + 30); y += 56 + 30;
+  for (const sc of secs) {
+    ctx.fillStyle = "#f3e7da"; ctx.font = '700 42px "Noto Sans TC"'; ctx.fillText(sc.t, pad, y + 44); y += 70;
+    for (const row of sc.T) {
+      const base = y + ROWH * k; let x = pad + 10 * k;
+      for (const g of row) { drawSpine(ctx, g, x, base, k, sc.cls === "wp", imgs.get(g.id)); x += (spineSize(g).w + 3) * k; }
+      ctx.fillStyle = "#d6a06a"; ctx.fillRect(pad, base, W - pad * 2, 3 * k);
+      const pg = ctx.createLinearGradient(0, base + 3 * k, 0, base + PL * k); pg.addColorStop(0, "#9b6439"); pg.addColorStop(1, "#673f22");
+      ctx.fillStyle = pg; ctx.fillRect(pad, base + 3 * k, W - pad * 2, 10 * k);
+      y += (ROWH + PL) * k;
+    }
+    y += 20; ctx.font = '400 28px "Noto Sans TC"';
+    for (const it of sc.lg.out) { ctx.fillStyle = mixHex(it.c, "#140b06", .55); ctx.fillRect(pad + it.x, y + it.y + 6, 18, 28); ctx.strokeStyle = "rgba(201,162,74,.6)"; ctx.lineWidth = 2; ctx.strokeRect(pad + it.x + 1, y + it.y + 7, 16, 26);
+      ctx.fillStyle = "#cdb9a6"; ctx.fillText(it.t, pad + it.x + 30, y + it.y + 30); }
+    y += sc.lg.h + 40;
+  }
+  ctx.fillStyle = "#8f7a68"; ctx.font = '400 26px "Noto Sans TC"'; ctx.fillText(`桌遊吧・${today().replace(/-/g, "/")}`, pad, y + 30);
+  return cv;
+}
+function drawSpine(ctx, g, x, base, k, dim, img){
+  const {w, h} = spineSize(g), W = w * k, Hh = h * k, top = base - Hh, c = bookColor(g.id);
+  ctx.save();
+  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, top, W, Hh, [3 * k, 3 * k, k, k]) : ctx.rect(x, top, W, Hh);
+  ctx.shadowColor = "rgba(0,0,0,.4)"; ctx.shadowBlur = 4 * k; ctx.shadowOffsetX = 2 * k;
+  ctx.fillStyle = dim ? mixHex(c, "#2b1e17", .28) : mixHex(c, "#140b06", .55); ctx.fill(); ctx.shadowColor = "transparent";
+  ctx.clip();
+  if (!dim) { const sh = ctx.createLinearGradient(x, 0, x + W, 0); [[0, "rgba(0,0,0,.5)"], [.16, "rgba(0,0,0,0)"], [.46, "rgba(255,255,255,.13)"], [.78, "rgba(0,0,0,0)"], [1, "rgba(0,0,0,.55)"]].forEach(([o, col]) => sh.addColorStop(o, col)); ctx.fillStyle = sh; ctx.fillRect(x, top, W, Hh); }
+  else { ctx.strokeStyle = "rgba(201,162,74,.35)"; ctx.lineWidth = 3 * k; ctx.strokeRect(x, top, W, Hh); }
+  // 上下兩條金線
+  ctx.fillStyle = `rgba(201,162,74,${dim ? .35 : .85})`;
+  for (const yy of [top + 5 * k, top + 9 * k, base - 5 * k, base - 9 * k]) ctx.fillRect(x, yy, W, k);
+  let ty = top + 12 * k;
+  if (img) {
+    const s = (w - 8) * k, ix = x + 4 * k, iw = img.naturalWidth, ih = img.naturalHeight, m = Math.min(iw, ih);
+    ctx.save(); ctx.globalAlpha = dim ? .55 : .95; ctx.globalCompositeOperation = "luminosity";
+    ctx.drawImage(img, (iw - m) / 2, (ih - m) / 2, m, m, ix, ty, s, s); ctx.restore();
+    ctx.strokeStyle = "rgba(201,162,74,.75)"; ctx.lineWidth = k; ctx.strokeRect(ix + k / 2, ty + k / 2, s - k, s - k);
+    ty += s + 6 * k;
+  }
+  let by = base - 10 * k;
+  if (g.rating) {
+    const t = String(g.rating); ctx.font = `700 ${11 * k}px Rubik, sans-serif`; const bw = Math.max(22 * k, ctx.measureText(t).width + 6 * k), bh = 17 * k;
+    by -= bh; ctx.fillStyle = "#f1e2b8"; ctx.fillRect(x + (W - bw) / 2, by, bw, bh); ctx.strokeStyle = "#c9a24a"; ctx.lineWidth = k; ctx.strokeRect(x + (W - bw) / 2 + k / 2, by + k / 2, bw - k, bh - k);
+    ctx.fillStyle = "#3a2611"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(t, x + W / 2, by + bh / 2 + k * .5); by -= 6 * k;
+  }
+  // 書名：中文一個字一個字直著寫（英數也直的）；全英文的躺著寫，跟網頁上一樣
+  const room = by - ty, tt = spineTitle(g.zh, room / k), fs = tt.fs * k, ls = tt.fs < 13 ? 0 : k;
+  const gold = ctx.createLinearGradient(x, 0, x + W, 0); [[0, "#b8862b"], [.45, "#f7e7a6"], [.6, "#d9ad45"], [1, "#9c7023"]].forEach(([o, col]) => gold.addColorStop(o, col));
+  ctx.fillStyle = gold; ctx.globalAlpha = dim ? .75 : 1; ctx.shadowColor = "rgba(0,0,0,.8)"; ctx.shadowOffsetY = k; ctx.shadowBlur = k;
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  if (tt.cjk) {
+    const adv = ch => spineU(ch, true) * fs + ls;
+    let chars = [...g.zh];
+    if (chars.reduce((n, ch) => n + adv(ch), 0) > room) { while (chars.length > 1 && chars.reduce((n, ch) => n + adv(ch), 0) + fs > room) chars.pop(); chars.push("…"); }
+    let cy = ty;
+    for (const ch of chars) {
+      const a = ch === "…" ? fs : adv(ch); cy += a / 2;
+      ctx.font = `900 ${fs}px ${CJK_CH.test(ch) || /[0-9A-Za-z]/.test(ch) ? '"Noto Serif TC"' : 'Cinzel,"Noto Serif TC"'}, serif`;
+      if (ROT.has(ch) || ch === "…") { ctx.save(); ctx.translate(x + W / 2, cy); ctx.rotate(Math.PI / 2); ctx.fillText(ch, 0, 0); ctx.restore(); }
+      else if (ch !== " ") ctx.fillText(ch, x + W / 2, cy);
+      cy += a / 2;
+    }
+  } else {
+    ctx.font = `900 ${fs}px Cinzel,"Noto Serif TC",serif`;
+    let t = g.zh; while (t.length > 1 && ctx.measureText(t).width + ls * t.length > room) t = t.slice(0, -2) + "…";
+    ctx.save(); ctx.translate(x + W / 2, ty); ctx.rotate(Math.PI / 2); ctx.textAlign = "left";
+    const g2 = ctx.createLinearGradient(0, -W / 2, 0, W / 2); [[0, "#9c7023"], [.4, "#d9ad45"], [.55, "#f7e7a6"], [1, "#b8862b"]].forEach(([o, col]) => g2.addColorStop(o, col));
+    ctx.fillStyle = g2; ctx.fillText(t, 0, 0); ctx.restore();
+  }
+  ctx.restore();
+}
+let shelfBlob = null;
+async function openShelfImage(){
+  const d = $("#imgD"), pic = $("#shPic"), st = $("#imgSt");
+  st.textContent = "畫圖中…"; st.hidden = false; pic.hidden = true; $("#imgShare").disabled = $("#imgSave").disabled = true; d.showModal();
+  try {
+    const cv = await shelfImage();
+    shelfBlob = await new Promise((res, rej) => cv.toBlob(b => b ? res(b) : rej(new Error("toBlob")), "image/png"));
+    if (pic.src.startsWith("blob:")) URL.revokeObjectURL(pic.src);
+    pic.src = URL.createObjectURL(shelfBlob); pic.hidden = false; st.hidden = true;
+    $("#imgShare").disabled = $("#imgSave").disabled = false;
+    $("#imgShare").hidden = !(navigator.canShare && navigator.canShare({files:[new File([shelfBlob], "x.png", {type:"image/png"})]}));
+  } catch (e) { console.error(e); st.textContent = "畫不出來，請再試一次。"; }
+}
+const shelfFile = () => new File([shelfBlob], `桌遊書櫃-${today()}.png`, {type:"image/png"});
+document.addEventListener("click", e => {
+  if (e.target.closest("#shImg")) { openShelfImage(); return; }
+  if (e.target.closest("#imgShare") && shelfBlob) { navigator.share({files:[shelfFile()], title:"我的桌遊書櫃"}).catch(() => {}); return; }
+  if (e.target.closest("#imgSave") && shelfBlob) { const a = document.createElement("a"); a.href = URL.createObjectURL(shelfBlob); a.download = shelfFile().name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }
+});
 function renderHome(){
   const v = $("#view");
   if (loading()) { v.innerHTML = '<section class="band"><div class="in"><p class="ls">載入你的記錄中…</p></div></section>'; return; }
@@ -1252,11 +1400,11 @@ function wantThumbs(ids){
 async function pickBGG(bid){
   const id = gidOf(bid); add.close();
   if (mine[id] || shared[id] || CATI[id]) return openGame(id);
-  const row = (IDX || []).find(g => g.id === bid) || {}, d = await loadShard(bid);
+  const row = (IDX || []).find(g => g.id === bid) || {}, d = await loadShard(bid), hint = LINK && LINK.bid === bid ? LINK.name : "";
   if (d) { const {d:_, ...x} = d; BX[id] = x; }
-  else { BX[id] = {n:row.en, y:row.year, k:row.rank}; askBGG(bid).catch(() => {}); }   // 排名 2000 名以後的先只有名字、年份、排名，同時請 BGG 補資料
-  const zh = (d && d.z) || zhPick(row.zs) || (d && d.n) || row.en || "";
-  openEd(id, {zh, en:(d && d.n) || row.en || "", tags:[]});
+  else { BX[id] = {n:row.en || hint || "BGG #" + bid, y:row.year, k:row.rank}; askBGG(bid).catch(() => {}); }   // 排名 2000 名以後的先只有名字、年份、排名，同時請 BGG 補資料
+  const zh = (d && d.z) || zhPick(row.zs) || (d && d.n) || row.en || hint || "";
+  openEd(id, {zh, en:(d && d.n) || row.en || hint || "", tags:[]});
 }
 // 沒打字：只列朋友評過分的遊戲（評的人多的先）；有打字：搜尋全部（BGG 前 10000 名＋大家自己新增的），名字對得越準的越前面，再來是朋友評過的、BGG 排名
 const LIB_N = 50;
@@ -1281,7 +1429,23 @@ function libRow(it, q){
     commLine(it.id)].filter(Boolean).join(" · ");
   return `<li><button type="button" data-pick="${esc(it.id)}"${it.bggId ? ` data-bgg="${it.bggId}"` : ""}>${coverHTML({id:it.id, zh:it.zh, cover:cv}, "sm")}<span><b>${esc(it.zh)}</b><small>${esc(info)}</small></span>${it.user ? (adderOf(it.id) ? `<em class="src u">${esc(acctName(adderOf(it.id)))}</em>` : "") : '<em class="src">BGG</em>'}</button></li>`;
 }
+// 貼 BGG 連結：boardgamegeek.com/boardgame/482386/orapa-street-221b → 編號 482386、暫用的英文名「Orapa Street 221b」
+const bggLink = s => { const m = String(s).match(/boardgamegeek\.com\/(?:boardgame|boardgameexpansion|thing)\/(\d{1,8})(?:\/([\w-]+))?/i);
+  return m ? {bid:+m[1], name:(m[2] || "").split("-").filter(Boolean).map(w => w[0].toUpperCase() + w.slice(1)).join(" ")} : null; };
+let LINK = null;
+function renderLink(lk){
+  LINK = lk;
+  const id = gidOf(lk.bid), it = libItems().find(x => x.bggId === lk.bid) || {id, bggId:lk.bid, en:lk.name || "BGG #" + lk.bid, zh:lk.name || "BGG #" + lk.bid};
+  const known = !!(IDX && IDX.some(g => g.id === lk.bid)) || shared[id] || CATI[id];
+  $("#a-hd").textContent = "BGG 連結";
+  $("#addCustom").innerHTML = "<b>不是這款？</b>自己新增一款遊戲";
+  $("#a-res").innerHTML = mine[id]
+    ? `<li><button type="button" data-open="${esc(id)}">${coverHTML(all().find(g => g.id === id) || {id, zh:it.zh}, "sm")}<span><b>${esc(mine[id].zh)}</b><small>${esc(it.en)}</small></span><em class="have">已在記錄裡</em></button></li>`
+    : libRow(it, "") + (known ? "" : '<li class="none">搜尋找不到這款（通常是太新、BGG 上還沒排名）。選了就會加進遊戲庫，同時請 BGG 補資料，大約 10–20 分鐘後重新打開網站就會看到封面和人數這些資料。</li>');
+}
 function renderAdd(){
+  const lk = bggLink($("#a-q").value); if (lk) return renderLink(lk);
+  LINK = null;
   const raw = $("#a-q").value.trim(), q = normQ(raw), L = libMatches(), show = raw ? L.slice(0, LIB_N) : L;
   const mineHit = raw ? all().filter(g => [g.zh, g.en].some(x => normQ(x).includes(q))).slice(0, 5) : [];
   let h = mineHit.map(g => `<li><button type="button" data-open="${esc(g.id)}">${coverHTML(g, "sm")}<span><b>${esc(g.zh)}</b><small>${esc(sub(g))}</small></span><em class="have">已在記錄裡</em></button></li>`).join("");

@@ -169,7 +169,11 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area
 .shead a{color:#e2d3c5;font-size:14px;font-weight:700;text-decoration:none;white-space:nowrap}
 .shead a:hover{color:#fff}
 .shead .cnt0{font:500 15px Rubik,sans-serif;color:#b49a85;margin-left:8px}
-.rshelf{display:flex;align-items:flex-end;gap:3px;overflow-x:auto;padding:16px 10px 13px;margin:0 0 14px;scrollbar-width:thin;background:linear-gradient(#d6a06a,#d6a06a) 0 calc(100% - 10px) / 100% 3px no-repeat,linear-gradient(#9b6439,#673f22) 0 100% / 100% 10px no-repeat;background-attachment:local}
+/* 多層書櫃：放不下就換到下一層。每一層一樣高（--rowh），書靠下對齊，每層下面畫一塊木板（重複的漸層，週期＝一層＋木板 13px） */
+.rshelf{--rowh:204px;display:flex;flex-wrap:wrap;align-items:flex-end;align-content:flex-start;column-gap:3px;row-gap:13px;padding:0 10px 13px;margin:0 0 14px;background:repeating-linear-gradient(to bottom,transparent 0 var(--rowh),#d6a06a var(--rowh) calc(var(--rowh) + 3px),#9b6439 calc(var(--rowh) + 3px),#673f22 calc(var(--rowh) + 13px))}
+.rshelf .bk{margin-top:calc(var(--rowh) - var(--h))}
+.rshelf .bk.cut{display:none}.shimg{display:block;margin:4px auto 18px;height:40px;padding:0 18px;border-radius:20px;border:1px solid rgba(233,199,102,.5);background:none;color:#e9c766;font-size:14px;font-weight:700;cursor:pointer}
+#shPic{display:block;width:100%;height:auto;border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,.25);-webkit-touch-callout:default;user-select:auto}.shmore{display:block;margin:-8px 0 16px;padding:0 10px;color:#e9c766;font-size:14px;font-weight:700;text-decoration:none}
 .bk{position:relative;flex:none;width:var(--w);height:var(--h);display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 0 10px;border:0;border-radius:3px 3px 1px 1px;cursor:pointer;color:#e9c766;background:linear-gradient(90deg,rgba(0,0,0,.5) 0,rgba(0,0,0,0) 16%,rgba(255,255,255,.13) 46%,rgba(0,0,0,0) 78%,rgba(0,0,0,.55) 100%),color-mix(in srgb,var(--c) 55%,#140b06);box-shadow:2px 0 4px rgba(0,0,0,.4);transition:transform .2s}
 .bk::before,.bk::after{content:"";position:absolute;left:0;right:0;height:3px;border-top:1px solid #c9a24a;border-bottom:1px solid #c9a24a;opacity:.85}.bk::before{top:5px}.bk::after{bottom:4px}
 .bk:hover{transform:translateY(-6px)}
@@ -530,7 +534,7 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
 <dialog id="add" aria-labelledby="adT">
  <div class="dh"><h2 id="adT">新增遊戲</h2><button type="button" class="x" data-close aria-label="關閉">×</button></div>
  <div class="db">
-  <label>搜尋遊戲<input id="a-q" type="search" placeholder="輸入中文或英文，例如：方舟、Brass" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label>
+  <label>搜尋遊戲<input id="a-q" type="search" placeholder="中文、英文，或貼 BGG 連結" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label>
   <button type="button" class="mk" id="addCustom"><b>BGG 上找不到？</b>自己新增一款遊戲</button>
   <p id="a-hd">遊戲庫</p>
   <ul class="res" id="a-res"></ul>
@@ -559,6 +563,7 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
     <li><b>遊戲庫：</b>BGG 上的遊戲，加上大家自己新增的遊戲。沒打字時只列朋友評過分的遊戲，評的人多的排前面；其他遊戲用搜尋找。每款右邊標出來源：BGG 上的遊戲標「BGG」，大家自己新增的（BGG 上找不到的）標新增者的帳號暱稱（改暱稱會跟著變）。</li>
     <li><b>搜尋：</b>打字可以找 BGG 排名前 10000 名和大家新增的遊戲，中文、英文、簡體中文名都能找，先列最符合的 50 款。BGG 的遊戲除了中文名可以自己改，其他資料都從 BGG 來；存檔後朋友也找得到你取的中文名。</li>
     <li><b>搜尋：</b>輸入中文或原文名都可以。已經在你記錄裡的遊戲會標「已在記錄裡」。</li>
+    <li><b>貼 BGG 連結：</b>搜尋找不到的遊戲（通常是太新、BGG 上還沒排名），把 BGG 網頁的網址（例如 boardgamegeek.com/boardgame/482386/…）貼到搜尋框，就會列出那一款，選了就加進遊戲庫。封面、人數這些資料大約 10–20 分鐘後補上。</li>
     <li><b>自己新增：</b>找不到時按最下面的「自己新增這款遊戲」，填中文、原文、簡介、封面、人數、最佳人數、時間、重度、類型和機制，都可以之後再補。遊戲庫裡會標上你的帳號暱稱。</li>
    </ul>
    <p>自己新增的遊戲大家都能補充和修改，遊戲頁上會寫是誰新增、誰最後修改。管理者可以刪除重複或錯誤的遊戲。</p>
@@ -627,6 +632,9 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
     <li><b>想玩那排：</b>書背顏色比較暗淡，像還沒翻開的書。</li>
     <li><b>書背上的小圖：</b>遊戲封面，有上傳自己的封面照就用你的。</li>
     <li><b>BGG 沒有資料時：</b>沒有重度或遊戲時間的，厚度、高度用中間值；沒有類型的是棕色（其他）。</li>
+    <li><b>多層：</b>一層放不下就換到下一層。總覽每個書櫃最多放 4 層，其他的按「還有幾款」看全部。</li>
+    <li><b>整理：</b>按「整理」可以按住書背拖到想放的位置，也可以拖到別層；或一鍵照最近玩、評分、名稱、重度、類型排好。</li>
+    <li><b>存成圖片：</b>按書櫃最下面的「把書櫃存成圖片」，會把兩個書櫃（全部的書）畫成一張圖，可以分享到 LINE、IG 或存到相簿。有些 BGG 封面不讓別的網站拿來畫圖，那幾本在圖上就不會有封面。</li>
    </ul>
    <table class="ht"><thead><tr><th>色系</th><th>包含的 BGG 類型</th></tr></thead><tbody id="h-colors"></tbody></table>
   </section>
@@ -699,7 +707,13 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
  <div class="df"><button type="button" class="btn ghost" id="fltClear">全部清除</button><span class="gap"></span><button type="button" class="btn" id="fltGo">顯示</button></div>
 </dialog>
 
+<dialog id="imgD" aria-labelledby="imgT">
+ <div class="dh"><h2 id="imgT">書櫃圖片</h2><button type="button" class="x" data-close aria-label="關閉">×</button></div>
+ <div class="db"><p class="hint">按「分享」可以傳到 LINE、IG 或存到相簿；iPhone 也可以長按圖片選「加入照片」。</p><p class="hint" id="imgSt">畫圖中…</p><img id="shPic" alt="我的桌遊書櫃" hidden></div>
+ <div class="df"><button type="button" class="btn ghost" id="imgSave">下載</button><span class="gap"></span><button type="button" class="btn" id="imgShare">分享</button></div>
+</dialog>
+
 <div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
-<script type="module" src="app.js?v=92"></script>
+<script type="module" src="app.js?v=93"></script>
 </body>
 </html>
