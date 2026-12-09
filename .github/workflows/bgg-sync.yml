@@ -1,0 +1,29 @@
+# 每週從 BGG 抓一次內建遊戲的資料（封面、人數、時間、重度、最佳人數、評分和排名），
+# 存成 data/bgg.json 推回 repo，網站讀這個檔案。BGG 規定要從伺服器呼叫並快取，不能讓瀏覽器直接打 API。
+# 用的是 repo secret「BGG_TOKEN」（boardgamegeek.com/applications → Tokens）。
+name: 更新 BGG 資料
+on:
+  schedule:
+    - cron: "17 19 * * 0"      # 每週一台灣時間凌晨 3:17
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: bgg-sync
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 從 BGG 抓資料
+        env:
+          BGG_TOKEN: ${{ secrets.BGG_TOKEN }}
+        run: python3 tools/bgg_sync.py
+      - name: 有變動就存回 repo
+        run: |
+          git add data/bgg.json
+          if git diff --cached --quiet; then echo "資料沒有變動。"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "BGG 資料更新 $(date +%F)"
+          git pull --rebase origin main
+          git push
