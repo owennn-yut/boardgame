@@ -677,7 +677,7 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
 
   <section class="fs" id="h-priv"><h3>誰看得到什麼</h3>
    <p>評分、心得和桌遊店是公開給朋友的；日期、誰家、價格這類個人資料只有你看得到。</p>
-   <p><b>只讓朋友使用：</b>管理者可以在「我的帳號」打開這個設定。打開後，不在朋友名單裡的人登入，只會看到加入畫面：輸入朋友給的邀請碼就能馬上加入，或按「請管理者核准」等管理者同意。打開之前就在用的人會自動加進名單，不受影響。管理者也可以在那裡換邀請碼、複製邀請連結（朋友點連結登入就會自動加入）、核准或拒絕申請、把人移出名單；有人申請時，右上角頭像會出現紅點。</p>
+   <p><b>只讓朋友使用：</b>管理者可以在「我的帳號」打開這個設定。打開後，不在朋友名單裡的人登入，只會看到加入畫面：輸入朋友給的邀請碼就能馬上加入，或按「請管理者核准」等管理者同意。打開之前就在用的人會自動加進名單，不受影響。管理者也可以在那裡換邀請碼、按「分享邀請連結」直接傳到 LINE 或其他 App（朋友點連結登入就會自動加入）、核准或拒絕申請、把人移出名單。被移出的人之後關掉再打開限制也不會被自動加回來，要用邀請碼或等核准；有人申請時，右上角頭像會出現紅點。</p>
    <table class="ht"><thead><tr><th>資料</th><th>誰看得到</th></tr></thead><tbody>
     <tr><td>暱稱、米寶顏色</td><td>朋友</td></tr>
     <tr><td>玩過、想玩</td><td>朋友</td></tr>
@@ -722,7 +722,8 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
    <p class="fine" id="gt-onst"></p>
    <h4>邀請碼</h4>
    <div class="row"><input id="gt-inv" maxlength="20" placeholder="至少 4 個字，例如 board2026" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1 1 160px"><button type="button" class="btn ghost" id="gt-new">隨機產生</button><button type="button" class="btn" id="gt-invsave">儲存</button></div>
-   <p class="fine" id="gt-linkp" hidden>邀請連結（傳給朋友，登入後會自動加入）：<br><code class="uid" id="gt-link"></code> <button type="button" class="lnk" id="gt-copy">複製</button></p>
+   <div id="gt-linkp" hidden><p class="fine">邀請連結（傳給朋友，登入後會自動加入）：<br><code class="uid" id="gt-link"></code></p>
+    <div class="row"><button type="button" class="btn" id="gt-share">分享邀請連結</button><button type="button" class="btn ghost" id="gt-copy">複製</button></div></div>
    <h4>等待核准 <small id="gt-rqn"></small></h4>
    <ul class="gtl" id="gt-rq"></ul>
    <h4>朋友名單 <small id="gt-mn"></small></h4>
@@ -746,6 +747,6 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
-<script type="module" src="app.js?v=99"></script>
+<script type="module" src="app.js?v=100"></script>
 </body>
 </html>

@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "99";
+const APP_VERSION = "100";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -1642,7 +1642,7 @@ function signedOut(){
 /* ---------- 只讓朋友使用 ----------
    管理者打開 config/gate 後，要在 members 名單裡才能用。不在名單的人登入後看到加入畫面：輸入邀請碼馬上加入，或送申請等管理者核准。
    真正擋資料的是 firestore.rules 的 member()；這裡只是決定要顯示哪個畫面 */
-let GATE = {on:false}, REQS = {}, MEMBERS = {}, INVITE = "";
+let GATE = {on:false}, REQS = {}, MEMBERS = {}, INVITE = "", REMOVED = new Set();   // REMOVED：管理者移除過的人，重新打開限制時不會被自動加回來
 const inviteCode = () => { const q = new URLSearchParams(location.search).get("invite"); if (q) try { sessionStorage.setItem("bgb-invite", q.trim()); } catch (_) {}
   try { return (q || sessionStorage.getItem("bgb-invite") || "").trim(); } catch (_) { return (q || "").trim(); } };
 async function canUse(u){
@@ -1706,6 +1706,7 @@ function startApp(u){
 function watchGate(err){
   api.get("config", "gate").then(g => { GATE = {on:!!(g && g.on)}; paintGate(); }).catch(e => console.error(e));
   api.get("config", "invite").then(v => { INVITE = (v && v.code) || ""; paintGate(); }).catch(e => console.error(e));
+  api.get("config", "removed").then(v => { REMOVED = new Set((v && v.uids) || []); paintGate(); }).catch(e => console.error(e));
   subs.push(api.watchColl("requests", o => { REQS = o; paintGate(); }, e => console.error(e)));
   subs.push(api.watchColl("members", o => { MEMBERS = o; paintGate(); }, e => console.error(e)));
 }
@@ -1733,7 +1734,8 @@ $("#gt-on").addEventListener("change", async e => {
   try {
     if (on) {
       // 先把現在已經在用的人（有暱稱或有評分記錄的）都加進朋友名單，才不會把大家鎖在外面
-      const uids = new Set([me.uid, ...Object.keys(profiles), ...Object.values(reviews).map(r => r.uid)].filter(x => x && !MEMBERS[x]));
+      // 被你移除過的人不會再加回來（他們要用邀請碼或等你核准）
+      const uids = new Set([me.uid, ...Object.keys(profiles), ...Object.values(reviews).map(r => r.uid)].filter(x => x && !MEMBERS[x] && !REMOVED.has(x)));
       st.textContent = `把現在在用的 ${uids.size} 人加進朋友名單…`;
       const ops = [...uids].map(uid => ({t:"set", p:["members", uid], data:{at:Date.now(), name:((profiles[uid] && profiles[uid].name) || "朋友").slice(0, 40), via:"existing"}}));
       if (ops.length) await waitCloud(api.commit(ops));
@@ -1755,16 +1757,26 @@ $("#gt-invsave").addEventListener("click", async () => {
   b.disabled = false; b.textContent = "儲存";
 });
 $("#gt-copy").addEventListener("click", async () => { try { await navigator.clipboard.writeText(inviteLink(INVITE)); toast("已複製邀請連結"); } catch (_) { toast("複製不了，請長按連結手動複製"); } });
+// 分享：跳出手機的分享選單（LINE、訊息…），電腦上沒有分享選單就改成複製
+$("#gt-share").addEventListener("click", async () => {
+  const url = inviteLink(INVITE), text = "一起來桌遊吧記錄玩過的桌遊！點連結用 Google 登入就會自動加入：";
+  if (navigator.share) { try { await navigator.share({title:"桌遊吧", text, url}); } catch (_) {} return; }
+  try { await navigator.clipboard.writeText(text + url); toast("已複製邀請訊息，貼給朋友就好"); } catch (_) { toast("複製不了，請長按連結手動複製"); }
+});
 let gRmArm = "";
 $("#ac-gate").addEventListener("click", async e => {
   const ok = e.target.closest("[data-gok]"), no = e.target.closest("[data-gno]"), rm = e.target.closest("[data-grm]");
   try {
     if (ok) { const uid = ok.dataset.gok, r = REQS[uid] || {}; ok.disabled = true;
-      await waitCloud(api.commit([{t:"set", p:["members", uid], data:{at:Date.now(), name:(r.name || "朋友").slice(0, 40), via:"approved"}}, {t:"del", p:["requests", uid]}])); toast(`已核准「${r.name || "朋友"}」`); }
+      const back = REMOVED.has(uid) ? [{t:"set", p:["config", "removed"], data:{uids:[...REMOVED].filter(x => x !== uid), upd:Date.now()}}] : [];
+      await waitCloud(api.commit([{t:"set", p:["members", uid], data:{at:Date.now(), name:(r.name || "朋友").slice(0, 40), via:"approved"}}, {t:"del", p:["requests", uid]}, ...back]));
+      if (back.length) REMOVED.delete(uid); toast(`已核准「${r.name || "朋友"}」`); }
     if (no) { const uid = no.dataset.gno; no.disabled = true; await waitCloud(api.commit([{t:"del", p:["requests", uid]}])); toast("已拒絕"); }
     if (rm) { const uid = rm.dataset.grm;
       if (gRmArm !== uid) { gRmArm = uid; rm.textContent = "確定移除？"; return; }
-      gRmArm = ""; rm.disabled = true; await waitCloud(api.commit([{t:"del", p:["members", uid]}])); toast("已移除，他之後登入要重新加入"); }
+      gRmArm = ""; rm.disabled = true;
+      await waitCloud(api.commit([{t:"del", p:["members", uid]}, {t:"set", p:["config", "removed"], data:{uids:[...new Set([...REMOVED, uid])], upd:Date.now()}}]));
+      REMOVED.add(uid); toast("已移除，他之後要用邀請碼或等你核准才能再加入"); }
   } catch (x) { console.error(x); toast(gateWhy(x) + "，沒有成功，請再按一次"); paintGate(); }
 });
 

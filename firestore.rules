@@ -63,6 +63,10 @@ service cloud.firestore {
     match /config/invite {
       allow read, write: if isAdmin();
     }
+    // 管理者移除過的人：重新打開限制時不會被自動加回朋友名單
+    match /config/removed {
+      allow read, write: if isAdmin();
+    }
     // 朋友名單：文件 ID 是使用者 ID。管理者可以加任何人（核准申請、把原本的使用者都加進來）；
     // 自己加自己要帶對的邀請碼。本人看得到自己那份，管理者看得到全部
     match /members/{uid} {
