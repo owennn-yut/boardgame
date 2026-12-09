@@ -19,7 +19,8 @@ import datetime, html, json, os, re, sys, time, urllib.error, urllib.request
 import xml.etree.ElementTree as ET
 
 API = "https://boardgamegeek.com/xmlapi2/thing?stats=1&id="
-TOP = 2000          # 前幾名抓詳細資料（封面、人數、時間、重度、最佳人數、中文名、類型、機制、簡介）
+TOP = 2000          # 前幾名抓詳細資料（封面、人數、時間、重度、最佳人數、中文名、類型、機制）
+WITH_DESC = False   # 要不要存 BGG 的英文介紹（網站目前不顯示，先不存，分片小一點）
 DESC_MAX = 900      # 簡介最多留幾個字（BGG 的介紹很長，網站上只放開頭幾段）
 SHARDS = 64
 
@@ -147,7 +148,7 @@ def parse(xml_bytes):
             "img": (it.findtext("thumbnail") or "").strip(),
             "c": links(it, "boardgamecategory"),
             "m": links(it, "boardgamemechanic"),
-            "d": description(it),
+            "d": description(it) if WITH_DESC else "",
             "zs": zs,
         }
         games[it.get("id")] = {k: v for k, v in g.items() if v not in (None, "", [], [None, None])}
