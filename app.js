@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "88";
+const APP_VERSION = "89";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -504,11 +504,26 @@ function renderTabs(){
 const lastPlay = g => (g.log && g.log.find(x => x.d)) || (g.last ? {d:g.last} : null);
 // 書背：名字直排在書背上；越重的遊戲書背越厚，高度依遊戲微調，看起來像一排真的書。
 // 有封面就在書背上方放一小塊縮圖，評分像圖書館的標籤貼在書背下面
+// 書背的書名：中文書名裡的英文、數字（例如 221b）直著排，不要躺著；全英文的書名照書背習慣躺著排。
+// 字太多放不下時把字縮小（最小 10px），還是放不下才用「…」
+const CJK_CH = /[\u3000-\u303f\u3400-\u9fff\uff00-\uffef]/;
+function spineTitle(name, room){
+  const t = String(name || ""), cjk = CJK_CH.test(t);
+  // 每個字大約佔幾個字高：中文 1；中文書名裡直排的英數 1；躺著排的英文（Cinzel 大寫字型）窄很多
+  const u = ch => CJK_CH.test(ch) ? 1 : ch === " " ? (cjk ? .3 : .25) : /[A-Za-z0-9]/.test(ch) ? (cjk ? 1 : /[A-Z]/.test(ch) ? .52 : .45) : .5;
+  const units = [...t].reduce((n, ch) => n + u(ch), 0) || 1;
+  let fs = Math.floor(room / units - 1);              // 每個字多 1px 字距
+  if (fs < 13) fs = Math.floor(room / units);        // 13px 以下拿掉字距（見 boxHTML），可以再大一點
+  fs = Math.max(10, Math.min(15, fs));
+  const html = cjk ? t.split(/([A-Za-z0-9]+)/).map((x, i) => i % 2 ? `<span class="up">${esc(x)}</span>` : esc(x)).join("") : esc(t);
+  return {fs, html};
+}
 function boxHTML(g, cls, arranging, demo){
   // 厚度＝重度（1～5 分 → 28～64px，重度差 1 分就差 9px），高度＝遊戲時間（15 分鐘以下最矮、180 分鐘以上最高，中間照比例取對數，短遊戲之間也分得出來）；沒有資料的用中間值
   const w = g.wt ? Math.round(28 + (Math.min(5, Math.max(1, g.wt)) - 1) * 9) : 40;
   const h = g.time > 0 ? Math.round(150 + (Math.log(Math.min(180, Math.max(15, g.time))) - Math.log(15)) / (Math.log(180) - Math.log(15)) * 44) : 172;
-  return `<button type="button" class="bk ${cls}" style="--c:${bookColor(g.id)};--w:${w}px;--h:${h}px" ${demo ? 'tabindex="-1"' : arranging ? `data-sid="${esc(g.id)}"` : `data-open="${esc(g.id)}"`} aria-label="${esc(g.zh)}${g.rating ? "，" + g.rating + " 分" : ""}">${g.cover ? `<img class="cv" src="${esc(g.cover)}" alt="" loading="lazy" draggable="false" onerror="this.remove()">` : ""}<span class="t${[...g.zh].length > 8 ? " sm" : ""}">${esc(g.zh)}</span>${g.rating ? `<i class="r">${g.rating}</i>` : ""}</button>`;
+  const tt = spineTitle(g.zh, h - 23 - (g.cover ? w - 2 : 0) - (g.rating ? 23 : 0));
+  return `<button type="button" class="bk ${cls}" style="--c:${bookColor(g.id)};--w:${w}px;--h:${h}px" ${demo ? 'tabindex="-1"' : arranging ? `data-sid="${esc(g.id)}"` : `data-open="${esc(g.id)}"`} aria-label="${esc(g.zh)}${g.rating ? "，" + g.rating + " 分" : ""}">${g.cover ? `<img class="cv" src="${esc(g.cover)}" alt="" loading="lazy" draggable="false" onerror="this.remove()">` : ""}<span class="t" style="font-size:${tt.fs}px${tt.fs < 13 ? ";letter-spacing:0" : ""}">${tt.html}</span>${g.rating ? `<i class="r">${g.rating}</i>` : ""}</button>`;
 }
 // 書櫃自己排：順序存在 users/{uid}/games/__shelf，只有自己看得到（id 有「__」，不會被當成一款遊戲）。
 // 沒排過就照預設（玩過照最近玩、想玩照大家評分）；排過之後新加的書放最左邊
