@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "84";
+const APP_VERSION = "85";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -1165,7 +1165,7 @@ function libItems(){
   const m = new Map();
   for (const g of IDX || []) { const id = gidOf(g.id); m.set(id, {id, bggId:g.id, en:g.en, year:g.year, rank:g.rank, zs:g.zs, ne:g.ne, nz:g.nz}); }
   // 索引還沒載入，或排名在 10000 名以後的：舊代號的遊戲、大家加過的 BGG 遊戲、自己新增的遊戲
-  for (const c of catalog) if (BGG[c.id] && !m.has(c.id)) m.set(c.id, {id:c.id, bggId:BGG[c.id][0], en:c.en, rank:BGG[c.id][2] || 0});
+  for (const c of catalog) if (BGG[c.id] && !m.has(c.id)) m.set(c.id, {id:c.id, bggId:BGG[c.id][0], en:(BX[c.id] && BX[c.id].n) || c.en, year:BX[c.id] && BX[c.id].y, rank:(BX[c.id] && BX[c.id].k) || BGG[c.id][2] || 0});
   for (const [id, g] of Object.entries(shared)) if (!m.has(id)) m.set(id, {id, bggId:bidOf(id), en:g.en || "", year:g.year});
   // 朋友有記錄、但不在上面的（只剩朋友記錄、遊戲本身已被管理者刪掉的自訂／BGG 遊戲不列）
   for (const g of Object.values(COMM)) if (!m.has(g.id) && !/^(c|bgg)-/.test(g.id)) m.set(g.id, {id:g.id, bggId:bidOf(g.id), en:g.en || ""});
