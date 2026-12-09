@@ -44,8 +44,31 @@ def api_key():
     return m.group(1) if m else ""
 
 
+def queued_since(since):
+    """只讀 since（毫秒）之後才登記的。Firestore 照讀到幾筆算錢，這樣每 10 分鐘的讀取量固定很小，不會隨清單變長"""
+    url = ("https://firestore.googleapis.com/v1/projects/%s/databases/(default)/documents:runQuery?key=%s" % (PROJECT, api_key()))
+    body = json.dumps({"structuredQuery": {"from": [{"collectionId": "bggq"}], "limit": 500, "where": {"fieldFilter": {
+        "field": {"fieldPath": "at"}, "op": "GREATER_THAN", "value": {"integerValue": str(int(since))}}}}}).encode()
+    try:
+        req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=30) as r:
+            rows = json.load(r)
+    except Exception as e:
+        print("讀不到排隊清單：", e); return {}
+    out = {}
+    for row in rows:
+        d = row.get("document")
+        if not d:
+            continue
+        bid = d["name"].rsplit("/", 1)[-1]
+        at = d.get("fields", {}).get("at", {})
+        if bid.isdigit():
+            out[int(bid)] = int(float(at.get("integerValue") or at.get("doubleValue") or 0))
+    return out
+
+
 def queued():
-    """網站上排隊要補資料的遊戲：{BGG 編號: 登記時間(毫秒)}"""
+    """網站上排隊要補資料的遊戲（全部，每週更新用）：{BGG 編號: 登記時間(毫秒)}"""
     base = ("https://firestore.googleapis.com/v1/projects/%s/databases/(default)/documents/bggq?pageSize=300&key=%s"
             % (PROJECT, api_key()))
     out, tok = {}, ""
@@ -213,8 +236,10 @@ def fetch_all(ids, token):
 
 def run_queue(token):
     """只補排隊中的遊戲：分片裡還沒有這款，或登記時間比上次抓的還新（管理者要求重抓）"""
-    q = queued()
     done = load("data/bgg-queue.json", {})
+    # 只看最近登記的：比處理過的最新一筆再早一天開始算（手機時間不準也不會漏掉），更早的每週更新會全部重抓
+    since = max(done.values(), default=0) - 86400000
+    q = queued_since(since) if since > 0 else queued()
     shards = {}
     def shard(bid):
         n = bid % SHARDS
@@ -223,7 +248,7 @@ def run_queue(token):
         return shards[n]
     need = sorted(b for b, at in q.items() if str(b) not in shard(b)["games"] or at > done.get(str(b), 0))[:QUEUE_MAX]
     if not need:
-        print("沒有要補的遊戲（排隊中 %d 款）" % len(q)); return
+        print("沒有要補的遊戲（最近登記的 %d 款都處理過了）" % len(q)); return
     games = fetch_all(need, token)
     catalog, bj, touched = set(catalog_ids()), load("data/bgg.json", {"date": "", "games": {}}), set()
     for k, g in games.items():
