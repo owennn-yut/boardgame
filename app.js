@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "76";
+const APP_VERSION = "77";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -1211,7 +1211,8 @@ const AERR = {"auth/popup-closed-by-user":"","auth/cancelled-popup-request":"","
   "bgb/use-browser":"",
   "auth/account-exists-with-different-credential":"這個 Email 之前用別的方式註冊過，請找網站管理者"};
 const aerr = e => { const c = e && e.code; return c in AERR ? AERR[c] : "登入沒有成功（" + (c || "unknown") + "），請再試一次"; };
-$("#au-copy").addEventListener("click", () => { const u = location.origin + location.pathname; (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(() => toast("網址已複製，貼到 Safari 開啟")).catch(() => toast(u)); });
+function copyUrl(){ const u = location.origin + location.pathname; (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(() => toast("網址已複製，貼到 Safari 開啟")).catch(() => toast(u)); }
+$("#au-inapp").addEventListener("click", e => { if (e.target.closest("#au-copy, #au-copy2")) copyUrl(); });
 $("#au-google").addEventListener("click", async () => {
   const er = $("#au-err"), go = $("#au-google"); er.textContent = ""; go.disabled = true;
   try { await api.signInGoogle(); } catch (x) { console.error(x); er.textContent = aerr(x); if (x && x.code === "bgb/use-browser") $("#au-inapp").hidden = false; }
@@ -1262,6 +1263,10 @@ setMode();
   if (/\bLine\//i.test(ua) && !/openExternalBrowser=1/.test(location.search)) {
     const u = new URL(location.href); u.searchParams.set("openExternalBrowser", "1"); location.replace(u.toString());
   } else if (/\bLine\/|FBAN|FBAV|Instagram|MicroMessenger|Threads/i.test(ua)) {
+    $("#au-inapp").hidden = false;
+  } else if (navigator.standalone === true || (/iPhone|iPad|iPod/.test(ua) && matchMedia("(display-mode: standalone)").matches)) {
+    // iPhone 主畫面上的網頁 App：Google 登入會在另一個視窗完成，拿不回來（iOS 的限制），先說清楚
+    $("#au-inapp").innerHTML = '從主畫面打開的網頁 App 沒辦法用 Google 登入（iPhone 的限制）。請先用 Safari 打開這個網站並登入，再從 Safari 重新「加入主畫面」；如果加入時有「以網頁 App 打開」的選項，把它關掉就能一直正常登入。<button type="button" class="lnk" id="au-copy2">複製網址</button>';
     $("#au-inapp").hidden = false;
   }
 }
