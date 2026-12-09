@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "97";
+const APP_VERSION = "98";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -662,12 +662,16 @@ $("#shelf").addEventListener("pointerup", endDrag); $("#shelf").addEventListener
    BGG 的封面要對方允許跨網域才能畫進圖片，不允許的那幾本就不畫封面（不會讓整張圖存不了） */
 const mixHex = (a, b, t) => { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), A = p(a), B = p(b);
   return "#" + A.map((x, i) => Math.round(x * t + B[i] * (1 - t)).toString(16).padStart(2, "0")).join(""); };
-const loadImg = src => new Promise(res => { if (!src) return res(null); const i = new Image(); if (!src.startsWith("data:")) i.crossOrigin = "anonymous";
-  const t = setTimeout(() => res(null), 5000); i.onload = () => { clearTimeout(t); res(i); }; i.onerror = () => { clearTimeout(t); res(null); }; i.src = src; });
+const loadImg1 = src => new Promise(res => { if (!src) return res(null); const i = new Image(); if (!src.startsWith("data:")) i.crossOrigin = "anonymous";
+  const t = setTimeout(() => res(null), 6000); i.onload = () => { clearTimeout(t); res(i); }; i.onerror = () => { clearTimeout(t); res(null); }; i.src = src; });
+// BGG 的封面伺服器不讓別的網站拿來畫圖（沒有 CORS），先直接試，不行就透過 wsrv.nl（公開的圖片轉送服務，會加上允許的標頭）再拿一次
+const loadImg = async src => (await loadImg1(src)) || (src && /^https:/.test(src) ? await loadImg1("https://wsrv.nl/?url=" + encodeURIComponent(src.replace(/^https:\/\//, ""))) : null);
 const ROT = new Set([..."-－—–~～ー（）()「」『』[]【】<>《》〈〉"]);
 async function shelfImage(){
   const {played, want} = shelfLists(), P = applyOrder(played, SHELF.played), Wt = applyOrder(want, SHELF.want);
-  const W = 1080, k = 2.4, pad = 54, inner = W - pad * 2 - 20 * k, ROWH = 204, PL = 13;
+  // 每層放幾本跟畫面上的書櫃一樣：照畫面上書櫃的寬度等比例放大
+  const scr = document.querySelector("#shelf .rshelf"), sw = (scr && scr.clientWidth) || 380;
+  const W = 1080, pad = 54, k = Math.min(3, Math.max(1.6, (W - pad * 2) / sw)), inner = (sw - 20) * k, ROWH = 204, PL = 13;
   const all2 = [...P, ...Wt];
   // 字型和封面先載好（中文字型是分片載入的，要把用到的字告訴瀏覽器）
   const text = all2.map(g => g.zh).join("") + myName() + "的桌遊書櫃玩過想玩款0123456789.・" + CAT_GROUPS.map(c => c[0]).join("") + NO_GROUP[0] + "桌遊吧";
@@ -695,7 +699,7 @@ async function shelfImage(){
   for (const sc of secs) {
     ctx.fillStyle = "#f3e7da"; ctx.font = '700 42px "Noto Sans TC"'; ctx.fillText(sc.t, pad, y + 44); y += 70;
     for (const row of sc.T) {
-      const base = y + ROWH * k; let x = pad + 10 * k;
+      const base = y + ROWH * k; let x = pad + 10 * k;   // 書櫃左右各留 10px（跟畫面一樣）
       for (const g of row) { drawSpine(ctx, g, x, base, k, sc.cls === "wp", imgs.get(g.id)); x += (spineSize(g).w + 3) * k; }
       ctx.fillStyle = "#d6a06a"; ctx.fillRect(pad, base, W - pad * 2, 3 * k);
       const pg = ctx.createLinearGradient(0, base + 3 * k, 0, base + PL * k); pg.addColorStop(0, "#9b6439"); pg.addColorStop(1, "#673f22");
