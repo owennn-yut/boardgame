@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "91";
+const APP_VERSION = "92";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -438,7 +438,9 @@ function remove(id){
   return commit(ops);
 }
 function toast(msg, act, fn){
-  const t = $("#toast"), b = $("#tact"); $("#tmsg").textContent = msg; b.hidden = !act; b.textContent = act || "";
+  const t = $("#toast"), b = $("#tact"); $("#tmsg").textContent = msg;
+  // 有開著的視窗（遊戲頁、新增遊戲…）時，提示要放進視窗裡才看得到：視窗蓋在整個頁面的最上層
+  const host = [...document.querySelectorAll("dialog[open]")].pop() || document.body; if (t.parentElement !== host) host.appendChild(t); b.hidden = !act; b.textContent = act || "";
   b.onclick = () => { t.classList.remove("on"); if (fn) fn(); };
   t.classList.add("on"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("on"), act ? 6500 : 2800);
 }
@@ -879,9 +881,9 @@ function renderIntro(){
   const byLine = !by || (!shared[id] && !CATI[id]) ? "" : `${nm(by)} 新增` + (t.eby && t.eby !== by ? `・${nm(t.eby)} 最後修改` : t.eupd ? "・最後修改" : "") + (t.eupd ? `（${fmtT(t.eupd)}）` : "");
   const admin = me && isAdmin(me.uid);
   const btns = (canEditIntro && $("#introEdit").hidden ? '<button type="button" class="lnk" id="introEditBtn">編輯遊戲資料</button>' : "")
-    + (admin && t.src === "bgg" && t.bggId ? '<button type="button" class="lnk" id="introBggBtn">從 BGG 重新抓資料</button>' : "")
+    + (admin && t.src === "bgg" && t.bggId ? (FORCED.has(t.bggId) ? '<button type="button" class="lnk ok" disabled>✓ 已登記重新抓資料</button>' : '<button type="button" class="lnk" id="introBggBtn">從 BGG 重新抓資料</button>') : "")
     + (shared[id] && admin ? '<button type="button" class="lnk" id="introDelBtn">刪除這款遊戲</button>' : "");
-  const asked = t.src === "bgg" && ASKED.has(t.bggId) ? "<span>已請 BGG 補資料，大約 10–20 分鐘後重新打開網站就會看到</span>" : "";
+  const asked = t.src === "bgg" && ASKED.has(t.bggId) ? `<span class="askd">已在 ${hhmm(ASKED.get(t.bggId))} 請 BGG ${FORCED.has(t.bggId) ? "重新抓資料" : "補資料"}，大約 10–20 分鐘後重新打開網站就會看到</span>` : "";
   // 來源：BGG 的遊戲看上面的 BGG 那格；自己新增的寫出是哪個帳號新增的
   const act = t.src === "bgg" && !btns && !asked ? "" : `<p class="iact">${t.src === "custom" && byLine ? `<span>${byLine}</span>` : ""}${asked}${btns}</p>`;
   // 簡介只有自己新增的遊戲才有（大家填的）；BGG 的英文介紹不放
@@ -1133,9 +1135,16 @@ let gDelArm = false;
 $("#intro").addEventListener("click", async e => {
   const rb = e.target.closest("#introBggBtn");
   if (rb) {
-    rb.disabled = true;
-    try { await askBGG(curIntro.bggId); toast("已登記，大約 10–20 分鐘後會換上 BGG 的最新資料和封面"); renderIntro(); }
-    catch (x) { console.error(x); rb.disabled = false; toast("登記失敗：" + ((x && x.code) || "")); }
+    // 按下去馬上有反應：先變「登記中…」，成功後按鈕變成「✓ 已登記」，上面多一行說明；網路太慢就先當作已送出（連上網路後會自動送）
+    const bid = curIntro.bggId; rb.disabled = true; rb.textContent = "登記中…";
+    const r = await Promise.race([askBGG(bid).then(() => "ok", x => x), new Promise(res => setTimeout(() => res("slow"), 6000))]);
+    if (r === "ok" || r === "slow") {
+      FORCED.add(bid); if (cur === curIntro.id) renderIntro();
+      toast(r === "ok" ? "已登記，大約 10–20 分鐘後會換上 BGG 的最新資料和封面" : "網路比較慢，連上網路後會自動登記");
+    } else {
+      console.error(r); ASKED.delete(bid); rb.disabled = false; rb.textContent = "登記失敗，再按一次";
+      toast("登記失敗：" + ((r && r.code) || "請再試一次"));
+    }
     return;
   }
   const del = e.target.closest("#introDelBtn");
@@ -1226,8 +1235,9 @@ function loadShard(bid){
   return SHARD[n].then(d => (d && d.games && d.games[String(bid)]) || null);
 }
 // 請 BGG 補資料：登記到 Firestore 的 bggq，GitHub Actions 每 10 分鐘抓一次（瀏覽器不能直接跟 BGG 拿資料）
-const ASKED = new Set();
-const askBGG = bid => { ASKED.add(bid); return api.commit([{t:"set", p:["bggq", String(bid)], data:{at:Date.now()}}]); };
+const ASKED = new Map(), FORCED = new Set();       // 這次打開網站後登記過的：BGG 編號 → 登記時間；FORCED＝管理者按了重新抓
+const askBGG = bid => { ASKED.set(bid, Date.now()); return api.commit([{t:"set", p:["bggq", String(bid)], data:{at:Date.now()}}]); };
+const hhmm = ms => { const d = new Date(ms); return d.getHours() + ":" + String(d.getMinutes()).padStart(2, "0"); };
 const isCJK = s => /[\u4e00-\u9fff]/.test(s);
 const subseq = (q, s) => { let i = 0; for (const c of s) if (c === q[i]) i++; return i === q.length; };
 const zhPick = zs => { const L = zs ? zs.split("|") : []; return L.find(v => toTrad(v) === v) || toTrad(L[0] || ""); };   // 有繁體名用繁體，只有簡體就轉成繁體
