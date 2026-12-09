@@ -1,8 +1,17 @@
 #!/usr/bin/env python3
-"""從 BGG XML API 抓內建遊戲的資料，存成 data/bgg.json，網站直接讀這個檔案。
+"""從 BGG XML API 抓遊戲資料，存成網站直接讀的靜態檔案。
 
 BGG 規定要從伺服器呼叫並把結果存起來，不能讓每個人的瀏覽器直接打 API，所以由
 GitHub Actions 每週跑一次。token 放在 repo secret BGG_TOKEN，不會出現在網站裡。
+
+輸入
+  app.js 裡的 const BGG：內建 70 款的 BGG 編號
+  data/bgg-ranks.json：BGG 排名資料（data_dumps/bg_ranks）前 10000 名的本體遊戲
+輸出
+  data/bgg.json         內建遊戲的資料（每次打開網站都會讀，所以只放內建的）
+  data/bgg-index.json   搜尋用：前 10000 名的編號、英文名、年份、排名、中文名
+  data/bgg-d/NN.json    前 TOP 名＋內建遊戲的詳細資料，依編號分 64 個小檔，新增遊戲時才讀
+
 用法：BGG_TOKEN=... python3 tools/bgg_sync.py            （在 repo 根目錄跑）
       python3 tools/bgg_sync.py --parse sample.xml       （只解析本機的 XML，測試用）
 """
@@ -10,7 +19,14 @@ import datetime, json, os, re, sys, time, urllib.error, urllib.request
 import xml.etree.ElementTree as ET
 
 API = "https://boardgamegeek.com/xmlapi2/thing?stats=1&id="
-OUT = "data/bgg.json"
+TOP = 2000          # 前幾名抓詳細資料（封面、人數、時間、重度、最佳人數、中文名）
+SHARDS = 64
+
+# 判斷中文名是繁體還是簡體用的常見字（只求大致分得出來）
+SIMP = set("这个们来说会对时国过还发开关点机动历么宝游戏电纪号斗骑剑兽灵风云黄钟馆乐联兰尔维万实验门问间闻阅马鸟鱼龙车东长张见页头买卖读语话该请谁让认记设许论识证红绿蓝纸织级给经结绝统线练组终罗岛岁园圆团围图场块声处备复奖学宁宫宽寻导将层岭币师带帮广庆库应庙废异弃弹强归当录彻径从态怀总恋恶悬惊惧惯战户扑执扩扫扬扰抚抢护报担拟拥择挂挡挥损换据掷摆摄摇无旧显晋暂术杀权条杨极构枪柜标栏树样桥档梦检楼欢欧气汇汉汤沟没泪泽洁浅测济浓涂涛润涨渊渐渔湾湿满灭灯灾炉炼烂热爱爷牵犹狱独猎猫献环现玛琐电画畅疗疯盏盐监盖盘矿码砖础确碍礼祸离种积称稳穷窃竖竞笔笼筑签简粮紧纠约纯纲纳纵纹纺纽细绍绕绘络继绩续绳绵综缓编缘缠缩网罚罢习聋职肃肠肤胀胜脉脏脑脚脱脸舍舰艺节苍苏荐荡荣药获营萨虏虑虚虫蚁补装见观规视览觉触誉计订讨训议讯讲访评诈诉诗诚询详误诸读课调谈谊谋谍谜谢谣谨谱财败账货质贪贫购贯贵费贺贼资赌赏赔赖赚赛赞赢赶跃践踪轨转轮软轰轻载较辅辆辉输边达迁迈运进远违连迟适选递逊逻遗邮邻钉针钓钢钥钩钱铁铃银锁锅锋错锦键镇镜闪闭闯闲闹阁阔队阳阴阵阶际陆陈险随隐难雾须顶项顺顾顿预领频颗题颜额飘飞饭饮饰饱馆驱驰驾骂骄骗鲁鲜鸡鸣鹰麦齐齿龟")
+TRAD = set("這個們來說會對時國過還發開關點機動歷麼寶遊戲電紀號鬥騎劍獸靈風雲黃鐘館樂聯蘭爾維萬實驗門問間聞閱馬鳥魚龍車東長張見頁頭買賣讀語話該請誰讓認記設許論識證紅綠藍紙織級給經結絕統線練組終羅島歲園圓團圍圖場塊聲處備復獎學寧宮寬尋導將層嶺幣師帶幫廣慶庫應廟廢異棄彈強歸當錄徹徑從態懷總戀惡懸驚懼慣戰戶撲執擴掃揚擾撫搶護報擔擬擁擇掛擋揮損換據擲擺攝搖無舊顯晉暫術殺權條楊極構槍櫃標欄樹樣橋檔夢檢樓歡歐氣匯漢湯溝沒淚澤潔淺測濟濃塗濤潤漲淵漸漁灣濕滿滅燈災爐煉爛熱愛爺牽猶獄獨獵貓獻環現瑪瑣畫暢療瘋盞鹽監蓋盤礦碼磚礎確礙禮禍離種積稱穩窮竊豎競筆籠築簽簡糧緊糾約純綱納縱紋紡紐細紹繞繪絡繼績續繩綿綜緩編緣纏縮網罰罷習聾職肅腸膚脹勝脈臟腦腳脫臉捨艦藝節蒼蘇薦蕩榮藥獲營薩虜慮虛蟲蟻補裝觀規視覽覺觸譽計訂討訓議訊講訪評詐訴詩誠詢詳誤諸課調談誼謀諜謎謝謠謹譜財敗賬貨質貪貧購貫貴費賀賊資賭賞賠賴賺賽贊贏趕躍踐蹤軌轉輪軟轟輕載較輔輛輝輸邊達遷邁運進遠違連遲適選遞遜邏遺郵鄰釘針釣鋼鑰鉤錢鐵鈴銀鎖鍋鋒錯錦鍵鎮鏡閃閉闖閒鬧閣闊隊陽陰陣階際陸陳險隨隱難霧須頂項順顧頓預領頻顆題顏額飄飛飯飲飾飽驅馳駕罵驕騙魯鮮雞鳴鷹麥齊齒龜")
+CJK = re.compile(r"[一-鿿]")
+KANA_HANGUL = re.compile(r"[぀-ヿ가-힯]")
 
 
 def catalog_ids():
@@ -33,7 +49,9 @@ def fetch(ids, token):
             if e.code in (429, 500, 502, 503, 504):
                 time.sleep(10 * (attempt + 1)); continue
             raise
-    raise RuntimeError("BGG 一直沒有回應：%s" % ids)
+        except urllib.error.URLError:
+            time.sleep(10 * (attempt + 1)); continue
+    raise RuntimeError("BGG 一直沒有回應：%s" % ids[:3])
 
 
 def num(el, path, cast=float):
@@ -72,14 +90,29 @@ def best_counts(item):
     return best
 
 
+def chinese_names(item):
+    """所有中文別名（排除日文、韓文），和最像繁體的那一個"""
+    names = []
+    for n in item.findall("name"):
+        v = (n.get("value") or "").strip()
+        if v and CJK.search(v) and not KANA_HANGUL.search(v) and v not in names:
+            names.append(v)
+    def score(v):   # 有繁體字的優先，再挑最短的（通常就是正式譯名，不是某個版本）
+        return (any(c in TRAD for c in v), -len(v))
+    trad = [v for v in names if not any(c in SIMP for c in v) or sum(c in TRAD for c in v) > sum(c in SIMP for c in v)]
+    return names, (max(trad, key=score) if trad else "")
+
+
 def parse(xml_bytes):
     games = {}
     for it in ET.fromstring(xml_bytes).findall("item"):
         name = it.find("name[@type='primary']")
         st = "statistics/ratings/"
         avg, wt = num(it, st + "average"), num(it, st + "averageweight")
+        zs, z = chinese_names(it)
         g = {
             "n": name.get("value") if name is not None else "",
+            "z": z,
             "y": num(it, "yearpublished", int),
             "p": [num(it, "minplayers", int), num(it, "maxplayers", int)],
             "t": num(it, "playingtime", int),
@@ -89,9 +122,16 @@ def parse(xml_bytes):
             "u": num(it, st + "usersrated", int),
             "b": best_counts(it),
             "img": (it.findtext("thumbnail") or "").strip(),
+            "zs": zs,
         }
         games[it.get("id")] = {k: v for k, v in g.items() if v not in (None, "", [], [None, None])}
     return games
+
+
+def dump(path, data):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
 
 
 def main():
@@ -100,18 +140,37 @@ def main():
     token = os.environ.get("BGG_TOKEN", "").strip()
     if not token:
         sys.exit("沒有 BGG_TOKEN：請到 repo 的 Settings → Secrets and variables → Actions 新增。")
-    ids, games = catalog_ids(), {}
+    ranks = json.load(open("data/bgg-ranks.json", encoding="utf-8"))["games"]   # [id, 英文名, 年份, 排名, 平均, 人數]
+    catalog = catalog_ids()
+    ids = sorted(set(catalog) | {g[0] for g in ranks[:TOP]})
+    games = {}
     for i in range(0, len(ids), 20):            # 一次最多 20 款，中間停 5 秒，對 BGG 客氣一點
         if i: time.sleep(5)
         games.update(parse(fetch(ids[i:i + 20], token)))
+        if i and i % 400 == 0:
+            print("已抓 %d / %d" % (i, len(ids)), flush=True)
+    today = datetime.date.today().isoformat()
+    slim = lambda g: {k: v for k, v in g.items() if k != "zs"}
+    # 內建遊戲：每次打開網站都會讀
+    dump("data/bgg.json", {"date": today, "games": {str(i): slim(games[str(i)]) for i in catalog if str(i) in games}})
+    # 詳細資料分片：新增遊戲時才讀那一片
+    shards = {}
+    for k, g in games.items():
+        shards.setdefault(int(k) % SHARDS, {})[k] = slim(g)
+    for n in range(SHARDS):
+        dump("data/bgg-d/%02d.json" % n, {"date": today, "games": dict(sorted(shards.get(n, {}).items(), key=lambda kv: int(kv[0])))})
+    # 搜尋索引：[編號, 英文名, 年份, 排名, 中文名們（用 | 隔開）]
+    index = []
+    for gid, en, year, rank, _avg, _users in ranks:
+        d = games.get(str(gid), {})
+        row = [gid, d.get("n") or en, d.get("y") or year or 0, d.get("k") or rank]
+        if d.get("zs"):
+            row.append("|".join(d["zs"]))
+        index.append(row)
+    index.sort(key=lambda r: r[3] or 1e9)
+    dump("data/bgg-index.json", {"date": today, "games": index})
     missing = [i for i in ids if str(i) not in games]
-    if missing:
-        print("BGG 沒有回傳這些編號：", missing)
-    os.makedirs(os.path.dirname(OUT), exist_ok=True)
-    data = {"date": datetime.date.today().isoformat(), "games": dict(sorted(games.items(), key=lambda kv: int(kv[0])))}
-    with open(OUT, "w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
-    print("抓到 %d 款，存到 %s" % (len(games), OUT))
+    print("抓到 %d 款（內建 %d、前 %d 名），沒回傳的編號：%s" % (len(games), len(catalog), TOP, missing[:20]))
 
 
 if __name__ == "__main__":

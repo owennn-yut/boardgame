@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "71";
+const APP_VERSION = "72";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -157,7 +157,7 @@ function normMeta(v){
   const n = norm(v), list = a => Array.isArray(a) ? a.filter(x => typeof x === "string" && x).map(x => x.slice(0, 12)).slice(0, 8) : [];
   let best = numv(v && v.best), best2 = numv(v && v.best2); if (best === null && best2 !== null) [best, best2] = [best2, null];
   if (best !== null && (best < 1 || best > 100)) best = null; if (best === null || best2 === null || best2 <= best || best2 > 100) best2 = null;
-  return {zh:n.zh,en:n.en,year:n.year,pmin:n.pmin,pmax:n.pmax,best,best2,time:n.time,wt:n.wt,cats:list(v && v.cats),mechs:list(v && v.mechs),cover:validCover(v && v.cover),desc:s0(v && v.desc,300).trim(),by:s0(v&&v.by,128),eby:s0(v&&v.eby,128),eupd:numv(v&&v.eupd)||0};
+  return {zh:n.zh,en:n.en,year:n.year,pmin:n.pmin,pmax:n.pmax,best,best2,time:n.time,wt:n.wt,cats:list(v && v.cats),mechs:list(v && v.mechs),cover:validCover(v && v.cover),desc:s0(v && v.desc,300).trim(),bggId:(() => { const b = numv(v && v.bggId); return b && b > 0 && b < 1e7 ? Math.round(b) : null; })(),by:s0(v&&v.by,128),eby:s0(v&&v.eby,128),eupd:numv(v&&v.eupd)||0};
 }
 
 /* ---------- state ---------- */
@@ -195,7 +195,11 @@ const bestsOf = t => t.bests && t.bests.length ? t.bests : t.best ? Array.from({
 const fmtBest = b => !b.length ? "" : b.length > 1 && b[b.length-1] - b[0] === b.length - 1 ? b[0] + "–" + b[b.length-1] : b.join("、");
 function introFor(id){
   if (CATI[id]) return Object.assign({}, CATI[id], gdOf(id), bggOf(id), {src:"bgg"}, bxCover(id) ? {cover:bxCover(id)} : {});
-  if (shared[id]) return Object.assign({id}, shared[id], {src:"custom"});
+  if (shared[id]) {
+    const t = Object.assign({id}, shared[id], {src:"custom"}), x = BX[id];
+    if (x) { Object.assign(t, {bggRating:x.r, bggRank:x.k || 0, bggUsers:x.u}); if (x.b && x.b.length) t.bests = x.b; if (!t.cover && x.img) t.cover = x.img; }
+    return t;
+  }
   if (mine[id]) { const m = mine[id]; return {id, zh:m.zh, en:m.en, year:m.year, pmin:m.pmin, pmax:m.pmax, time:m.time, wt:m.wt, src:"custom", by:me && me.uid}; }
   const c = COMM[id]; if (c) return {id, zh:c.zh, en:c.en, src:"custom"};
   return null;
@@ -297,7 +301,7 @@ function opsFor(id, o, meta){
   if (isPub(o))
     ops.push({t:"set", p:["reviews", rid], data:{gameId:id, uid:me.uid, zh:o.zh, en:o.en, rating:o.rating, note:o.note, tags:o.tags, played:o.played, want:o.want, upd:o.upd, shops:shopsOf(o.log), ...hasOf(o), ...(o.own === "owned" ? {own:true} : {})}});
   else if (reviews[rid]) ops.push({t:"del", p:["reviews", rid]});
-  if (meta) ops.push({t:"set", p:["games", id], data:{zh:meta.zh, en:meta.en, year:meta.year, pmin:meta.pmin, pmax:meta.pmax, best:meta.best, ...(meta.best2 ? {best2:meta.best2} : {}), time:meta.time, wt:meta.wt, cats:meta.cats, mechs:meta.mechs, cover:meta.cover, ...(meta.desc ? {desc:meta.desc} : {}), by:(shared[id] && shared[id].by) || me.uid, eby:me.uid, eupd:Date.now()}});
+  if (meta) ops.push({t:"set", p:["games", id], data:{zh:meta.zh, en:meta.en, year:meta.year, pmin:meta.pmin, pmax:meta.pmax, best:meta.best, ...(meta.best2 ? {best2:meta.best2} : {}), time:meta.time, wt:meta.wt, cats:meta.cats, mechs:meta.mechs, cover:meta.cover, ...(meta.desc ? {desc:meta.desc} : {}), ...(meta.bggId ? {bggId:meta.bggId} : {}), by:(shared[id] && shared[id].by) || me.uid, eby:me.uid, eupd:Date.now()}});
   else if (id.startsWith("c-") && !shared[id] && !COMM[id])
     ops.push({t:"set", p:["games", id], data:{zh:o.zh, en:o.en, year:o.year, pmin:o.pmin, pmax:o.pmax, time:o.time, wt:o.wt, by:me.uid, eby:me.uid, eupd:Date.now()}});
   return ops;
@@ -746,12 +750,13 @@ function renderIntro(){
   if (t.time) f.push(`<span>${esc(t.time)} 分鐘</span>`);
   if (t.wt) f.push(`<span>${wl(t.wt)} ${t.wt.toFixed(1)}</span>`);
   if (t.bggRating) f.push(`<a class="bg" href="https://boardgamegeek.com/boardgame/${t.bggId}" target="_blank" rel="noopener"><i class="bgg">BGG</i> ${t.bggRating.toFixed(1)} 分・${t.bggRank ? `第 ${t.bggRank.toLocaleString("en-US")} 名` : "未排名"}</a>`);
+  else if (t.bggId) f.push(`<a class="bg" href="https://boardgamegeek.com/boardgame/${t.bggId}" target="_blank" rel="noopener"><i class="bgg">BGG</i> 看這款 ↗</a>`);
   const chips = (lab, arr) => arr && arr.length ? `<p class="chips"><b>${lab}</b>${arr.map(x => `<i>${esc(x)}</i>`).join("")}</p>` : "";
   const nm = uid => !uid || (me && uid === me.uid) ? "你" : esc(nameOf(uid)) + (isAdmin(uid) ? "（管理者）" : "");
   const byLine = !shared[id] ? "由你新增" : `${nm(t.by)}新增` + (t.eby && t.eby !== t.by ? `・${nm(t.eby)}最後修改` : t.eupd ? "・最後修改" : "") + (t.eupd ? `（${fmtT(t.eupd)}）` : "");
   const note = t.src === "bgg"
     ? `<p class="demo">${t.bggRating ? (BX[id] ? `人數、時間、重度、最佳人數、評分和排名來自 BGG，${BGG_DATE} 更新，點一下可以到 BGG 看這款。` : `BGG 評分和排名是 ${BGG_DATE} 的資料，點一下可以到 BGG 看這款。`) : "這款在 BGG 上沒有對應的條目。"}${t.manual ? (BX[id] ? "類型、機制是手動整理的中文分類，簡介是另外寫的中文說明。" : "類型、機制、最佳人數是手動整理的；簡介是另外寫的中文說明。") : ""}</p>`
-    : `<p class="demo">BGG 上沒有這款・${byLine}${canEditIntro && $("#introEdit").hidden ? '<button type="button" class="lnk" id="introEditBtn">編輯遊戲資料</button>' : ""}${shared[id] && me && isAdmin(me.uid) ? '<button type="button" class="lnk" id="introDelBtn">刪除這款遊戲</button>' : ""}</p>`;
+    : `<p class="demo">${t.bggId ? `從 BGG 加入${BX[id] ? `，評分和排名每週更新（${BGG_DATE}）` : ""}・` : "BGG 上沒有這款・"}${byLine}${canEditIntro && $("#introEdit").hidden ? '<button type="button" class="lnk" id="introEditBtn">編輯遊戲資料</button>' : ""}${shared[id] && me && isAdmin(me.uid) ? '<button type="button" class="lnk" id="introDelBtn">刪除這款遊戲</button>' : ""}</p>`;
   $("#intro").innerHTML = `<div class="icv" style="--c:${bookColor(id)}">${face}</div><div class="ith"><h3>${esc(t.zh || "未命名")}</h3>${sub(t) ? `<p class="ien">${esc(sub(t))}</p>` : ""}</div>${f.length ? `<div class="facts">${f.join("")}</div>` : ""}${DESC[id] || t.desc ? `<p class="idesc">${esc(DESC[id] || t.desc)}</p>` : ""}${chips("類型", t.cats)}${chips("機制", t.mechs)}${note}`;
 }
 let inCats = [], inMechs = [], inCover = "";
@@ -760,7 +765,7 @@ function paintIntroForm(){
   $("#f-icats").innerHTML = chips(CATS, inCats, "icat"); $("#f-imechs").innerHTML = chips(MECHS, inMechs, "imech");
   $("#f-icvrm").hidden = !inCover;
 }
-function readIntroForm(){ const v = k => $("#f-"+k).value.trim(); return normMeta({zh:v("zh"), en:v("en"), year:v("year"), pmin:v("pmin"), pmax:v("pmax"), best:v("best"), best2:v("best2"), time:v("time"), wt:v("wt"), cats:inCats, mechs:inMechs, cover:inCover, desc:$("#f-idesc").value, by:me.uid}); }
+function readIntroForm(){ const v = k => $("#f-"+k).value.trim(); return normMeta({zh:v("zh"), en:v("en"), year:v("year"), pmin:v("pmin"), pmax:v("pmax"), best:v("best"), best2:v("best2"), time:v("time"), wt:v("wt"), cats:inCats, mechs:inMechs, cover:inCover, desc:$("#f-idesc").value, bggId:curIntro.bggId, by:me.uid}); }
 function introChanged(){ curIntro = Object.assign({}, curIntro, readIntroForm(), {by:me.uid}); renderIntro(); }
 $("#introEdit").addEventListener("click", e => {
   const c = e.target.closest("[data-icat]"), m = e.target.closest("[data-imech]");
@@ -954,7 +959,10 @@ function renderCommBox(id){
 function openEd(id, base){
   const g = base ? norm(base) : mine[id]; if (!g) return; cur = id; isNew = !!base;
   curIntro = introFor(id) || {id, zh:g.zh, en:g.en, year:g.year, pmin:g.pmin, pmax:g.pmax, time:g.time, wt:g.wt, src:"custom", by:me.uid};
-  canEditIntro = id.startsWith("c-");
+  canEditIntro = id.startsWith("c-") || id.startsWith("bgg-");
+  if (pendingBGG && pendingBGG.id === id && !shared[id]) curIntro = Object.assign({id, zh:g.zh, en:g.en, year:g.year, pmin:g.pmin, pmax:g.pmax, time:g.time, wt:g.wt, by:me.uid}, pendingBGG.meta);
+  pendingBGG = null;
+  if (id.startsWith("bgg-") && !BX[id]) loadShard(+id.slice(4)).then(d => { if (d) { BX[id] = d; if (cur === id) { curIntro = Object.assign(introFor(id) || curIntro, $("#introEdit").hidden ? {} : readIntroForm()); renderIntro(); } } });
   $("#edT").textContent = isNew ? "加入我的記錄" : "遊戲";
   CORE.forEach(k => { $("#f-"+k).value = curIntro[k] ?? ""; }); $("#f-idesc").value = curIntro.desc || "";
   $("#f-best").value = curIntro.best ?? ""; $("#f-best2").value = curIntro.best2 ?? ""; inCats = [...(curIntro.cats || [])]; inMechs = [...(curIntro.mechs || [])]; inCover = curIntro.cover || "";
@@ -1037,6 +1045,54 @@ function libItems(){
   for (const g of Object.values(COMM)) if (!m.has(g.id)) m.set(g.id, {id:g.id, zh:g.zh, en:g.en});
   return [...m.values()];
 }
+// ---------- 搜尋 BGG 上的遊戲 ----------
+// 索引（data/bgg-index.json，排名前 10000 名）打開新增視窗時才載入；詳細資料依編號分在 data/bgg-d/NN.json，選了才讀那一片
+let IDX = null, IDXload = null, pendingBGG = null;
+const SHARD = {};
+const normQ = s => String(s || "").toLowerCase().replace(/[\s\p{P}\p{S}]/gu, "");
+function loadIndex(){
+  if (IDX || IDXload) return IDXload;
+  IDXload = fetch("data/bgg-index.json").then(r => r.ok ? r.json() : null).then(d => {
+    IDX = (d && d.games || []).map(r => ({id:r[0], en:r[1], year:r[2], rank:r[3], zs:r[4] || "", ne:normQ(r[1]), nz:normQ(r[4] || "")}));
+    if (add.open) renderAdd();
+  }).catch(() => { IDXload = null; });
+  return IDXload;
+}
+function loadShard(bid){
+  const n = String(bid % 64).padStart(2, "0");
+  SHARD[n] = SHARD[n] || fetch(`data/bgg-d/${n}.json`).then(r => r.ok ? r.json() : null).catch(() => null);
+  return SHARD[n].then(d => (d && d.games && d.games[String(bid)]) || null);
+}
+const isCJK = s => /[\u4e00-\u9fff]/.test(s);
+const subseq = (q, s) => { let i = 0; for (const c of s) if (c === q[i]) i++; return i === q.length; };
+const zhPick = zs => { const L = zs ? zs.split("|") : []; return L.find(v => !/[这们来说会对时国过还发开关点机动历么宝游戏电纪号斗骑剑兽灵风云黄钟馆乐联兰尔维万实验门问间马鸟鱼龙车东长张岛园图场战]/.test(v)) || ""; };
+function bggRows(raw){
+  const q = normQ(raw); if (q.length < 2) return {html:"", n:0};
+  if (!IDX) return {html:'<li class="none">正在載入 BGG 遊戲清單…</li>', n:0};
+  const have = new Set([...Object.values(BGG).map(b => "bgg-" + b[0]), ...Object.keys(mine), ...Object.keys(shared)]);   // 內建的、已經有人加過的，上面的清單已經會列出來
+  const cj = isCJK(q), hits = [];
+  for (const g of IDX) {
+    if (have.has("bgg-" + g.id)) continue;
+    const exact = g.ne.startsWith(q) || g.nz.includes(q) ? 0 : g.ne.includes(q) ? 1 : cj && g.nz && subseq(q, g.nz) ? 2 : -1;
+    if (exact >= 0) hits.push([exact, g]);
+    if (hits.length >= 200) break;
+  }
+  hits.sort((a, b) => a[0] - b[0] || a[1].rank - b[1].rank);
+  const L = hits.slice(0, 25).map(([, g]) => g);
+  if (!L.length) return {html:"", n:0};
+  return {n:hits.length, html:`<li class="sec">BGG 上的遊戲${hits.length > L.length ? `（先列前 ${L.length} 款，打更完整的名字可以縮小範圍）` : ""}</li>` + L.map(g => { const zh = zhPick(g.zs);
+    return `<li><button type="button" data-bgg="${g.id}">${coverHTML({id:"bgg-" + g.id, zh:zh || g.en}, "sm")}<span><b>${esc(zh || g.en)}</b><small>${esc([zh ? g.en : "", g.year || "", "BGG 第 " + g.rank.toLocaleString("en-US") + " 名"].filter(Boolean).join(" · "))}</small></span><em class="have">BGG</em></button></li>`; }).join("")};
+}
+async function pickBGG(bid){
+  const id = "bgg-" + bid; add.close();
+  if (mine[id] || shared[id]) return openGame(id);
+  const row = (IDX || []).find(g => g.id === bid) || {}, d = await loadShard(bid), b = (d && d.b) || [];
+  if (d) BX[id] = d;
+  const zh = (d && d.z) || zhPick(row.zs) || (d && d.n) || row.en || "";
+  const en = (d && d.n) || row.en || "", p = (d && d.p) || [];
+  pendingBGG = {id, meta:{bggId:bid, cover:(d && d.img) || "", best:b[0] || null, best2:b.length > 1 ? b[b.length - 1] : null, src:"custom"}};
+  openEd(id, {zh, en, year:(d && d.y) || row.year || "", pmin:p[0] || "", pmax:p[1] || "", time:(d && d.t) || "", wt:(d && d.w) || "", tags:[]});
+}
 function renderAdd(){
   const raw = $("#a-q").value.trim(), t = raw.toLowerCase(), mt = x => !t || (x.zh||"").toLowerCase().includes(t) || (x.en||"").toLowerCase().includes(t);
   const lib = libItems().filter(c => !mine[c.id] && mt(c) && matchF(c, lfl));
@@ -1048,14 +1104,16 @@ function renderAdd(){
   let h = mineHit.map(g => `<li><button type="button" data-open="${esc(g.id)}">${coverHTML(g, "sm")}<span><b>${esc(g.zh)}</b><small>${esc(sub(g))}</small></span><em class="have">已在記錄裡</em></button></li>`).join("");
   h += cat.map(c => `<li><button type="button" data-pick="${esc(c.id)}">${coverHTML(c, "sm")}<span><b>${esc(c.zh)}</b><small>${esc(info(c))}</small></span></button></li>`).join("");
   $("#addCustom").innerHTML = raw ? `<b>找不到「${esc(raw)}」？</b>自己新增這款遊戲` : "<b>BGG 上找不到？</b>自己新增一款遊戲";
+  const bg = fOn ? {html:"", n:0} : bggRows(raw); h += bg.html;   // 有篩選時不列 BGG（BGG 的遊戲沒有中文類型可以篩）
   $("#a-res").innerHTML = h || '<li class="none">遊戲庫的都加過了。</li>';
-  $("#a-hd").textContent = t || fOn ? `符合的遊戲 ${lib.length} 款` : "遊戲庫（朋友評過的排前面，其餘照 BGG 排名）";
+  $("#a-hd").textContent = t || fOn ? `符合的遊戲 ${lib.length + bg.n} 款` : "遊戲庫（朋友評過的排前面，其餘照 BGG 排名）";
 }
-function openAdd(t){ $("#a-q").value = t || ""; renderAdd(); add.showModal(); $("#a-q").focus(); }
+function openAdd(t){ $("#a-q").value = t || ""; renderAdd(); add.showModal(); $("#a-q").focus(); loadIndex(); }
 $("#a-q").addEventListener("input", renderAdd);
 function libRows(){ const t = $("#a-q").value.trim().toLowerCase(); return libItems().filter(c => !mine[c.id] && (!t || (c.zh||"").toLowerCase().includes(t) || (c.en||"").toLowerCase().includes(t)) && matchF(c, lfl)); }
 $("#libFltBtn").addEventListener("click", () => openFilter("lib"));
 $("#libChips").addEventListener("click", e => { const b = e.target.closest("[data-rm]"); if (b) { removeChip(lfl, b); renderAdd(); } });
+$("#a-res").addEventListener("click", e => { const b = e.target.closest("[data-bgg]"); if (b) { e.stopPropagation(); pickBGG(+b.dataset.bgg); } });
 $("#addCustom").addEventListener("click", () => { const raw = $("#a-q").value.trim(); add.close(); openEd("c-" + Date.now().toString(36) + Math.random().toString(36).slice(2,5), {zh:raw}); if (!raw) $("#f-zh").focus(); });
 $("#addBtn").addEventListener("click", () => openAdd(""));
 

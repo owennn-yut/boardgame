@@ -446,6 +446,7 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
 .res .none{color:var(--mute);padding:16px 10px}
 .res .cust{font-weight:700;color:var(--red)}
 #a-hd{margin:14px 0 0;font-size:14px;color:var(--mute);font-weight:700}
+.res .sec{padding:14px 4px 4px;font-size:13px;font-weight:700;color:var(--mute);list-style:none}
 #toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom,0px));z-index:60;display:flex;align-items:center;gap:14px;max-width:calc(100% - 32px);padding:8px 12px 8px 18px;border-radius:12px;background:#1d130e;color:#fff;transform:translate(-50%,calc(100% + 40px));visibility:hidden;transition:transform .25s,visibility .25s}
 #toast.on{transform:translate(-50%,0);visibility:visible}
 #toast button{background:none;border:0;color:var(--yel);font-weight:700;height:40px;cursor:pointer;white-space:nowrap}
@@ -552,6 +553,7 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
    <p>按上方的「＋ 新增遊戲」，從遊戲庫挑一款，或自己新增 BGG 上沒有的遊戲。</p>
    <ul>
     <li><b>遊戲庫：</b>目前內建約 70 款熱門遊戲。朋友評過的排最前面，其他照 BGG 排名排，每款都標有 BGG 評分。</li>
+    <li><b>BGG 上的遊戲：</b>打字搜尋時，下面還會列出 BGG 排名前 10000 名裡符合的遊戲，中文或英文都能找。選了會自動帶入英文名、年份、人數、時間、重度、最佳人數和封面，中文名可以自己改；存檔後朋友也找得到這款。</li>
     <li><b>搜尋：</b>輸入中文或原文名都可以。已經在你記錄裡的遊戲會標「已在記錄裡」。</li>
     <li><b>篩選：</b>按「篩選」可以依人數、最佳人數、重度、類型、機制找同類型的遊戲。</li>
     <li><b>自己新增：</b>找不到時按最下面的「自己新增這款遊戲」，填中文、原文、簡介、封面、人數、最佳人數、時間、重度、類型和機制，都可以之後再補。</li>
@@ -682,6 +684,6 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
-<script type="module" src="app.js?v=71"></script>
+<script type="module" src="app.js?v=72"></script>
 </body>
 </html>
