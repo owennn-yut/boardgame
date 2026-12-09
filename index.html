@@ -353,7 +353,8 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
 .idesc p{margin:0 0 .6em}.idesc p:last-child{margin:0}
 .idesc.fold{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;line-clamp:4;overflow:hidden}
 .idesc.fold p{display:inline}.idesc.fold p+p::before{content:" "}
-.imore{grid-column:1/-1;justify-self:start;min-height:0;margin-top:-6px;padding:0;font-size:14px}
+.dact{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 18px;margin:-6px 0 0}.dact .lnk{display:inline-flex;align-items:center;min-height:32px;padding:0;font-size:14px;text-decoration:none}
+.dact a.lnk::after{content:" ↗";color:var(--mute)}
 .chips.cut i.cx{display:none}.chips .lnk{min-height:0;padding:0 4px;font-size:13px}
 .ith h3{font-size:clamp(22px,5vw,28px);line-height:1.15}
 .ien{margin:3px 0 10px;color:var(--mute);font-size:14px}
@@ -572,7 +573,7 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
    <p>點任何一款遊戲會打開遊戲頁：上半部是遊戲介紹，下半部「我的記錄」是你自己填的，填完按「儲存」。</p>
    <h4>遊戲介紹</h4>
    <ul>
-    <li><b>基本資料：</b>人數、最佳人數、時間、重度、簡介、類型和機制，都是 BGG 上的資料，不能改。簡介是 BGG 的英文原文，比較長的會先摺起來，按「展開全部」看完整的；機制太多時按「還有幾個」看其餘的。</li>
+    <li><b>基本資料：</b>人數、最佳人數、時間、重度、簡介、類型和機制，都是 BGG 上的資料，不能改。簡介是 BGG 的英文原文，比較長的會先摺起來，按「展開全部」看完整的，按「翻譯成中文」會用 Google 翻譯打開這段的中文版；機制太多時按「還有幾個」看其餘的。</li>
     <li><b>BGG 資料：</b>每週一從 BGG 自動更新，最佳人數是 BGG 玩家投票的結果。類型和機制的名稱翻成了中文，每款有哪些照 BGG。點 BGG 那格會打開這款的 BGG 頁面。內建遊戲只有中文名是另外取的。</li>
     <li><b>大家的評分：</b>朋友的平均分數、幾人玩過、幾人想玩，以及大家的心得。</li>
     <li><b>朋友提到的桌遊店：</b>朋友說店裡有這款、或在那裡玩過的桌遊店，分開標示。在那裡玩過不代表店裡有，可能是朋友自己帶去的。</li>
@@ -690,6 +691,6 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
-<script type="module" src="app.js?v=79"></script>
+<script type="module" src="app.js?v=80"></script>
 </body>
 </html>

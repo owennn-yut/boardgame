@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "79";
+const APP_VERSION = "80";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -858,9 +858,10 @@ function renderIntro(){
   const byLine = !shared[id] ? "" : `${nm(t.by)}新增` + (t.eby && t.eby !== t.by ? `・${nm(t.eby)}最後修改` : t.eupd ? "・最後修改" : "") + (t.eupd ? `（${fmtT(t.eupd)}）` : "");
   const btns = (canEditIntro && $("#introEdit").hidden ? '<button type="button" class="lnk" id="introEditBtn">編輯遊戲資料</button>' : "") + (shared[id] && me && isAdmin(me.uid) ? '<button type="button" class="lnk" id="introDelBtn">刪除這款遊戲</button>' : "");
   const act = t.src === "bgg" ? "" : `<p class="iact">${t.src === "custom" && byLine ? `<span>${byLine}</span>` : ""}${btns}</p>`;
-  // 簡介：BGG 的是英文原文，太長的先摺起來
-  const ds = (t.desc || "").trim(), long = ds.length > 240;
-  const desc = ds ? `<div class="idesc${long ? " fold" : ""}"${t.src === "custom" ? "" : ' lang="en"'}>${ds.split(/\n\s*\n/).map(x => `<p>${esc(x)}</p>`).join("")}</div>${long ? '<button type="button" class="lnk imore" data-more>展開全部</button>' : ""}` : "";
+  // 簡介：BGG 的是英文原文，太長的先摺起來；旁邊的「翻譯」用 Google 翻譯打開這段的中文版（不用 API 金鑰，也不會把資料送到別處）
+  const ds = (t.desc || "").trim(), long = ds.length > 240, en = t.src !== "custom";
+  const gt = "https://translate.google.com/?sl=en&tl=zh-TW&op=translate&text=" + encodeURIComponent(ds.replace(/\s*…$/, ""));
+  const desc = ds ? `<div class="idesc${long ? " fold" : ""}"${en ? ' lang="en"' : ""}>${ds.split(/\n\s*\n/).map(x => `<p>${esc(x)}</p>`).join("")}</div>${long || en ? `<p class="dact">${long ? '<button type="button" class="lnk" data-more>展開全部</button>' : ""}${en ? `<a class="lnk" href="${esc(gt)}" target="_blank" rel="noopener">翻譯成中文</a>` : ""}</p>` : ""}` : "";
   $("#intro").innerHTML = `<div class="icv" style="--c:${bookColor(id)}">${face}</div><div class="ith"><h3>${esc(t.zh || "未命名")}</h3>${sub(t) ? `<p class="ien">${esc(sub(t))}</p>` : ""}</div>${f.length ? `<div class="facts">${f.join("")}</div>` : ""}${desc}${chips("類型", t.cats)}${chips("機制", t.mechs, 8)}${act}`;
 }
 let inCats = [], inMechs = [], inCover = "";
@@ -1114,7 +1115,7 @@ $("#intro").addEventListener("click", async e => {
   }
 });
 $("#intro").addEventListener("click", e => {
-  const m = e.target.closest("[data-more]"); if (m) { const d = m.previousElementSibling; d.classList.toggle("fold"); m.textContent = d.classList.contains("fold") ? "展開全部" : "收起"; return; }
+  const m = e.target.closest("[data-more]"); if (m) { const d = $("#intro .idesc"); d.classList.toggle("fold"); m.textContent = d.classList.contains("fold") ? "展開全部" : "收起"; return; }
   const u = e.target.closest("[data-unfold]"); if (u) { u.parentElement.classList.remove("cut"); u.remove(); return; }
   if (e.target.closest("#introEditBtn")) { $("#introEdit").hidden = false; renderIntro(); $("#f-zh").focus(); } });
 $("#introEdit").addEventListener("input", e => { if (e.target.id !== "f-icvurl") introChanged(); });
