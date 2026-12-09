@@ -132,7 +132,7 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area
   <div class="authcard">
    <h3>登入桌遊吧</h3>
    <p class="ls">用 Google 帳號登入，第一次登入會自動建立帳號，不用另外註冊。</p>
-   <p class="inapp" id="au-inapp" hidden>你現在在 App 內建的瀏覽器裡，Google 不允許在這裡登入。請點右上角的選單，選「用瀏覽器開啟」或「在 Safari 中開啟」。</p>
+   <p class="inapp" id="au-inapp" hidden>這裡看起來是 App 內建的瀏覽器，Google 不讓在這裡登入。請點選單或指南針圖示，選「用 Safari 開啟」或「用瀏覽器開啟」再登入。<button type="button" class="lnk" id="au-copy">複製網址</button></p>
    <button class="btn gbtn" type="button" id="au-google">用 Google 帳號登入</button>
    <p class="err" id="au-err" role="alert"></p>
    <p class="fine">朋友會看到你的暱稱、評分、心得、玩過和想玩；價格、通路和想買清單只有你看得到。暱稱一開始用你的 Google 名字，登入後可以改。</p>
@@ -684,6 +684,6 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
-<script type="module" src="app.js?v=75"></script>
+<script type="module" src="app.js?v=76"></script>
 </body>
 </html>

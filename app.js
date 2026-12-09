@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "75";
+const APP_VERSION = "76";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -272,7 +272,7 @@ async function loadFirebase(){
     signInGoogle: async () => {
       const p = new A.GoogleAuthProvider(); p.setCustomParameters({prompt:"select_account"});
       try { await A.signInWithPopup(auth, p); }
-      catch (e) { if (e && (e.code === "auth/popup-blocked" || e.code === "auth/operation-not-supported-in-this-environment")) await A.signInWithRedirect(auth, p); else throw e; }
+      catch (e) { if (e && (e.code === "auth/popup-blocked" || e.code === "auth/operation-not-supported-in-this-environment")) throw Object.assign(new Error("use-browser"), {code:"bgb/use-browser"}); throw e; }
     },
     redirectResult: () => A.getRedirectResult(auth),
     signOut: () => A.signOut(auth),
@@ -1208,11 +1208,13 @@ const AERR = {"auth/popup-closed-by-user":"","auth/cancelled-popup-request":"","
   "auth/network-request-failed":"連不上網路，請檢查連線後再試一次",
   "auth/web-storage-unsupported":"這個瀏覽器關掉了網站資料，請改用 Safari 或 Chrome",
   "auth/too-many-requests":"嘗試太多次，請稍後再試",
+  "bgb/use-browser":"",
   "auth/account-exists-with-different-credential":"這個 Email 之前用別的方式註冊過，請找網站管理者"};
 const aerr = e => { const c = e && e.code; return c in AERR ? AERR[c] : "登入沒有成功（" + (c || "unknown") + "），請再試一次"; };
+$("#au-copy").addEventListener("click", () => { const u = location.origin + location.pathname; (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(() => toast("網址已複製，貼到 Safari 開啟")).catch(() => toast(u)); });
 $("#au-google").addEventListener("click", async () => {
   const er = $("#au-err"), go = $("#au-google"); er.textContent = ""; go.disabled = true;
-  try { await api.signInGoogle(); } catch (x) { console.error(x); er.textContent = aerr(x); }
+  try { await api.signInGoogle(); } catch (x) { console.error(x); er.textContent = aerr(x); if (x && x.code === "bgb/use-browser") $("#au-inapp").hidden = false; }
   go.disabled = false;
 });
 let madeProfile = false;
