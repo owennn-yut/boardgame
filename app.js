@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "69";
+const APP_VERSION = "70";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -713,7 +713,8 @@ function renderList(){
     ? `<div class="empty"><span>沒有符合條件的遊戲。</span>${t ? `<button type="button" class="btn ghost" data-add="${esc(raw)}">到遊戲庫找「${esc(raw)}」</button>` : ""}</div>`
     : `<div class="empty"><span>${msg}</span><button type="button" class="btn" data-add="">＋ 新增遊戲</button></div>`;
 }
-function refresh(){
+function refresh(){ try { refresh0(); } catch (e) { console.error(e); showErr((e && e.stack) || String(e)); } }
+function refresh0(){
   if (!me) return;
   renderTabs(); setMode();
   if (view === "home") { renderShelf(); renderHome(); }
@@ -973,7 +974,7 @@ function openEd(id, base){
   fillPlaceLists(); renderLog(); renderFirst(); renderAvail(); $("#pwarn").hidden = true;
   $("#f-prio").value = String(g.prio); $("#f-want").checked = g.want;
   document.querySelectorAll("[name=own]").forEach(r => { r.checked = r.value === g.own; });
-  edRate = g.rating; edTags = [...g.tags]; edCover = g.cover || ""; $("#f-cvurl").value = edCover.startsWith("https://") ? edCover : ""; paintCover(); paintRate(); paintTags(); sync(); renderCommBox(id);
+  edRate = g.rating; edTags = [...g.tags]; edCover = (mine[id] && mine[id].cover) || ""; $("#f-cvurl").value = edCover.startsWith("https://") ? edCover : ""; paintCover(); paintRate(); paintTags(); sync(); renderCommBox(id);
   gDelArm = false; delArm = false; const d = $("#edDel"); d.hidden = isNew; d.textContent = "刪除"; d.classList.remove("armed");
   ed.showModal(); ed.scrollTop = 0;
 }
@@ -1173,6 +1174,9 @@ function signedIn(u){
 }
 
 window.addEventListener("hashchange", route);
+function showErr(msg, src, line){ const t = $("#errbar") || Object.assign(document.body.appendChild(document.createElement("div")), {id:"errbar"}); t.textContent = `出錯了（v${APP_VERSION}）：${msg}${src ? " @" + String(src).split("/").pop() + ":" + line : ""}`; t.hidden = false; };
+window.addEventListener("error", e => showErr(e.message, e.filename, e.lineno));
+window.addEventListener("unhandledrejection", e => showErr((e.reason && (e.reason.stack || e.reason.message)) || String(e.reason)));
 loadBGG();
 setMode();
 {
