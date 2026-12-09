@@ -306,6 +306,7 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
 @media(max-width:600px){dialog{width:100%;max-width:100%;height:100%;max-height:100%;margin:0;border-radius:0}}
 .help{line-height:1.7}.help .fs{scroll-margin-top:80px}.help .hl{margin:14px 0 4px;font-size:15px}.help h4{margin:6px 0 -4px;font:900 15px "Noto Sans TC",sans-serif}
 .help ol,.help ul{margin:0;padding-left:1.3em;display:grid;gap:6px}.help p{margin:0}
+.ht .sw{display:inline-block;width:10px;height:16px;margin-right:6px;vertical-align:-3px;border-radius:2px;background:var(--c)}
 .htoc{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 6px}.htoc button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:5px 12px;font-size:14px;cursor:pointer;color:var(--ink)}
 .ht{width:100%;border-collapse:collapse;font-size:14px}.ht th,.ht td{text-align:left;vertical-align:top;padding:7px 8px;border-bottom:1px solid var(--line)}.ht th{color:var(--mute);font-weight:700}.ht td:first-child{white-space:nowrap;font-weight:700;padding-right:12px}
 @media(max-width:520px){.ht td:first-child{white-space:normal;min-width:5.5em}}
@@ -540,7 +541,7 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
  <div class="dh"><h2 id="hpT">使用說明</h2><button type="button" class="x" data-close aria-label="關閉">×</button></div>
  <div class="db help">
   <p class="hl">桌遊吧是朋友間共用的桌遊記錄：每個人記自己玩過、想玩、買了哪些遊戲，也能看到大家的平均分數和心得。</p>
-  <nav class="htoc" aria-label="章節"><button type="button" data-goto="h-start">開始使用</button><button type="button" data-goto="h-add">加入遊戲</button><button type="button" data-goto="h-rec">記錄一款遊戲</button><button type="button" data-goto="h-tabs">各個分頁</button><button type="button" data-goto="h-find">搜尋與篩選</button><button type="button" data-goto="h-priv">誰看得到什麼</button><button type="button" data-goto="h-help">遇到問題時</button></nav>
+  <nav class="htoc" aria-label="章節"><button type="button" data-goto="h-start">開始使用</button><button type="button" data-goto="h-add">加入遊戲</button><button type="button" data-goto="h-rec">記錄一款遊戲</button><button type="button" data-goto="h-tabs">各個分頁</button><button type="button" data-goto="h-shelf">看懂書櫃</button><button type="button" data-goto="h-find">搜尋與篩選</button><button type="button" data-goto="h-priv">誰看得到什麼</button><button type="button" data-goto="h-help">遇到問題時</button></nav>
 
   <section class="fs" id="h-start"><h3>開始使用</h3>
    <ol>
@@ -607,13 +608,27 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
   <section class="fs" id="h-tabs"><h3>各個分頁</h3>
    <p>上方有 6 個分頁，「遊玩」和「收藏」點進去後還會再分成兩個小分頁。</p>
    <table class="ht"><thead><tr><th>分頁</th><th>看得到什麼</th></tr></thead><tbody>
-    <tr><td>總覽</td><td>玩過和想玩的兩排書櫃：書背顏色代表類型，越厚的越重，越高的遊戲時間越長，下面列出各類型有幾款，按「整理」可以拖曳或一鍵排序；已購幾款、平均給幾分、這個月玩了幾款、去過幾個地點；待評分的遊戲、評分分布、我的排行榜</td></tr>
+    <tr><td>總覽</td><td>玩過和想玩的兩排書櫃（書背的厚度、高度、顏色見下面「看懂書櫃」），按「整理」可以拖曳或一鍵排序；已購幾款、平均給幾分、這個月玩了幾款、去過幾個地點；待評分的遊戲、評分分布、我的排行榜</td></tr>
     <tr><td>全部</td><td>你記錄的所有遊戲，可以照評分、最近更新、名稱、重度、價格、大家的評分排序</td></tr>
     <tr><td>遊玩</td><td>分成「玩過」和「想玩」。玩過可以照最近遊玩排序，想玩的卡片上會寫哪裡玩得到</td></tr>
     <tr><td>收藏</td><td>分成「已購」和「想買」。已購可以照購買日期排序，想買可以照優先度排序</td></tr>
     <tr><td>地點</td><td>每個桌遊店和朋友家玩過哪些遊戲，也包含朋友去過的桌遊店，和你在「哪裡玩得到」記的地方。可以只看桌遊店或家裡</td></tr>
     <tr><td>朋友</td><td>朋友的最新心得、大家的排行榜、最多人想玩的遊戲</td></tr>
    </tbody></table>
+  </section>
+
+  <section class="fs" id="h-shelf"><h3>看懂書櫃</h3>
+   <p>總覽的「玩過」和「想玩」兩排書櫃，每本書背都照 BGG 上的資料畫出來：</p>
+   <ul>
+    <li><b>厚度＝重度：</b>越厚越燒腦。BGG 重度 1 分（最輕）最薄，5 分（最重）最厚，每差 1 分就明顯厚一截。</li>
+    <li><b>高度＝遊戲時間：</b>越高玩越久。15 分鐘以下最矮，3 小時以上最高。短遊戲之間差得比較明顯，例如 15 分鐘和 30 分鐘一眼就看得出來；2 小時和 2 個半小時就差不多高。</li>
+    <li><b>顏色＝類型：</b>BGG 的類型歸成 10 個色系，見下表。一款有好幾個類型時，取最多的那個色系；一樣多時，取表上排比較前面的。古代、中世紀這類時代背景只算半個。每排書櫃下面的圖例寫出各色系有幾款。</li>
+    <li><b>書背下方的數字：</b>你給這款的評分，沒評分就不顯示。</li>
+    <li><b>想玩那排：</b>書背顏色比較暗淡，像還沒翻開的書。</li>
+    <li><b>書背上的小圖：</b>遊戲封面，有上傳自己的封面照就用你的。</li>
+    <li><b>BGG 沒有資料時：</b>沒有重度或遊戲時間的，厚度、高度用中間值；沒有類型的是棕色（其他）。</li>
+   </ul>
+   <table class="ht"><thead><tr><th>色系</th><th>包含的 BGG 類型</th></tr></thead><tbody id="h-colors"></tbody></table>
   </section>
 
   <section class="fs" id="h-find"><h3>搜尋與篩選</h3>
@@ -685,6 +700,6 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
-<script type="module" src="app.js?v=87"></script>
+<script type="module" src="app.js?v=88"></script>
 </body>
 </html>

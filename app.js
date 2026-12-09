@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "87";
+const APP_VERSION = "88";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -273,6 +273,8 @@ const groupOf = id => {
   const top = Math.max(...n); return top ? n.indexOf(top) : -1;
 };
 const bookColor = id => { const i = groupOf(id); return i < 0 ? NO_GROUP[1] : CAT_GROUPS[i][1]; };
+// 使用說明「看懂書櫃」的色系表：直接用上面的 CAT_GROUPS 產生，跟書背顏色永遠一致
+{ const tb = $("#h-colors"); if (tb) tb.innerHTML = [...CAT_GROUPS, [NO_GROUP[0], NO_GROUP[1], ["沒有類型，或類型都不在上面（例如只有談判、小說改編）"]]].map(([l, c, L]) => `<tr><td style="white-space:nowrap"><i class="sw" style="--c:${c}"></i>${l}</td><td>${L.join("、")}</td></tr>`).join(""); }
 // 最佳人數：BGG 玩家投票是清單（例如 [2,4]），自訂遊戲是 best～best2 的範圍
 const bestsOf = t => t.bests && t.bests.length ? t.bests : t.best ? Array.from({length:(t.best2 || t.best) - t.best + 1}, (_, i) => t.best + i) : [];
 const fmtBest = b => !b.length ? "" : b.length > 1 && b[b.length-1] - b[0] === b.length - 1 ? b[0] + "–" + b[b.length-1] : b.join("、");
