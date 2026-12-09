@@ -5,6 +5,9 @@ service cloud.firestore {
     // 管理者的使用者 ID（網站「我的帳號」裡可以複製）；要加人就在清單裡多放一個
     function isAdmin() { return signedIn() && request.auth.uid in ['bL9OyxjMtAdgZBAZNInlpMIzFpR2', 'M6i7Fj3qanflagpWUozUD1uwrgB2']; }
     function me() { return request.auth.uid; }
+    // 只讓朋友使用：管理者在「我的帳號」打開 config/gate 的 on 之後，要是 members 裡的人（或管理者）才能讀寫；沒打開時登入就能用
+    function gateOn() { return exists(/databases/$(database)/documents/config/gate) && get(/databases/$(database)/documents/config/gate).data.get('on', false) == true; }
+    function member() { return signedIn() && (isAdmin() || !gateOn() || exists(/databases/$(database)/documents/members/$(request.auth.uid))); }
     function optStr(d, k, n) { return !(k in d) || d[k] == null || (d[k] is string && d[k].size() <= n); }
     function optNum(d, k) { return !(k in d) || d[k] == null || d[k] is number; }
     function optList(d, k) { return !(k in d) || d[k] == null || (d[k] is list && d[k].size() <= 8); }
@@ -18,7 +21,7 @@ service cloud.firestore {
 
     // 暱稱：登入的人都看得到，只能改自己的
     match /profiles/{uid} {
-      allow read: if signedIn();
+      allow read: if member() || (signedIn() && uid == me());
       allow create, update: if signedIn() && uid == me()
         && request.resource.data.keys().hasOnly(['name', 'created', 'upd', 'color'])
         && request.resource.data.name is string
@@ -29,13 +32,13 @@ service cloud.firestore {
 
     // 個人記錄（含價格、通路、預算）：只有本人能讀寫
     match /users/{uid}/games/{gameId} {
-      allow read, write: if signedIn() && uid == me();
+      allow read, write: if member() && uid == me();
     }
 
     // 公開的評分與心得：文件編號是「遊戲__使用者」
     match /reviews/{rid} {
-      allow read: if signedIn();
-      allow create, update: if signedIn()
+      allow read: if member();
+      allow create, update: if member()
         && request.resource.data.uid == me()
         && rid == request.resource.data.gameId + '__' + me()
         && request.resource.data.keys().hasOnly(['gameId', 'uid', 'zh', 'en', 'rating', 'note', 'tags', 'played', 'want', 'upd', 'shops', 'has', 'own'])
@@ -48,27 +51,58 @@ service cloud.firestore {
         && (request.resource.data.rating == null
             || (request.resource.data.rating is number && request.resource.data.rating >= 0.5 && request.resource.data.rating <= 5))
         && (!('tags' in request.resource.data) || (request.resource.data.tags is list && request.resource.data.tags.size() <= 20));
-      allow delete: if signedIn() && rid.matches('.*__' + me() + '$');
+      allow delete: if member() && rid.matches('.*__' + me() + '$');
+    }
+
+    // 只讓朋友使用的開關：大家都讀得到（登入前就能知道要不要邀請碼），只有管理者能改
+    match /config/gate {
+      allow read: if true;
+      allow write: if isAdmin() && request.resource.data.keys().hasOnly(['on', 'upd']) && request.resource.data.on is bool;
+    }
+    // 邀請碼：只有管理者看得到、改得了（規則在下面 members 裡拿來比對）
+    match /config/invite {
+      allow read, write: if isAdmin();
+    }
+    // 朋友名單：文件 ID 是使用者 ID。管理者可以加任何人（核准申請、把原本的使用者都加進來）；
+    // 自己加自己要帶對的邀請碼。本人看得到自己那份，管理者看得到全部
+    match /members/{uid} {
+      allow read: if isAdmin() || (signedIn() && uid == me());
+      allow create: if isAdmin()
+        || (signedIn() && uid == me()
+            && request.resource.data.keys().hasOnly(['at', 'name', 'code', 'via'])
+            && exists(/databases/$(database)/documents/config/invite)
+            && request.resource.data.code is string && request.resource.data.code.size() >= 4
+            && request.resource.data.code == get(/databases/$(database)/documents/config/invite).data.code);
+      allow update, delete: if isAdmin();
+    }
+    // 加入申請：自己送、自己或管理者看得到，管理者核准或拒絕後刪掉
+    match /requests/{uid} {
+      allow read: if isAdmin() || (signedIn() && uid == me());
+      allow create, update: if signedIn() && uid == me()
+        && request.resource.data.keys().hasOnly(['name', 'email', 'at'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 40
+        && request.resource.data.email is string && request.resource.data.email.size() <= 120;
+      allow delete: if isAdmin() || (signedIn() && uid == me());
     }
 
     // 要請 BGG 補資料的遊戲（文件 ID 是 BGG 編號，裡面只有登記時間）。
     // GitHub Actions 每 10 分鐘讀一次、沒有登入，所以設成大家都讀得到；登入的人都能登記，只有管理者能刪
     match /bggq/{bid} {
       allow read: if true;
-      allow create, update: if signedIn() && bid.matches('^[0-9]{1,8}$')
+      allow create, update: if member() && bid.matches('^[0-9]{1,8}$')
         && request.resource.data.keys().hasOnly(['at']) && request.resource.data.at is number;
       allow delete: if isAdmin();
     }
 
     // 大家加進來的遊戲：BGG 上的（bgg-編號，只有中文名是大家填的）和自己新增的（c-）
     match /games/{gameId} {
-      allow read: if signedIn();
+      allow read: if member();
       // 大家都可以新增和修改；新增者（by）不能改，最後修改者（eby）一定是自己
-      allow create: if signedIn()
+      allow create: if member()
         && request.resource.data.by == me()
         && request.resource.data.get('eby', me()) == me()
         && validGame(request.resource.data);
-      allow update: if signedIn()
+      allow update: if member()
         && request.resource.data.by == resource.data.by
         && request.resource.data.get('eby', '') == me()
         && validGame(request.resource.data);

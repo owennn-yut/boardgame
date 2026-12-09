@@ -116,6 +116,10 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area
 .okmsg{margin:0;color:light-dark(#2f6a3a,#8fd19e);font-weight:700;font-size:14px}
 .demo-note{font-size:13px;color:#a8917e;margin:6px 0 0}
 .authcard h3{font-size:24px}
+.gatein{max-width:520px;margin:0 auto}.okmsg{margin:0;padding:10px 12px;border-radius:10px;background:light-dark(#eef6ee,#1f2f22);color:light-dark(#2f5d3c,#a6dcb4);font-size:14px}
+#meBtn.dot::after{content:"";position:absolute;top:2px;right:2px;width:10px;height:10px;border-radius:50%;background:#e5483a;box-shadow:0 0 0 2px var(--bg)}#meBtn{position:relative}
+.gtl{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px}.gtl li{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 10px;border-radius:10px;background:var(--soft);font-size:14px}.gtl li span{flex:1 1 160px;min-width:0}.gtl li small{display:block;color:var(--mute)}.gtl .none{background:none;color:var(--mute);padding:4px 0}
+.gtl .btn{min-height:34px;padding:0 12px;font-size:13px}#ac-gate h4{margin:14px 0 0;font-size:15px}#ac-gate .row{margin-top:6px}
 .authcard .ls{font-size:15px}
 .gbtn{height:52px;font-size:17px;width:100%}
 .inapp{margin:0;padding:10px 12px;border-radius:10px;background:var(--yel);color:#1a1a1a;font-weight:700;font-size:14px}
@@ -133,6 +137,7 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area
    <h3>登入桌遊吧</h3>
    <p class="ls">用 Google 帳號登入，第一次登入會自動建立帳號，不用另外註冊。</p>
    <p class="inapp" id="au-inapp" hidden>這裡看起來是 App 內建的瀏覽器，Google 不讓在這裡登入。請點選單或指南針圖示，選「用 Safari 開啟」或「用瀏覽器開啟」再登入。<button type="button" class="lnk" id="au-copy">複製網址</button></p>
+   <p class="inapp" id="au-gate" hidden>桌遊吧目前只開放給朋友：登入後輸入朋友給你的邀請碼，或請管理者核准。</p>
    <button class="btn gbtn" type="button" id="au-google">用 Google 帳號登入</button>
    <p class="err" id="au-err" role="alert"></p>
    <p class="fine">朋友會看到你的暱稱、評分、心得、玩過和想玩；價格、通路和想買清單只有你看得到。暱稱一開始用你的 Google 名字，登入後可以改。</p>
@@ -141,6 +146,20 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area
   <div class="demowrap">
    <div class="demoshelf" id="demoShelf" aria-hidden="true"></div>
    <p class="demo-note">示意畫面</p>
+  </div>
+ </div>
+</section>
+
+<section class="wall band" id="gateBand" hidden aria-label="加入桌遊吧">
+ <div class="in gatein">
+  <div class="authcard">
+   <h3>桌遊吧目前只開放給朋友</h3>
+   <p class="ls">你用 <b id="gt-email"></b> 登入了。輸入朋友給你的邀請碼就能馬上加入，或請管理者核准。</p>
+   <div class="row"><input id="gt-code" placeholder="邀請碼" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" style="flex:1 1 140px"><button type="button" class="btn" id="gt-join">加入</button></div>
+   <p class="err" id="gt-err" role="alert"></p>
+   <button type="button" class="btn ghost" id="gt-ask">沒有邀請碼？請管理者核准</button>
+   <p class="okmsg" id="gt-asked" hidden>已送出申請。管理者核准後，重新打開網站就能用了。</p>
+   <p class="fine"><button type="button" class="lnk" id="gt-out">換一個帳號（登出）</button></p>
   </div>
  </div>
 </section>
@@ -658,6 +677,7 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
 
   <section class="fs" id="h-priv"><h3>誰看得到什麼</h3>
    <p>評分、心得和桌遊店是公開給朋友的；日期、誰家、價格這類個人資料只有你看得到。</p>
+   <p><b>只讓朋友使用：</b>管理者可以在「我的帳號」打開這個設定。打開後，不在朋友名單裡的人登入，只會看到加入畫面：輸入朋友給的邀請碼就能馬上加入，或按「請管理者核准」等管理者同意。打開之前就在用的人會自動加進名單，不受影響。管理者也可以在那裡換邀請碼、複製邀請連結（朋友點連結登入就會自動加入）、核准或拒絕申請、把人移出名單；有人申請時，右上角頭像會出現紅點。</p>
    <table class="ht"><thead><tr><th>資料</th><th>誰看得到</th></tr></thead><tbody>
     <tr><td>暱稱、米寶顏色</td><td>朋友</td></tr>
     <tr><td>玩過、想玩</td><td>朋友</td></tr>
@@ -696,6 +716,18 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
    <h3>米寶顏色<small>左上角的米寶和你在「朋友」頁的頭像會用這個顏色</small></h3>
    <div class="sw" id="ac-sw" role="group" aria-label="米寶顏色"></div>
   </section>
+  <section class="fs" id="ac-gate" hidden>
+   <h3>只讓朋友使用<small>管理者才看得到這一區</small></h3>
+   <label class="tog"><input type="checkbox" id="gt-on"><span>只讓朋友使用</span></label>
+   <p class="fine" id="gt-onst"></p>
+   <h4>邀請碼</h4>
+   <div class="row"><input id="gt-inv" maxlength="20" placeholder="至少 4 個字，例如 board2026" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1 1 160px"><button type="button" class="btn ghost" id="gt-new">隨機產生</button><button type="button" class="btn" id="gt-invsave">儲存</button></div>
+   <p class="fine" id="gt-linkp" hidden>邀請連結（傳給朋友，登入後會自動加入）：<br><code class="uid" id="gt-link"></code> <button type="button" class="lnk" id="gt-copy">複製</button></p>
+   <h4>等待核准 <small id="gt-rqn"></small></h4>
+   <ul class="gtl" id="gt-rq"></ul>
+   <h4>朋友名單 <small id="gt-mn"></small></h4>
+   <ul class="gtl" id="gt-mem"></ul>
+  </section>
   <section class="fs"><h3>使用者 ID<small>設定管理者時用得到</small></h3><div class="row"><code class="uid" id="ac-uid"></code><button type="button" class="lnk" id="ac-uidcp">複製</button></div></section>
   <section class="fs"><div class="row"><button type="button" class="btn ghost" data-help>使用說明</button><button type="button" class="btn ghost" id="ac-out">登出</button></div></section>
  </div>
@@ -714,6 +746,6 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
-<script type="module" src="app.js?v=93"></script>
+<script type="module" src="app.js?v=94"></script>
 </body>
 </html>
