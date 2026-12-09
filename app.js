@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "100";
+const APP_VERSION = "101";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -1176,7 +1176,9 @@ function refreshPlaceSelects(){
 }
 function renderLogSum(){
   const all0 = [...(firstOn() ? [edFirstE] : []), ...edLog].map(rowOut);
-  $("#logN").textContent = edLog.length ? `${edLog.length} 次・${fmtCount(logSum(edLog), logUnk(edLog))} 場` : "";
+  // 次數、場數含「第一次玩」那筆（存檔時第一次玩也會算進總場數）
+  const L = [...(firstOn() ? [edFirstE] : []), ...edLog];
+  $("#logN").textContent = L.length ? `${L.length} 次・${fmtCount(logSum(L), logUnk(L))} 場${firstOn() ? "（含第一次）" : ""}` : "";
   const ws = placesFrom([{id:cur, log:log0(all0)}]).filter(p => p.name !== "沒填地點");
   $("#whereSum").innerHTML = ws.length ? "在這些地方玩過：" + ws.map(p => `<b>${esc(p.name)}</b> ${fmtCount(p.plays, p.pu)} 場`).join("、") : "";
 }
