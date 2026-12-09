@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "81";
+const APP_VERSION = "82";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -710,9 +710,7 @@ const FW = {l:"輕度", m:"中度", mh:"中重", h:"重度"};
 const wIn = (k, w) => w != null && {l:w < 2, m:w >= 2 && w < 3, mh:w >= 3 && w < 3.7, h:w >= 3.7}[k];
 const F0 = () => ({p:"", best:false, w:[], cats:[], mechs:[], tags:[]});
 fl = Object.assign(F0(), {s:"upd", u:false});     // 我的清單
-const lfl = F0();                                   // 遊戲庫
-let fT = "list";                                    // 篩選面板目前在改哪一個
-const FS = () => fT === "lib" ? lfl : fl;
+const FS = () => fl;
 const fCount = f => (f.p ? 1 : 0) + f.w.length + f.cats.length + f.mechs.length + f.tags.length;
 function matchF(g, f){
   const it = introFor(g.id) || g, n = +f.p, pmin = g.pmin ?? it.pmin, pmax = g.pmax ?? it.pmax, wt = g.wt ?? it.wt;
@@ -744,7 +742,7 @@ function buildList(){
  <div class="fchips" id="fltChips" data-tg="list"></div>
  <div class="grid" id="grid"></div></div></section>`;
   $("#fs").addEventListener("change", e => { fl.s = e.target.value; renderList(); });
-  $("#fltBtn").addEventListener("click", () => openFilter("list"));
+  $("#fltBtn").addEventListener("click", openFilter);
   const fu = $("#fu"); if (fu) fu.addEventListener("change", e => { fl.u = e.target.checked; renderList(); });
 }
 function chipsHTML(f){
@@ -759,7 +757,7 @@ const fltD = $("#flt");
 // 類型、機制：只列這些遊戲裡有的，越多款有的排越前面（機制是常見的核心機制先）；太多時先列前 FLT_N 個
 const FLT_N = 18, fltOpen = {cats:false, mechs:false};
 function fltLabels(key, sel){
-  const pool = fT === "lib" ? libItems().filter(c => !mine[c.id]) : all(), n = new Map();
+  const pool = all(), n = new Map();
   pool.forEach(g => { const it = introFor(g.id) || g; new Set(it[key] || []).forEach(x => n.set(x, (n.get(x) || 0) + 1)); });
   sel.forEach(x => { if (!n.has(x)) n.set(x, 0); });
   const core = key === "mechs" ? x => mechRank(x) < 999 ? 0 : 1 : () => 0;    // 機制：常見的核心機制排前面
@@ -772,19 +770,18 @@ function fltSection(title, key, attr, sel){
 }
 function renderFilter(){
   const f = FS(), chip = (attr, v, label, on) => `<button type="button" data-${attr}="${esc(v)}" aria-pressed="${on}">${esc(label)}</button>`;
-  $("#flT").textContent = fT === "lib" ? "篩選遊戲庫" : "篩選";
   $("#fltBody").innerHTML = `
   <section class="fs"><h3>人數</h3><div class="tp">${["1","2","3","4","5","6","7","8","9"].map(n => chip("fp", n, n === "9" ? "9 人以上" : n + " 人", f.p === n)).join("")}</div>
    <label class="tog"><input type="checkbox" id="fbest"${f.best ? " checked" : ""}${f.p ? "" : " disabled"}><span>只看最佳人數</span></label></section>
   <section class="fs"><h3>重度</h3><div class="tp">${Object.entries(FW).map(([k, t]) => chip("fw", k, t, f.w.includes(k))).join("")}</div></section>
   ${fltSection("類型", "cats", "fc", f.cats)}
   ${fltSection("機制", "mechs", "fm", f.mechs)}
-  ${fT === "lib" ? "" : `<section class="fs"><h3>我的標籤</h3><div class="tp">${TAGS.map(k => chip("ft", k, k, f.tags.includes(k))).join("")}</div></section>`}`;
-  $("#fltGo").textContent = `顯示 ${fT === "lib" ? libRows().length : listRows().length} 款`;
+  <section class="fs"><h3>我的標籤</h3><div class="tp">${TAGS.map(k => chip("ft", k, k, f.tags.includes(k))).join("")}</div></section>`;
+  $("#fltGo").textContent = `顯示 ${listRows().length} 款`;
 }
-function openFilter(target){ fT = target; fltOpen.cats = fltOpen.mechs = false; renderFilter(); fltD.showModal(); }
+function openFilter(){ fltOpen.cats = fltOpen.mechs = false; renderFilter(); fltD.showModal(); }
 const tgl = (arr, v) => arr.includes(v) ? arr.filter(x => x !== v) : [...arr, v];
-function filtersChanged(){ renderFilter(); if (fT === "lib") renderAdd(); else renderList(); }
+function filtersChanged(){ renderFilter(); renderList(); }
 $("#fltBody").addEventListener("click", e => {
   const b = e.target.closest("button"), f = FS(); if (!b) return;
   if (b.dataset.fmore) { fltOpen[b.dataset.fmore] = true; renderFilter(); return; }
@@ -1216,7 +1213,7 @@ async function pickBGG(bid){
   const zh = (d && d.z) || zhPick(row.zs) || (d && d.n) || row.en || "";
   openEd(id, {zh, en:(d && d.n) || row.en || "", tags:[]});
 }
-// 排序：大家評過分的排前面（評的人多的先），其他照 BGG 排名；有打字時，名字對得越準的越前面
+// 沒打字：只列朋友評過分的遊戲（評的人多的先）；有打字：搜尋全部（BGG 前 10000 名＋使用者新增的），名字對得越準的越前面，再來是朋友評過的、BGG 排名
 const LIB_N = 50;
 function libMatches(){
   const raw = $("#a-q").value.trim(), q = normQ(raw), cj = isCJK(q);
@@ -1225,10 +1222,9 @@ function libMatches(){
     const nzh = it.zh !== it.en ? normQ(it.zh) : "", ne = it.ne ?? normQ(it.en), nz = it.nz ?? "";   // 中文名常常很短，有包含就算對得準
     return ne.startsWith(q) || (nzh && nzh.includes(q)) || nz.includes(q) ? 0 : ne.includes(q) ? 1 : cj && ((nzh && subseq(q, nzh)) || (nz && subseq(q, nz))) ? 2 : -1;
   };
-  const rated = id => (COMM[id] && COMM[id].n) || 0;
-  const L = [];
-  for (const it of libItems()) { if (mine[it.id] || !matchF(it, lfl)) continue; const f = fit(it); if (f >= 0) { it.fit = f; L.push(it); } }
-  return L.sort((a, b) => a.fit - b.fit || (rated(b.id) > 0) - (rated(a.id) > 0) || rated(b.id) - rated(a.id) || (a.rank || 1e9) - (b.rank || 1e9));
+  const rated = id => (COMM[id] && COMM[id].n) || 0, L = [];
+  for (const it of libItems()) { if (mine[it.id] || (!q && !rated(it.id))) continue; const f = fit(it); if (f >= 0) { it.fit = f; L.push(it); } }
+  return L.sort((a, b) => a.fit - b.fit || (rated(b.id) > 0) - (rated(a.id) > 0) || rated(b.id) - rated(a.id) || ((COMM[b.id] && COMM[b.id].avg) || 0) - ((COMM[a.id] && COMM[a.id].avg) || 0) || (a.rank || 1e9) - (b.rank || 1e9));
 }
 function libRow(it, q){
   const sh = shared[it.id], cv = (sh && sh.cover) || bxCover(it.id) || THUMB[it.bggId] || "";
@@ -1241,23 +1237,18 @@ function libRow(it, q){
   return `<li><button type="button" data-pick="${esc(it.id)}"${it.bggId ? ` data-bgg="${it.bggId}"` : ""}>${coverHTML({id:it.id, zh:it.zh, cover:cv}, "sm")}<span><b>${esc(it.zh)}</b><small>${esc(info)}</small></span><em class="src${it.user ? " u" : ""}">${it.user ? "使用者" : "BGG"}</em></button></li>`;
 }
 function renderAdd(){
-  const raw = $("#a-q").value.trim(), t = raw.toLowerCase(), q = normQ(raw);
-  $("#libChips").innerHTML = chipsHTML(lfl); $("#libFltN").textContent = fCount(lfl) || "";
-  const fOn = fCount(lfl) > 0, L = libMatches(), show = L.slice(0, LIB_N);
-  const mineHit = t ? all().filter(g => [g.zh, g.en].some(x => normQ(x).includes(q)) && matchF(g, lfl)).slice(0, 5) : [];
+  const raw = $("#a-q").value.trim(), q = normQ(raw), L = libMatches(), show = raw ? L.slice(0, LIB_N) : L;
+  const mineHit = raw ? all().filter(g => [g.zh, g.en].some(x => normQ(x).includes(q))).slice(0, 5) : [];
   let h = mineHit.map(g => `<li><button type="button" data-open="${esc(g.id)}">${coverHTML(g, "sm")}<span><b>${esc(g.zh)}</b><small>${esc(sub(g))}</small></span><em class="have">已在記錄裡</em></button></li>`).join("");
   h += show.map(it => libRow(it, q)).join("");
-  if (!IDX) h += '<li class="none">正在載入 BGG 遊戲清單…</li>';
+  if (raw && !IDX) h += '<li class="none">正在載入 BGG 遊戲清單…</li>';
   wantThumbs(show.filter(it => it.bggId && !(shared[it.id] && shared[it.id].cover) && !bxCover(it.id)).map(it => it.bggId));
   $("#addCustom").innerHTML = raw ? `<b>找不到「${esc(raw)}」？</b>自己新增這款遊戲` : "<b>BGG 上找不到？</b>自己新增一款遊戲";
-  $("#a-res").innerHTML = h || `<li class="none">${t || fOn ? "沒有符合的遊戲。" : "遊戲庫的都加過了。"}</li>`;
-  $("#a-hd").textContent = (t || fOn ? `符合的遊戲 ${L.length.toLocaleString("en-US")} 款` : "大家評過分的排前面，其他照 BGG 排名") + (L.length > LIB_N ? `，先列前 ${LIB_N} 款` : "");
+  $("#a-res").innerHTML = h || `<li class="none">${raw ? "沒有符合的遊戲。" : Object.values(COMM).some(c => c.n) ? "朋友評過的遊戲你都加過了，用上面的搜尋找其他遊戲。" : "朋友還沒評過遊戲，用上面的搜尋找 BGG 上的遊戲。"}</li>`;
+  $("#a-hd").textContent = raw ? `符合的遊戲 ${L.length.toLocaleString("en-US")} 款` + (L.length > LIB_N ? `，先列前 ${LIB_N} 款` : "") : L.length ? `朋友評過分的遊戲 ${L.length} 款，其他用上面的搜尋找` : "朋友評過分的遊戲";
 }
 function openAdd(t){ $("#a-q").value = t || ""; renderAdd(); add.showModal(); $("#a-q").focus(); loadIndex(); }
 $("#a-q").addEventListener("input", renderAdd);
-const libRows = () => libMatches();
-$("#libFltBtn").addEventListener("click", () => openFilter("lib"));
-$("#libChips").addEventListener("click", e => { const b = e.target.closest("[data-rm]"); if (b) { removeChip(lfl, b); renderAdd(); } });
 $("#addCustom").addEventListener("click", () => { const raw = $("#a-q").value.trim(); add.close(); openEd("c-" + Date.now().toString(36) + Math.random().toString(36).slice(2,5), {zh:raw}); if (!raw) $("#f-zh").focus(); });
 $("#addBtn").addEventListener("click", () => openAdd(""));
 

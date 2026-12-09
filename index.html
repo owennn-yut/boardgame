@@ -427,8 +427,6 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
 .shops b{color:var(--ink)}
 .where:empty{display:none}
 .where b{color:var(--ink)}
-.libf{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}
-.libf .fchips{margin:0}
 .subt{display:inline-grid;grid-auto-flow:column;gap:4px;padding:4px;border-radius:14px;background:var(--soft);align-self:center}
 .subt a{display:flex;align-items:center;gap:6px;height:38px;padding:0 16px;border-radius:10px;color:var(--mute);text-decoration:none;font-weight:700}
 .subt a b{font:500 14px Rubik,sans-serif}
@@ -533,7 +531,6 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
  <div class="db">
   <label>搜尋遊戲<input id="a-q" type="search" placeholder="輸入中文或英文，例如：方舟、Brass" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label>
   <button type="button" class="mk" id="addCustom"><b>BGG 上找不到？</b>自己新增一款遊戲</button>
-  <div class="libf"><button type="button" class="btn ghost fbtn sm" id="libFltBtn"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4-2v-4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>篩選<b id="libFltN"></b></button><div class="fchips" id="libChips"></div></div>
   <p id="a-hd">遊戲庫</p>
   <ul class="res" id="a-res"></ul>
  </div>
@@ -558,10 +555,9 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
   <section class="fs" id="h-add"><h3>加入遊戲</h3>
    <p>按上方的「＋ 新增遊戲」，從遊戲庫挑一款，或自己新增 BGG 上沒有的遊戲。</p>
    <ul>
-    <li><b>遊戲庫：</b>BGG 上的遊戲，加上大家自己新增的遊戲。大家評過分的排最前面，其他照 BGG 排名，先列前 50 款。每款右邊標出來源：「BGG」或「使用者」，使用者新增的會寫出是誰新增的。</li>
-    <li><b>搜尋：</b>打字可以找 BGG 排名前 10000 名和大家新增的遊戲，中文、英文、簡體中文名都能找。BGG 的遊戲除了中文名可以自己改，其他資料都從 BGG 來；存檔後朋友也找得到你取的中文名。</li>
+    <li><b>遊戲庫：</b>BGG 上的遊戲，加上大家自己新增的遊戲。沒打字時只列朋友評過分的遊戲，評的人多的排前面；其他遊戲用搜尋找。每款右邊標出來源：「BGG」或「使用者」，使用者新增的會寫出是誰新增的。</li>
+    <li><b>搜尋：</b>打字可以找 BGG 排名前 10000 名和大家新增的遊戲，中文、英文、簡體中文名都能找，先列最符合的 50 款。BGG 的遊戲除了中文名可以自己改，其他資料都從 BGG 來；存檔後朋友也找得到你取的中文名。</li>
     <li><b>搜尋：</b>輸入中文或原文名都可以。已經在你記錄裡的遊戲會標「已在記錄裡」。</li>
-    <li><b>篩選：</b>按「篩選」可以依人數、最佳人數、重度、類型、機制找同類型的遊戲。</li>
     <li><b>自己新增：</b>找不到時按最下面的「自己新增這款遊戲」，填中文、原文、簡介、封面、人數、最佳人數、時間、重度、類型和機制，都可以之後再補。遊戲庫裡會標成「使用者」，並寫出是你新增的。</li>
    </ul>
    <p>自己新增的遊戲大家都能補充和修改，遊戲頁上會寫是誰新增、誰最後修改。管理者可以刪除重複或錯誤的遊戲。</p>
@@ -689,6 +685,6 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
-<script type="module" src="app.js?v=81"></script>
+<script type="module" src="app.js?v=82"></script>
 </body>
 </html>
