@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "70";
+const APP_VERSION = "71";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -103,7 +103,7 @@ function loadBGG(){
   fetch("data/bgg.json", {cache:"no-cache"}).then(r => r.ok ? r.text() : null).then(txt => {
     if (!txt || txt === oldTxt) return;
     const d = JSON.parse(txt); if (!d || !d.games) return;
-    applyBGG(d); refresh();
+    applyBGG(d); if (me) refresh(); else if ($("#demoShelf").innerHTML) renderDemo();
     try { localStorage.setItem("bgg.v1", txt); } catch (_) {}
   }).catch(() => {});
 }
@@ -379,16 +379,6 @@ function card(g){
   const cl = commLine(g.id);
   return `<button class="card" type="button" data-open="${esc(g.id)}">${coverHTML(g, "")}<span class="cb"><span class="ttl">${esc(g.zh)}</span>${sub(g)?`<span class="sub">${esc(sub(g))}</span>`:""}${meta(g)?`<span class="meta">${esc(meta(g))}</span>`:""}${cl?`<span class="cm">${esc(cl)}</span>`:""}${g.tags.length?`<span class="tg">${g.tags.map(t=>`<i>${esc(t)}</i>`).join("")}</span>`:""}<span class="stl">${stat(g)}</span>${g.note?`<span class="nt">${esc(g.note)}</span>`:""}</span>${sc}</button>`;
 }
-function shelfHTML(L, demo){
-  const rk = g => g.own === "owned" ? 0 : g.played ? 1 : g.own === "wish" ? 2 : 3;
-  L.sort((a,b) => rk(a)-rk(b) || (b.rating||0)-(a.rating||0) || a.zh.localeCompare(b.zh, "zh-Hant"));
-  return L.map(g => {
-    const cls = g.own === "owned" ? (g.played ? "own" : "own wrap") : g.own === "wish" ? "wish" : g.played ? "lent" : "wp";
-    const attrs = demo ? 'tabindex="-1" aria-hidden="true"' : `data-open="${esc(g.id)}" title="${esc(g.zh)}" aria-label="${esc(g.zh + (g.rating ? "，" + g.rating + " 分" : ""))}"`;
-    const face = g.cover ? `<img src="${esc(g.cover)}" alt="" loading="lazy">` : `<span class="ph">${esc(g.zh)}</span>`;
-    return `<div class="sp"><button type="button" class="bx ${cls}" style="--c:${bookColor(g.id)}" ${attrs}>${face}${g.rating ? `<i class="stk">${g.rating}</i>` : ""}</button></div>`;
-  }).join("");
-}
 function colorOf(uid){ return (profiles[uid] && profiles[uid].color) || hue(uid); }
 function avStyle(uid){ const c = colorOf(uid); return `background:${c};color:${inkOn(c)}`; }
 function feedItem(r, link){
@@ -413,9 +403,9 @@ const lastPlay = g => (g.log && g.log.find(x => x.d)) || (g.last ? {d:g.last} : 
 // 書背：名字直排在書背上；越重的遊戲書背越厚，高度依遊戲微調，看起來像一排真的書。
 // 有封面就在書背上方放一小塊縮圖，評分像圖書館的標籤貼在書背下面
 const hnum = id => { let h = 0; for (const c of String(id)) h = (h*31 + c.charCodeAt(0)) >>> 0; return h; };
-function boxHTML(g, cls, arranging){
+function boxHTML(g, cls, arranging, demo){
   const w = g.wt ? Math.round(30 + (Math.min(5, Math.max(1, g.wt)) - 1) * 4) : 36, h = 160 + hnum(g.id) % 5 * 6;
-  return `<button type="button" class="bk ${cls}" style="--c:${bookColor(g.id)};--w:${w}px;--h:${h}px" ${arranging ? `data-sid="${esc(g.id)}"` : `data-open="${esc(g.id)}"`} aria-label="${esc(g.zh)}${g.rating ? "，" + g.rating + " 分" : ""}">${g.cover ? `<img class="cv" src="${esc(g.cover)}" alt="" loading="lazy" draggable="false" onerror="this.remove()">` : ""}<span class="t${[...g.zh].length > 8 ? " sm" : ""}">${esc(g.zh)}</span>${g.rating ? `<i class="r">${g.rating}</i>` : ""}</button>`;
+  return `<button type="button" class="bk ${cls}" style="--c:${bookColor(g.id)};--w:${w}px;--h:${h}px" ${demo ? 'tabindex="-1"' : arranging ? `data-sid="${esc(g.id)}"` : `data-open="${esc(g.id)}"`} aria-label="${esc(g.zh)}${g.rating ? "，" + g.rating + " 分" : ""}">${g.cover ? `<img class="cv" src="${esc(g.cover)}" alt="" loading="lazy" draggable="false" onerror="this.remove()">` : ""}<span class="t${[...g.zh].length > 8 ? " sm" : ""}">${esc(g.zh)}</span>${g.rating ? `<i class="r">${g.rating}</i>` : ""}</button>`;
 }
 // 書櫃自己排：順序存在 users/{uid}/games/__shelf，只有自己看得到（id 有「__」，不會被當成一款遊戲）。
 // 沒排過就照預設（玩過照最近玩、想玩照大家評分）；排過之後新加的書放最左邊
@@ -440,9 +430,20 @@ function shelfBlock(k, title, list, link){
   const on = !!(arr && arr.k === k), L = applyOrder(list, on ? arr.ids : SHELF[k]);
   const head = `<div class="shead"><h2>${title}</h2><span class="sha">${on || !list.length ? "" : `<button type="button" class="lnk2" data-arr="${k}">整理</button>`}<a href="#${link}">看全部 →</a></span></div>`;
   const bar = on ? `<div class="arrbar"><p>按住書背左右拖曳，或一鍵排好：</p><div class="sorts">${SHELF_SORTS[k].map(([s, t]) => `<button type="button" data-sort="${s}">${t}</button>`).join("")}</div><div class="arract"><button type="button" class="ab" data-arrx>取消</button><button type="button" class="ab ok" data-arrok>完成</button></div></div>` : "";
+  return head + bar + (list.length ? `<div class="rshelf${on ? " arr" : ""}" data-k="${k}">${(on ? L : L.slice(0, 60)).map(g => boxHTML(g, k === "played" ? "own" : "wp", on)).join("")}</div>${legendHTML(list)}` : "");
+}
+// 書櫃下面的圖例：這排有哪些類型（顏色）、各幾款
+function legendHTML(list){
   const cnt = new Map(); for (const g of list) { const i = groupOf(g.id); cnt.set(i, (cnt.get(i) || 0) + 1); }
-  const legend = [...cnt].sort((a, b) => b[1] - a[1] || a[0] - b[0]).map(([i, n]) => { const [label, c] = i < 0 ? NO_GROUP : CAT_GROUPS[i]; return `<span><i style="--c:${c}"></i>${label} ${n}</span>`; }).join("");
-  return head + bar + (list.length ? `<div class="rshelf${on ? " arr" : ""}" data-k="${k}">${(on ? L : L.slice(0, 60)).map(g => boxHTML(g, k === "played" ? "own" : "wp", on)).join("")}</div><div class="lgd">${legend}</div>` : "");
+  return `<div class="lgd">${[...cnt].sort((a, b) => b[1] - a[1] || a[0] - b[0]).map(([i, n]) => { const [label, c] = i < 0 ? NO_GROUP : CAT_GROUPS[i]; return `<span><i style="--c:${c}"></i>${label} ${n}</span>`; }).join("")}</div>`;
+}
+// 沒登入時的示意書櫃：跟登入後的書櫃長得一樣，挑幾款不同類型的遊戲
+function renderDemo(){
+  const pick = (ids, rates) => ids.map((id, i) => CATI[id] && Object.assign({}, CATI[id], {cover:bxCover(id), rating:rates ? rates[i] || null : null})).filter(Boolean);
+  const played = pick(["ark-nova", "terraforming-mars", "wingspan", "spirit-island", "the-resistance-avalon", "codenames", "azul", "root", "catan", "pandemic", "dixit", "twilight-struggle"], [4.5, 5, 4, 4.5, 4, 3.5, 4, 5, 3, 4, 3.5, 4.5]);
+  const want = pick(["dune-imperium", "brass-birmingham", "seti-search-for-extraterrestrial-intelligence", "gloomhaven", "orloj"]);
+  const blk = (title, L, cls) => `<div class="shead"><h2>${title}</h2></div><div class="rshelf">${L.map(g => boxHTML(g, cls, false, true)).join("")}</div>${legendHTML(L)}`;
+  $("#demoShelf").innerHTML = blk(`總共玩過 ${played.length} 款`, played, "own") + blk(`想玩<span class="cnt0">${want.length}</span>`, want, "wp");
 }
 function renderShelf(){
   if (drag) return;
@@ -1158,7 +1159,7 @@ function signedOut(){
   me = null; madeProfile = false; mine = {}; SHELF = {played:[], want:[]}; arr = null; reviews = {}; profiles = {}; shared = {}; COMM = {}; ready = {mine:false, rev:false}; online = false;
   document.querySelectorAll(".in-only").forEach(x => { x.hidden = true; });
   $("#authBand").hidden = false; $("#shelfBand").hidden = true; $("#view").innerHTML = ""; warn(""); setMode();
-  $("#demoShelf").innerHTML = shelfHTML(catalog.slice(0, 12).map((c, i) => Object.assign({}, c, {own:i % 4 === 3 ? "wish" : i % 3 ? "owned" : "", played:i % 4 !== 3, rating:[4.5,5,4,3.5,0,4.5,4,0,5,3,4,0][i] || null})), true);
+  renderDemo();
 }
 function signedIn(u){
   me = u;
