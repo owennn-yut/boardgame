@@ -329,6 +329,12 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
 @media(max-width:600px){dialog{width:100%;max-width:100%;height:100%;max-height:100%;margin:0;border-radius:0}}
 .help{line-height:1.7}.help .fs{scroll-margin-top:80px}.help .hl{margin:14px 0 4px;font-size:15px}.help h4{margin:6px 0 -4px;font:900 15px "Noto Sans TC",sans-serif}
 .help ol,.help ul{margin:0;padding-left:1.3em;display:grid;gap:6px}.help p{margin:0}
+.rz{list-style:none;margin:10px 0;padding:4px 16px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.rz li{display:grid;grid-template-columns:5.4em 1fr auto;column-gap:12px;align-items:baseline;padding:10px 0}
+.rz .n{grid-row:1/3;align-self:center;font:700 19px Rubik,sans-serif;color:var(--c);white-space:nowrap}
+.rz b{font-size:16px}.rz small{color:var(--mute);font-size:14px;text-align:right}
+.rz .bar{grid-column:2/4;height:7px;margin-top:6px;border-radius:9px;background:var(--soft);overflow:hidden}
+.rz .bar i{display:block;height:100%;width:var(--w);border-radius:9px;background:var(--c)}
 .ht .sw{display:inline-block;width:10px;height:16px;margin-right:6px;vertical-align:-3px;border-radius:2px;background:var(--c)}
 .htoc{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 6px}.htoc button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:5px 12px;font-size:14px;cursor:pointer;color:var(--ink)}
 .ht{width:100%;border-collapse:collapse;font-size:14px}.ht th,.ht td{text-align:left;vertical-align:top;padding:7px 8px;border-bottom:1px solid var(--line)}.ht th{color:var(--mute);font-weight:700}.ht td:first-child{white-space:nowrap;font-weight:700;padding-right:12px}
@@ -564,7 +570,7 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
  <div class="dh"><h2 id="hpT">使用說明</h2><button type="button" class="x" data-close aria-label="關閉">×</button></div>
  <div class="db help">
   <p class="hl">桌遊吧是朋友間共用的桌遊記錄：每個人記自己玩過、想玩、買了哪些遊戲，也能看到大家的平均分數和心得。</p>
-  <nav class="htoc" aria-label="章節"><button type="button" data-goto="h-start">開始使用</button><button type="button" data-goto="h-add">加入遊戲</button><button type="button" data-goto="h-rec">記錄一款遊戲</button><button type="button" data-goto="h-tabs">各個分頁</button><button type="button" data-goto="h-shelf">看懂書櫃</button><button type="button" data-goto="h-find">搜尋與篩選</button><button type="button" data-goto="h-priv">誰看得到什麼</button><button type="button" data-goto="h-help">遇到問題時</button></nav>
+  <nav class="htoc" aria-label="章節"><button type="button" data-goto="h-start">開始使用</button><button type="button" data-goto="h-add">加入遊戲</button><button type="button" data-goto="h-rec">記錄一款遊戲</button><button type="button" data-goto="h-rate">評分標準</button><button type="button" data-goto="h-tabs">各個分頁</button><button type="button" data-goto="h-shelf">看懂書櫃</button><button type="button" data-goto="h-find">搜尋與篩選</button><button type="button" data-goto="h-priv">誰看得到什麼</button><button type="button" data-goto="h-help">遇到問題時</button></nav>
 
   <section class="fs" id="h-start"><h3>開始使用</h3>
    <ol>
@@ -611,7 +617,7 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
     <li><b>第一次玩：</b>新遊戲的第一次最值得記，會出現一列記第一次的日期、地點和場數，日期預設今天，每一項都可以不填。</li>
     <li><b>之前就玩過：</b>在用這個網站以前就玩過了，不用記第一次，照一般流程評分或記遊玩就好。</li>
    </ul>
-   <p>分數可以給半顆星，按「清除」取消。下面可以從 12 個標籤複選（例如燒腦、兩人好玩、適合新手），再寫心得。</p>
+   <p>分數可以給半顆星，按「清除」取消，幾分代表什麼見下面「評分標準」。下面可以從 12 個標籤複選（例如燒腦、兩人好玩、適合新手），再寫心得。</p>
    <h4>紀錄有多愛玩這款遊戲</h4>
    <ul>
     <li><b>其他場次：</b>想記再按「＋ 新增一次」，同一款可以記很多次。日期、地點、場數都可以不填。</li>
@@ -627,6 +633,17 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
     <li><b>我的封面照：</b>上傳照片或貼圖片網址，換成你自己那盒的封面，只有你看得到。</li>
    </ul>
    <p>不想要這筆記錄時，按「刪除」再確認一次。刪除後畫面下方會出現「復原」，可以馬上救回來。</p>
+  </section>
+
+  <section class="fs" id="h-rate"><h3>評分標準</h3>
+   <p>大家照同一把尺給分，平均分數和排行榜才比得出來。給分時可以參考這張表：</p>
+   <ul class="rz">
+    <li style="--c:#d97706"><span class="n">4.5–5.0</span><b>熱愛區</b><small>會特別想玩</small><span class="bar"><i style="--w:100%"></i></span></li>
+    <li style="--c:#16a34a"><span class="n">3.5–4.0</span><b>喜歡區</b><small>有意願回玩</small><span class="bar"><i style="--w:80%"></i></span></li>
+    <li style="--c:#9ca3af"><span class="n">3.0</span><b>中立區</b><small>可玩可不玩</small><span class="bar"><i style="--w:60%"></i></span></li>
+    <li style="--c:light-dark(#64748b,#8a9ab0)"><span class="n">2.0</span><b>無感區</b><small>傾向不玩</small><span class="bar"><i style="--w:40%"></i></span></li>
+    <li style="--c:#dc2626"><span class="n">0–1.0</span><b>踩雷區</b><small>拒絕回玩</small><span class="bar"><i style="--w:20%"></i></span></li>
+   </ul>
   </section>
 
   <section class="fs" id="h-tabs"><h3>各個分頁</h3>
@@ -747,6 +764,6 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
-<script type="module" src="app.js?v=102"></script>
+<script type="module" src="app.js?v=103"></script>
 </body>
 </html>
