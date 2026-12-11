@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "115";
+const APP_VERSION = "116";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -1367,9 +1367,10 @@ $("#ed").addEventListener("close", () => { setTimeout(() => { SCSAVE = ""; }, 0)
    畫面上的排名圖就是存出來的樣子：存圖片時照畫面上每一格的位置重畫到 canvas，再乘上選的解析度 */
 const TFONT = '"Noto Sans TC",system-ui,sans-serif';
 const TCOL = ["#e5483a","#f08a24","#f2c21b","#8cc63f","#2fa66a","#1fa5a0","#2f7de1","#7b4bb8","#e0569b","#8a6a3a","#5a6b7d","#f4f1ea"];
-// 等級樣式：都是 5 級。「評分區間」的名字和顏色跟評分標準（RZ）一樣
+// 等級樣式：都是 5 級。「評分區間」的名字和顏色跟評分標準（RZ）一樣；「ㄅㄆㄇㄈㄦ」是注音版的 S～D（最後一級用注音的最後一個符號）
 const TPRE = [
   ["sd", "S～D", [["S", "#e5483a"], ["A", "#f08a24"], ["B", "#f2c21b"], ["C", "#8cc63f"], ["D", "#2f7de1"]]],
+  ["bpm", "ㄅㄆㄇㄈㄦ", [["ㄅ", "#e5483a"], ["ㄆ", "#f08a24"], ["ㄇ", "#f2c21b"], ["ㄈ", "#8cc63f"], ["ㄦ", "#2f7de1"]]],
   ["rz", "評分區間", RZ.map(z => [z[2].replace(/區$/, ""), /^#/.test(z[4]) ? z[4] : "#64748b"])],
   ["go", "揪團度", [["天天想開", "#e0569b"], ["會主動揪", "#f08a24"], ["有人開就玩", "#f2c21b"], ["看心情", "#1fa5a0"], ["不想再碰", "#5a6b7d"]]],
   ["star", "星星", [["5★", "#ffc21a"], ["4★", "#f5d36b"], ["3★", "#e6dbb4"], ["2★", "#c7c0ad"], ["1★", "#9d978a"]]]];

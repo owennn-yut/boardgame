@@ -187,6 +187,8 @@ with server() as url, sync_playwright() as p:
     ck(pg.locator("#grid").count() == 0 and "__tier" not in pg.evaluate("Object.keys(window.BGB_MOCK)"), "排名圖不會被當成一款遊戲")
     pg.fill("#tTitle", "年度桌遊排名"); pg.wait_for_timeout(100)
     ck(pg.inner_text("#tb .tbt") == "年度桌遊排名", "標題出現在排名圖上")
+    pg.click("[data-tpre=bpm]"); pg.wait_for_timeout(100)
+    ck(pg.eval_on_selector_all("#tb .tl", "e => e.map(x => x.textContent)") == list("ㄅㄆㄇㄈㄦ") and pg.locator("[data-tpre=bpm][aria-pressed=true]").count() == 1 and "barrage" in row(0), "換成ㄅㄆㄇㄈㄦ，排好的遊戲不動")
     pg.click("[data-timg] >> nth=0"); pg.wait_for_timeout(2500)
     wh = pg.evaluate("[document.getElementById('shPic').naturalWidth, document.getElementById('tb').getBoundingClientRect().width]")
     ck(not pg.locator("#shPic").is_hidden() and abs(wh[0] - wh[1] * 3) <= 2 and pg.inner_text("#imgT") == "排名圖", "存成圖片：寬度是畫面的 3 倍", wh)
