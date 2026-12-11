@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "104";
+const APP_VERSION = "105";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -34,9 +34,9 @@ const CAT = [
 ["奧拉帕宇宙","Orapa Space"],["奧拉帕221b","Orapa 221b"]];
 const TAGS = ["美術精美","機制創新","主題感強","燒腦","互動激烈","重開率高","兩人好玩","派對歡樂","規則簡單","適合新手","運氣成分高","收納麻煩"];
 const PAL = ["#c8402f","#2f5d8c","#3f7d4e","#cf8a1c","#6b4a8f","#1f7a7a","#a3432f","#2f6a5a","#b5662a","#24446b","#8a2f4f","#5b6b2a"];
-const VIEWS = {home:"總覽",all:"全部",played:"玩過",wantplay:"想玩",owned:"已購",wish:"想買",places:"地點",friends:"朋友"};
+const VIEWS = {home:"總覽",all:"全部",played:"玩過",wantplay:"想玩",owned:"已購",wish:"想買",places:"地點",friends:"朋友",tools:"幫手"};
 // 上方分類：遊玩（玩過／想玩）和收藏（已購／想買）各合成一個，點進去再分
-const TOP = [["home","總覽"],["all","全部"],["play","遊玩",["played","wantplay"]],["coll","收藏",["owned","wish"]],["places","地點"],["friends","朋友"]];
+const TOP = [["home","總覽"],["all","全部"],["play","遊玩",["played","wantplay"]],["coll","收藏",["owned","wish"]],["places","地點"],["friends","朋友"],["tools","幫手"]];
 const GROUP = {played:"play", wantplay:"play", owned:"coll", wish:"coll"};
 const lastSub = {play:"played", coll:"owned"};
 const SORTS = {rate:"評分高到低",upd:"最近更新",name:"名稱",wt:"重度",price:"價格／預算",comm:"大家的評分"};
@@ -130,9 +130,11 @@ const bggOf = id => { const b = BGG[id]; return b ? {bggId:b[0], bggRating:b[1],
 const validCover = x => typeof x === "string" && ((x.length < 200000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(x)) || (x.length < 1000 && /^https:\/\/[^\s"'<>]+$/.test(x))) ? x : "";
 const s0 = (x, m) => typeof x === "string" ? x.slice(0, m || 200) : "";
 const WHERE = {shop:"桌遊店", home:"家裡"};
+// 每次遊玩的紀錄（分數、角色、策略），只存在自己的記錄裡
+const MEMO_MAX = 300;
 function log0(a){
   if (!Array.isArray(a)) return [];
-  return a.filter(x => x && typeof x === "object").map(x => ({d:/^\d{4}-\d{2}-\d{2}$/.test(x.d) ? x.d : "", w:x.w === "shop" || x.w === "home" ? x.w : "", n:s0(x.n, 40), c:numv(x.c) === 0 ? 0 : Math.min(99, Math.max(1, Math.round(numv(x.c) || 1))), ...(x.f ? {f:1} : {})}))
+  return a.filter(x => x && typeof x === "object").map(x => ({d:/^\d{4}-\d{2}-\d{2}$/.test(x.d) ? x.d : "", w:x.w === "shop" || x.w === "home" ? x.w : "", n:s0(x.n, 40), c:numv(x.c) === 0 ? 0 : Math.min(99, Math.max(1, Math.round(numv(x.c) || 1))), ...(x.f ? {f:1} : {}), ...(s0(x.m, MEMO_MAX).trim() ? {m:s0(x.m, MEMO_MAX).trim()} : {})}))
     .slice(0, 300);
 }
 const logSum = l => l.reduce((t, x) => t + (x.c === 0 ? 0 : x.c || 1), 0), logUnk = l => l.some(x => x.c === 0);
@@ -280,7 +282,8 @@ const bookColor = id => { const i = groupOf(id); return i < 0 ? NO_GROUP[1] : CA
 // 評分標準：[最低分, 顯示範圍, 區名, 意思, 顏色, 長條長度]；使用說明和評分時的提示都用這份
 const RZ = [[4.5,"4.5–5.0","熱愛區","會特別想玩","#d97706",100],[3.5,"3.5–4.0","喜歡區","有意願回玩","#16a34a",80],[2.5,"2.5–3.0","中立區","可玩可不玩","#9ca3af",60],[1.5,"1.5–2.0","無感區","傾向不玩","light-dark(#64748b,#8a9ab0)",40],[0,"0–1.0","踩雷區","拒絕回玩","#dc2626",20]];
 const zoneOf = r => r ? RZ.find(z => r >= z[0]) : null;
-{ const ul = $("#h-rz"); if (ul) ul.innerHTML = RZ.map(([, n, l, d, c, w]) => `<li style="--c:${c}"><span class="n">${n}</span><b>${l}</b><small>${d}</small><span class="bar"><i style="--w:${w}%"></i></span></li>`).join(""); }
+const rzHTML = on => RZ.map(z => { const [, n, l, d, c, w] = z; return `<li style="--c:${c}"${z === on ? ' class="on" aria-current="true"' : ""}><span class="n">${n}</span><b>${l}</b><small>${d}</small><span class="bar"><i style="--w:${w}%"></i></span></li>`; }).join("");
+{ const ul = $("#h-rz"); if (ul) ul.innerHTML = rzHTML(null); }
 // 最佳人數：BGG 玩家投票是清單（例如 [2,4]），自訂遊戲是 best～best2 的範圍
 const bestsOf = t => t.bests && t.bests.length ? t.bests : t.best ? Array.from({length:(t.best2 || t.best) - t.best + 1}, (_, i) => t.best + i) : [];
 const fmtBest = b => !b.length ? "" : b.length > 1 && b[b.length-1] - b[0] === b.length - 1 ? b[0] + "–" + b[b.length-1] : b.join("、");
@@ -510,6 +513,19 @@ function feedItem(r, link){
   const meta = [link ? who + (r.rating ? "" : " " + act) : (r.rating ? "" : act), fmtT(r.upd)].filter(Boolean).join(" · ");
   return `<li><${tag} ${link ? `type="button" data-game="${esc(r.gameId)}"` : ""} class="fd"><i class="av" style="${avStyle(r.uid)}">${esc(first(nm))}</i><span class="l1"><b>${esc(link ? r.zh : who)}</b></span>${r.rating ? `<span class="mini">★ ${r.rating.toFixed(1)}</span>` : ""}<small class="mt">${esc(meta)}</small>${r.note ? `<span class="tx">${esc(r.note)}</span>` : ""}${r.tags.length ? `<span class="tg">${r.tags.map(t => `<i>${esc(t)}</i>`).join("")}</span>` : ""}</${tag}></li>`;
 }
+
+// 心得分頁：每頁 10／25／50／100 則（記在這台裝置），朋友分頁的「最新心得」和遊戲頁的「大家的心得」共用
+const PG_N = [10, 25, 50, 100];
+const PG = {n:(() => { try { const n = +localStorage.getItem("pgN"); return PG_N.includes(n) ? n : 10; } catch { return 10; } })(), feed:0, comm:0};
+function pgSlice(k, L){ const pages = Math.max(1, Math.ceil(L.length / PG.n)); PG[k] = Math.min(Math.max(0, PG[k]), pages - 1); return L.slice(PG[k] * PG.n, PG[k] * PG.n + PG.n); }
+function pgBar(k, total){
+  if (total <= PG_N[0]) return "";
+  const pages = Math.ceil(total / PG.n), p = PG[k];
+  return `<div class="pgr" data-pg="${k}"><label>每頁<select data-pgn aria-label="每頁幾則">${PG_N.map(n => `<option${n === PG.n ? " selected" : ""}>${n}</option>`).join("")}</select>則・共 ${total} 則</label>${pages > 1 ? `<span class="pgn"><button type="button" data-pgp="-1"${p ? "" : " disabled"} aria-label="上一頁">‹</button><span>${p + 1} / ${pages}</span><button type="button" data-pgp="1"${p < pages - 1 ? "" : " disabled"} aria-label="下一頁">›</button></span>` : ""}</div>`;
+}
+function pgRedraw(k){ if (k === "feed") renderFriends(); else if (cur) renderCommBox(cur); const bar = document.querySelector(`.pgr[data-pg="${k}"]`), top = bar && bar.closest(k === "feed" ? ".panel" : "#comm"); if (top) top.scrollIntoView({block:"start", behavior:"smooth"}); }
+document.addEventListener("change", e => { const s = e.target.closest("[data-pgn]"); if (!s) return; const k = s.closest(".pgr").dataset.pg; PG.n = +s.value; PG.feed = PG.comm = 0; try { localStorage.setItem("pgN", PG.n); } catch {} pgRedraw(k); });
+document.addEventListener("click", e => { const b = e.target.closest("[data-pgp]"); if (!b) return; const k = b.closest(".pgr").dataset.pg; PG[k] += +b.dataset.pgp; pgRedraw(k); });
 
 /* ---------- views ---------- */
 function renderTabs(){
@@ -887,11 +903,11 @@ function renderFriends(){
   const min = rated.filter(g => g.n >= 2).length >= 3 ? 2 : 1;
   const top = rated.filter(g => g.n >= min).sort((a,b) => b.avg-a.avg || b.n-a.n).slice(0,15);
   const want = G.filter(g => g.want && m(g)).sort((a,b) => b.want-a.want || (b.avg||0)-(a.avg||0)).slice(0,10);
-  const feed = R.filter(r => (r.rating || r.note) && m(r)).sort((a,b) => b.upd-a.upd).slice(0,30);
+  const feed = R.filter(r => (r.rating || r.note) && m(r)).sort((a,b) => b.upd-a.upd);
   v.innerHTML = `<section class="band"><div class="in">
  <div class="lh"><h2>朋友</h2><p class="ls">${people} 位玩家 · ${R.filter(r=>r.rating).length} 則評分 · ${R.filter(r=>r.note).length} 則心得${t ? ` · 搜尋「${esc($("#q").value.trim())}」` : ""}</p></div>
  <div class="home" style="margin-top:20px"><div>
-  <section class="panel"><h2>最新心得</h2><ul class="feed">${feed.length ? feed.map(r => feedItem(r, true)).join("") : '<li class="none">還沒有人寫心得。</li>'}</ul></section>
+  <section class="panel"><h2>最新心得</h2><ul class="feed">${feed.length ? pgSlice("feed", feed).map(r => feedItem(r, true)).join("") : '<li class="none">還沒有人寫心得。</li>'}</ul>${pgBar("feed", feed.length)}</section>
  </div><div>
   <section class="panel"><h2>大家的排行榜</h2><p class="hint">${min > 1 ? "至少 2 人評分的遊戲" : "評分人數還不多，先列出所有評過的遊戲"}</p>
    <ol class="rank">${top.length ? top.map((g,i) => `<li><button type="button" class="rk" data-game="${esc(g.id)}"><span class="n">${i+1}</span><span class="nm"><b>${esc(g.zh)}</b><small>${g.played} 人玩過${mine[g.id] && mine[g.id].rating ? ` · 我給 ${mine[g.id].rating.toFixed(1)}` : ""}</small></span><span class="s">${g.avg.toFixed(1)}<small>${g.n} 人評</small></span><span class="bar"><i style="width:${g.avg/5*100}%"></i></span></button></li>`).join("") : '<li class="none">還沒有評分。</li>'}</ol></section>
@@ -1011,6 +1027,92 @@ function renderList(){
     ? `<div class="empty"><span>沒有符合條件的遊戲。</span>${t ? `<button type="button" class="btn ghost" data-add="${esc(raw)}">到遊戲庫找「${esc(raw)}」</button>` : ""}</div>`
     : `<div class="empty"><span>${msg}</span><button type="button" class="btn" data-add="">＋ 新增遊戲</button></div>`;
 }
+/* ---------- 遊戲幫手：玩的時候用得到的小工具（跟評分、記錄分開） ---------- */
+const rnd = n => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; };
+const shuffle = L => { const a = [...L]; for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const FP_COL = ["#e5483a","#f2a300","#2f9e5b","#2f7de1","#9b4dd6","#e0569b","#14a3a3","#8a6a3a","#5a6b7d","#c2d93a"];
+let SP = {m:"finger", k:"one"}, SPN = (() => { try { const a = JSON.parse(localStorage.getItem("spNames") || "[]"); return Array.isArray(a) ? a.filter(x => typeof x === "string").slice(0, 20) : []; } catch { return []; } })();
+const FZ = {pts:new Map(), t:0, done:false};
+function renderTools(){
+  if ($("#tl")) return;   // 資料更新時不重畫，免得選到一半被洗掉
+  $("#view").innerHTML = `<section class="band" id="tl"><div class="in">
+ <div class="lh"><h2>遊戲幫手</h2><p class="ls">玩的時候用得到的小工具</p></div>
+ <section class="panel tool"><h2>決定起始玩家</h2>
+  <div class="seg2" role="group" aria-label="方式"><button type="button" data-spm="finger">手指選人</button><button type="button" data-spm="list">抽名單</button></div>
+  <div class="seg2 sk" role="group" aria-label="要選什麼"><button type="button" data-spk="one">選起始玩家</button><button type="button" data-spk="order">排出順序</button></div>
+  <div id="spF"><div class="fz" id="fz" aria-label="每個人放一根手指在這裡"><p class="fzh" id="fzh"></p></div></div>
+  <div id="spL" hidden>
+   <div class="spin"><input id="spI" maxlength="12" placeholder="輸入名字，按 Enter 加入" autocomplete="off" enterkeyhint="done"><button type="button" class="btn ghost" id="spAdd">加入</button></div>
+   <div class="tp spn" id="spNames"></div>
+   <p class="pl" id="spSugT">朋友</p><div class="tp spn" id="spSug"></div>
+   <div class="row spgo"><button type="button" class="btn" id="spGo"></button><button type="button" class="lnk" id="spClr">清空名單</button></div>
+   <div class="spr" id="spR" aria-live="polite"></div>
+  </div>
+ </section>
+</div></section>`;
+  paintSP(); fzReset(); bindFZ();
+}
+function paintSP(){
+  document.querySelectorAll("[data-spm]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.spm === SP.m)));
+  document.querySelectorAll("[data-spk]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.spk === SP.k)));
+  $("#spF").hidden = SP.m !== "finger"; $("#spL").hidden = SP.m !== "list";
+  $("#spGo").textContent = SP.k === "one" ? "抽起始玩家" : "排出順序";
+  $("#spNames").innerHTML = SPN.length ? SPN.map((n, i) => `<button type="button" data-spx="${i}" aria-label="拿掉${esc(n)}">${esc(n)} ×</button>`).join("") : '<span class="fine">還沒有名單。輸入名字，或點下面的朋友加進來。</span>';
+  const sug = [...new Set([me && nameOf(me.uid), ...Object.keys(profiles).map(nameOf)].filter(n => n && n !== "朋友" && !SPN.includes(n)))].slice(0, 16);
+  $("#spSug").innerHTML = sug.map(n => `<button type="button" data-spa="${esc(n)}">＋ ${esc(n)}</button>`).join(""); $("#spSugT").hidden = !sug.length;
+  $("#spGo").disabled = SPN.length < 2; $("#spClr").hidden = !SPN.length;
+  if (!FZ.pts.size) fzHint();
+}
+const saveSPN = () => { try { localStorage.setItem("spNames", JSON.stringify(SPN)); } catch {} };
+function spAdd(n){ n = (n || "").trim().slice(0, 12); if (!n || SPN.includes(n) || SPN.length >= 20) return; SPN.push(n); saveSPN(); $("#spR").innerHTML = ""; paintSP(); }
+function spGo(){
+  const r = $("#spR"), b = $("#spGo"); if (SPN.length < 2 || b.dataset.busy) return;
+  if (SP.k === "order") { r.innerHTML = `<ol class="spo">${shuffle(SPN).map((n, i) => `<li${i ? "" : ' class="win"'}><b>${i + 1}</b>${esc(n)}${i ? "" : "<small>起始玩家</small>"}</li>`).join("")}</ol>`; return; }
+  // 名字快速輪一圈再停下來，比較有抽籤的感覺
+  const win = rnd(SPN.length), steps = 14 + rnd(SPN.length); let i = 0; b.dataset.busy = "1";
+  const tick = () => { r.innerHTML = `<p class="spw roll">${esc(SPN[(win + steps - i) % SPN.length])}</p>`; if (i++ < steps) setTimeout(tick, 30 + i * 6); else { r.innerHTML = `<p class="spw"><small>起始玩家</small>${esc(SPN[win])}</p>`; delete b.dataset.busy; navigator.vibrate && navigator.vibrate(60); } };
+  tick();
+}
+$("#view").addEventListener("click", e => {
+  if (!$("#tl")) return;
+  const m = e.target.closest("[data-spm]"); if (m) { SP.m = m.dataset.spm; fzReset(); paintSP(); return; }
+  const k = e.target.closest("[data-spk]"); if (k) { SP.k = k.dataset.spk; fzReset(); $("#spR").innerHTML = ""; paintSP(); return; }
+  const x = e.target.closest("[data-spx]"); if (x) { SPN.splice(+x.dataset.spx, 1); saveSPN(); $("#spR").innerHTML = ""; paintSP(); return; }
+  const a = e.target.closest("[data-spa]"); if (a) { spAdd(a.dataset.spa); return; }
+  if (e.target.closest("#spAdd")) { spAdd($("#spI").value); $("#spI").value = ""; $("#spI").focus(); return; }
+  if (e.target.closest("#spGo")) { spGo(); return; }
+  if (e.target.closest("#spClr")) { SPN = []; saveSPN(); $("#spR").innerHTML = ""; paintSP(); }
+});
+$("#view").addEventListener("keydown", e => { if (e.target.id === "spI" && e.key === "Enter" && !e.isComposing) { e.preventDefault(); spAdd(e.target.value); e.target.value = ""; } });
+// 手指選人：每個人一根手指放在框裡，手指都放好、停一下就隨機選一個（或排出順序）；手指全部放開就重來
+function fzHint(){ const h = $("#fzh"); if (!h) return; const n = FZ.pts.size;
+  h.innerHTML = FZ.done ? "" : !n ? `每個人放一根手指在這裡<small>${SP.k === "one" ? "手指都放好、停 2 秒就會選出起始玩家" : "手指都放好、停 2 秒就會排出順序"}${matchMedia("(pointer:fine)").matches ? "<br>電腦沒辦法多指，請用手機或改用「抽名單」" : ""}</small>` : n < 2 ? "等其他人放手指…" : "準備選了，手指別動…";
+  h.hidden = !h.innerHTML; }
+function fzReset(){ clearTimeout(FZ.t); FZ.pts.clear(); FZ.done = false; const z = $("#fz"); if (z) { z.querySelectorAll(".fp").forEach(el => el.remove()); z.classList.remove("arm", "done"); } fzHint(); }
+function fzArm(){ const z = $("#fz"); clearTimeout(FZ.t); z.classList.toggle("arm", FZ.pts.size >= 2); fzHint(); if (FZ.pts.size >= 2) FZ.t = setTimeout(fzPick, 2000); }
+function fzPick(){
+  const z = $("#fz"), ids = [...FZ.pts.keys()]; if (!z || ids.length < 2) return;
+  FZ.done = true; z.classList.remove("arm"); z.classList.add("done"); fzHint();
+  if (SP.k === "one") { const w = ids[rnd(ids.length)]; for (const [id, p] of FZ.pts) { p.el.classList.add(id === w ? "win" : "lose"); if (id === w) p.el.querySelector("b").textContent = "起始"; } }
+  else shuffle(ids).forEach((id, i) => { const p = FZ.pts.get(id); p.el.querySelector("b").textContent = i + 1; p.el.classList.add(i ? "ord" : "win"); });
+  navigator.vibrate && navigator.vibrate(80);
+}
+function bindFZ(){
+  const z = $("#fz"), pos = (e, el) => { const r = z.getBoundingClientRect(); el.style.left = (e.clientX - r.left) + "px"; el.style.top = (e.clientY - r.top) + "px"; };
+  z.addEventListener("pointerdown", e => {
+    e.preventDefault(); if (FZ.done) return;
+    const used = new Set([...FZ.pts.values()].map(p => p.c)), c = FP_COL.find(x => !used.has(x)) || FP_COL[FZ.pts.size % FP_COL.length];
+    const el = document.createElement("div"); el.className = "fp"; el.style.setProperty("--c", c); el.innerHTML = "<b></b>"; pos(e, el); z.append(el);
+    FZ.pts.set(e.pointerId, {el, c}); fzArm();
+  });
+  z.addEventListener("pointermove", e => { const p = FZ.pts.get(e.pointerId); if (p && !FZ.done) pos(e, p.el); });
+  const up = e => { const p = FZ.pts.get(e.pointerId); if (!p) return; FZ.pts.delete(e.pointerId);
+    if (FZ.done) { if (!FZ.pts.size) setTimeout(() => { if (!FZ.pts.size) fzReset(); }, 1200); return; }
+    p.el.remove(); fzArm(); };
+  z.addEventListener("pointerup", up); z.addEventListener("pointercancel", up);
+  z.addEventListener("contextmenu", e => e.preventDefault());
+  z.addEventListener("touchmove", e => e.preventDefault(), {passive:false});
+}
 function refresh(){ try { refresh0(); } catch (e) { console.error(e); showErr((e && e.stack) || String(e)); } }
 function refresh0(){
   if (!me) return;
@@ -1019,6 +1121,7 @@ function refresh0(){
   if (view === "home") { renderShelf(); renderHome(); }
   else if (view === "friends") renderFriends();
   else if (view === "places") renderPlaces();
+  else if (view === "tools") renderTools();
   else renderList();
   if (ed.open && cur) renderCommBox(cur);
 }
@@ -1028,7 +1131,9 @@ function route(){
   if (GROUP[view]) lastSub[GROUP[view]] = view;
   $("#q").placeholder = view === "places" ? "搜尋地點或遊戲" : view === "friends" ? "搜尋大家評過的遊戲" : "搜尋名稱、心得、地點";
   $("#shelfBand").hidden = !me || view !== "home";
-  if (me && view !== "home" && view !== "friends" && view !== "places") buildList();
+  document.body.dataset.view = view;
+  if (me && view === "tools") $("#view").innerHTML = "";
+  if (me && view !== "home" && view !== "friends" && view !== "places" && view !== "tools") buildList();
   refresh();
 }
 
@@ -1132,7 +1237,10 @@ $("#f-cvurl").addEventListener("change", e => {
 $("#f-cvrm").addEventListener("click", () => { edCover = ""; $("#f-cvurl").value = ""; paintCover(); });
 const ownVal = () => (document.querySelector("[name=own]:checked") || {}).value || "";
 function paintRate(){ const s = $("#f-rate"); s.style.setProperty("--p", (edRate||0)/5*100+"%"); s.setAttribute("aria-valuenow", edRate||0); $("#f-rv").textContent = edRate ? edRate.toFixed(1)+" 分" : "未評分"; paintZone(edRate); }
-function paintZone(r){ const z = zoneOf(r), el = $("#f-rz"); el.hidden = !z; if (z) el.innerHTML = `<i style="--c:${z[4]}"></i><b>${z[2]}</b>${z[3]}`; }
+function paintZone(r){ const z = zoneOf(r); $("#f-rz").innerHTML = z ? `<i style="--c:${z[4]}"></i><b>${z[2]}</b>${z[3]}` : ""; }
+// 評分旁的「評分標準」：小視窗列出每一區，目前的分數在哪一區會標出來
+$("#f-rzb").addEventListener("click", () => { const d = $("#rzD"); $("#rzL").innerHTML = rzHTML(zoneOf(edRate)); d.showModal(); });
+$("#rzD").addEventListener("click", e => { if (e.target === e.currentTarget) e.currentTarget.close(); });
 function paintTags(){ const extra = edTags.filter(t => !TAGS.includes(t)); $("#f-tags").innerHTML = [...TAGS, ...extra].map(t => `<button type="button" data-tag="${esc(t)}" aria-pressed="${edTags.includes(t)}">${esc(t)}</button>`).join(""); }
 const CNT_OPTS = c => `<option value="0"${c === 0 ? " selected" : ""}>n</option>` + Array.from({length:99}, (_, k) => `<option value="${k + 1}"${c === k + 1 ? " selected" : ""}>${k + 1}</option>`).join("");
 let edLog = [], edFirstE = {d:"", w:"", n:"", c:1};
@@ -1170,11 +1278,12 @@ function placeOpts(x){
     + grp("其他", kn.filter(([y]) => y.w !== "home" && y.w !== "shop").map(([y, i]) => o("k" + i, placeText(y))))
     + o("new", "＋ 其他地點…");
 }
-const rowOut = x => { const a = x.p ? (x.p.n.trim() ? {w:x.p.w, n:x.p.n.trim()} : {w:"", n:""}) : x.nw && !x.n.trim() ? {w:"", n:""} : {w:x.w, n:x.n.trim()}; return Object.assign({d:x.d, c:x.c}, a, x.f ? {f:1} : {}); };
+const rowOut = x => { const a = x.p ? (x.p.n.trim() ? {w:x.p.w, n:x.p.n.trim()} : {w:"", n:""}) : x.nw && !x.n.trim() ? {w:"", n:""} : {w:x.w, n:x.n.trim()}; return Object.assign({d:x.d, c:x.c}, a, x.f ? {f:1} : {}, (x.m || "").trim() ? {m:x.m.trim()} : {}); };
 const rowOf = k => k === "f" ? edFirstE : edLog[+k];
 const LPH = {shop:"店家名稱", home:"誰家？例如：阿肯"};
 const newPlaceHTML = x => x.nw ? `<span class="nwp"><span class="seg3" role="group" aria-label="地點類型">${Object.entries({shop:"桌遊店", home:"家裡"}).map(([k, t]) => `<button type="button" data-w="${k}" aria-pressed="${x.w === k}">${t}</button>`).join("")}</span><input class="ln" value="${esc(x.n)}" list="${x.w === "home" ? "dl-home" : "dl-shop"}" placeholder="${LPH[x.w] || LPH.shop}" aria-label="${LPH[x.w] || LPH.shop}" autocomplete="off" autocorrect="off" spellcheck="false"></span>` : "";
-const rowHTML = (x, key, del) => `<li class="lr plr${del ? "" : " nodel"}${x.nw ? " nw" : ""}" data-i="${key}"><span class="ldw${x.d ? " has" : ""}"><input type="date" class="ld" value="${esc(x.d)}" aria-label="日期"><button type="button" class="clr" data-clr="d" aria-label="清除日期">×</button></span><select class="lp${placeOn(x) || x.nw ? " on" : ""}" aria-label="地點">${placeOpts(x)}</select>${newPlaceHTML(x)}<span class="cnt"><select class="cn" aria-label="這次玩了幾場（n＝不可考）">${CNT_OPTS(x.c === 0 ? 0 : x.c || 1)}</select>場</span>${del ? `<button type="button" class="lx" aria-label="刪除這筆">×</button>` : ""}</li>`;
+const memoOn = x => !!(x.mo || (x.m || "").trim());
+const rowHTML = (x, key, del) => `<li class="lr plr${del ? "" : " nodel"}${x.nw ? " nw" : ""}${memoOn(x) ? " mo" : ""}" data-i="${key}"><span class="ldw${x.d ? " has" : ""}"><input type="date" class="ld" value="${esc(x.d)}" aria-label="日期"><button type="button" class="clr" data-clr="d" aria-label="清除日期">×</button></span><select class="lp${placeOn(x) || x.nw ? " on" : ""}" aria-label="地點">${placeOpts(x)}</select>${newPlaceHTML(x)}<span class="cnt"><select class="cn" aria-label="這次玩了幾場（n＝不可考）">${CNT_OPTS(x.c === 0 ? 0 : x.c || 1)}</select>場</span>${del ? `<button type="button" class="lx" aria-label="刪除這筆">×</button>` : ""}${memoOn(x) ? `<textarea class="lm" rows="2" maxlength="${MEMO_MAX}" placeholder="分數、角色、這場的策略…（只有你看得到）" aria-label="這次的紀錄">${esc(x.m || "")}</textarea>` : `<button type="button" class="mb" data-memo aria-label="寫這次的紀錄（分數、角色、策略）">紀錄</button>`}</li>`;
 function refreshPlaceSelects(){
   document.querySelectorAll("#logList .lp, #firstList .lp").forEach(s => { const x = rowOf(s.closest(".lr").dataset.i); if (!x) return; s.innerHTML = placeOpts(x); s.classList.toggle("on", placeOn(x) || !!x.nw); });
   renderLogSum();
@@ -1201,7 +1310,8 @@ function bindRows(el, get, rerender){
       x.w = w.dataset.w; li.querySelectorAll("[data-w]").forEach(b => b.setAttribute("aria-pressed", String(x.w === b.dataset.w)));
       const n = li.querySelector(".ln"); n.placeholder = LPH[x.w]; n.setAttribute("aria-label", LPH[x.w]); n.setAttribute("list", x.w === "home" ? "dl-home" : "dl-shop"); renderLogSum(); return;
     }
-    if (e.target.closest(".lx")) { edLog.splice(+k, 1); rerender(); pwarn(); }
+    if (e.target.closest(".lx")) { edLog.splice(+k, 1); rerender(); pwarn(); return; }
+    if (e.target.closest("[data-memo]")) { x.mo = true; const n = document.createElement("template"); n.innerHTML = rowHTML(x, k, !li.classList.contains("nodel")); const nl = n.content.firstElementChild; li.replaceWith(nl); nl.querySelector(".lm").focus(); }
   });
   el.addEventListener("change", e => {
     const li = e.target.closest(".lr"); if (!li) return; const x = get(li.dataset.i);
@@ -1220,6 +1330,7 @@ function bindRows(el, get, rerender){
     const li = e.target.closest(".lr"); if (!li) return; const x = get(li.dataset.i);
     if (e.target.classList.contains("ld")) { x.d = e.target.value; e.target.parentElement.classList.toggle("has", !!e.target.value); }
     if (e.target.classList.contains("ln")) { x.n = e.target.value.slice(0, 40); renderLogSum(); }
+    if (e.target.classList.contains("lm")) x.m = e.target.value.slice(0, MEMO_MAX);
   });
 }
 let edAvail = [];
@@ -1283,10 +1394,12 @@ bindRows($("#firstList"), () => edFirstE, () => { renderFirst(); renderLogSum();
 const radioVal = n => (document.querySelector(`[name=${n}]:checked`) || {}).value || "";
 const playedOn = () => radioVal("pl") === "yes", firstOn = () => playedOn() && radioVal("fp") === "first";
 function sync(){ renderOwners(); const yes = playedOn();
+  // 「還想再玩」放在「第一次玩」下面；還沒玩過時「加到想玩」留在原位
+  { const w = $(".wantr"), pf = $("#playedF"); if (yes && w.parentElement !== pf) pf.insertBefore(w, $("#playedF .rh")); else if (!yes && w.parentElement === pf) pf.after(w); }
   $("#playedF").hidden = !yes; $("#logS").hidden = !yes; $("#firstF").hidden = !firstOn(); $("#f-wantL").textContent = yes ? "還想再玩" : "加到想玩";  const o = ownVal(); $("#ownF").hidden = o !== "owned"; $("#wishF").hidden = o !== "wish"; }
 function renderCommBox(id){
   const c = COMM[id], others = c ? c.list.filter(r => r.uid !== me.uid) : [];
-  $("#comm").innerHTML = `<div class="ch"><span class="big${c && c.n ? "" : " no"}">${c && c.n ? c.avg.toFixed(1) : "還沒有評分"}</span><p>${c ? `大家的評分 · ${c.n} 人評 · ${c.played} 人玩過 · ${c.want} 人想玩` : "朋友還沒評過這款，你可以當第一個。"}</p></div>${c && c.shops && c.shops.size ? `<p class="shops">朋友提到的桌遊店：${[...c.shops.values()].sort((a, b) => b.users.size - a.users.size || b.plays - a.plays || ((b.has && b.has.size) || 0) - ((a.has && a.has.size) || 0)).map(e => `<b>${esc(e.name)}</b>（${[e.has && e.has.size ? e.has.size + " 人說有" : "", e.users.size ? e.users.size + " 人在這裡玩過" : ""].filter(Boolean).join("・")}）`).join("、")}</p>` : ""}${others.length ? `<ul class="feed">${others.slice(0,12).map(r => feedItem(r, false)).join("")}</ul>` : ""}`;
+  $("#comm").innerHTML = `<div class="ch"><span class="big${c && c.n ? "" : " no"}">${c && c.n ? c.avg.toFixed(1) : "還沒有評分"}</span><p>${c ? `大家的評分 · ${c.n} 人評 · ${c.played} 人玩過 · ${c.want} 人想玩` : "朋友還沒評過這款，你可以當第一個。"}</p></div>${c && c.shops && c.shops.size ? `<p class="shops">朋友提到的桌遊店：${[...c.shops.values()].sort((a, b) => b.users.size - a.users.size || b.plays - a.plays || ((b.has && b.has.size) || 0) - ((a.has && a.has.size) || 0)).map(e => `<b>${esc(e.name)}</b>（${[e.has && e.has.size ? e.has.size + " 人說有" : "", e.users.size ? e.users.size + " 人在這裡玩過" : ""].filter(Boolean).join("・")}）`).join("、")}</p>` : ""}${others.length ? `<ul class="feed">${pgSlice("comm", others).map(r => feedItem(r, false)).join("")}</ul>${pgBar("comm", others.length)}` : ""}`;
 }
 function openEd(id, base){
   const g = base ? norm(base) : mine[id]; if (!g) return; cur = id; isNew = !!base;
@@ -1328,7 +1441,7 @@ function openEd(id, base){
   fillPlaceLists(); renderLog(); renderFirst(); renderAvail(); $("#pwarn").hidden = true;
   $("#f-prio").value = String(g.prio); $("#f-want").checked = g.want;
   document.querySelectorAll("[name=own]").forEach(r => { r.checked = r.value === g.own; });
-  edRate = g.rating; edTags = [...g.tags]; edCover = (mine[id] && mine[id].cover) || ""; $("#f-cvurl").value = edCover.startsWith("https://") ? edCover : ""; paintCover(); paintRate(); paintTags(); sync(); renderCommBox(id);
+  edRate = g.rating; edTags = [...g.tags]; edCover = (mine[id] && mine[id].cover) || ""; $("#f-cvurl").value = edCover.startsWith("https://") ? edCover : ""; paintCover(); paintRate(); paintTags(); sync(); PG.comm = 0; renderCommBox(id);
   gDelArm = false; delArm = false; const d = $("#edDel"); d.hidden = isNew; d.textContent = "刪除"; d.classList.remove("armed");
   ed.showModal(); ed.scrollTop = 0;
 }
@@ -1369,7 +1482,7 @@ function pwarn(){
   else if (playedOn() && !firstOn() && had && had.log && had.log.some(x => x.f)) msgs.push("改成「之前就玩過」存檔後，會刪掉第一次玩的日期和地點。");
   w.textContent = msgs.join(" "); w.hidden = !w.textContent;
 }
-document.querySelectorAll("[name=pl],[name=fp]").forEach(r => r.addEventListener("change", () => { renderFirst(); renderLogSum(); sync(); pwarn(); }));
+document.querySelectorAll("[name=pl],[name=fp]").forEach(r => r.addEventListener("change", () => { if (r.name === "pl" && r.value === "yes" && !(cur && mine[cur] && mine[cur].played)) $("#f-want").checked = false; renderFirst(); renderLogSum(); sync(); pwarn(); }));
 $("#f-want").addEventListener("change", () => { sync(); pwarn(); });
 document.querySelectorAll("[name=own]").forEach(r => r.addEventListener("change", sync));
 // 購買日期選填：空著就不顯示，填了旁邊有 × 可以清掉
@@ -1607,7 +1720,7 @@ document.addEventListener("click", e => {
   const x = el.closest("[data-close]"); if (x) { x.closest("dialog").close(); return; }
   if (el.tagName === "DIALOG") el.close();
 });
-$("#q").addEventListener("input", () => { if (view === "home") { if ($("#q").value.trim()) location.hash = "all"; } else if (view === "friends") renderFriends(); else if (view === "places") renderPlaces(); else renderList(); });
+$("#q").addEventListener("input", () => { if (view === "home") { if ($("#q").value.trim()) location.hash = "all"; } else if (view === "friends") { PG.feed = 0; renderFriends(); } else if (view === "places") renderPlaces(); else renderList(); });
 
 /* ---------- account ---------- */
 $("#meBtn").addEventListener("click", () => { $("#ac-name").value = myName(); $("#ac-email").textContent = me.email + (isAdmin(me.uid) ? "・管理者" : ""); $("#ac-uid").textContent = me.uid; acct.showModal(); });

@@ -82,7 +82,8 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area
 .tabs a[aria-current=page]{background:#f6efe8;color:#1d130e}
 .tabs a[aria-current=page] b{color:var(--red)}
 .warn{margin:16px 0 0;padding:10px 14px;border-radius:10px;background:var(--yel);color:#1a1a1a;font-weight:700;font-size:15px}
-@media(max-width:600px){.tabs{gap:2px}.tabs a{padding:0 10px}.logo small{display:none}.logo h1{font-size:28px}#addBtn .t{display:none}#addBtn{width:44px;padding:0;font-size:24px;line-height:1}.me span{display:none}.me{padding:0 3px}}
+@media(max-width:600px){.tabs{gap:0;margin:0 -6px}.tabs a{padding:0 8px}.tabs a b{margin-left:3px}.logo small{display:none}.logo h1{font-size:28px}#addBtn .t{display:none}#addBtn{width:44px;padding:0;font-size:24px;line-height:1}.me span{display:none}.me{padding:0 3px}}
+@media(max-width:380px){.tabs a{padding:0 6px;font-size:15px}}
 </style>
 </head>
 <body>
@@ -329,7 +330,25 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
 @media(max-width:600px){dialog{width:100%;max-width:100%;height:100%;max-height:100%;margin:0;border-radius:0}}
 .help{line-height:1.7}.help .fs{scroll-margin-top:80px}.help .hl{margin:14px 0 4px;font-size:15px}.help h4{margin:6px 0 -4px;font:900 15px "Noto Sans TC",sans-serif}
 .help ol,.help ul{margin:0;padding-left:1.3em;display:grid;gap:6px}.help p{margin:0}
-.rzone{margin:4px 0 0;font-size:14px;color:var(--mute)}.rzone i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:var(--c)}.rzone b{color:var(--ink);margin-right:6px}
+.rzone{display:flex;align-items:center;gap:8px;margin:2px 0 0;font-size:14px;color:var(--mute)}.rzone #f-rz{flex:1 1 auto;min-width:0}.rzone .lnk{flex:none;font-size:14px}.rzone i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:var(--c)}.rzone b{color:var(--ink);margin-right:6px}
+@media(max-width:600px){dialog.sm{width:calc(100% - 24px);height:fit-content;max-height:90svh;margin:auto;border-radius:18px}dialog.sm .dh{padding-top:14px}}
+.rz li.on{margin:0 -10px;padding:10px;border-radius:10px;background:var(--soft)}
+body[data-view=tools] .srch{display:none}
+.tool .seg2{margin-top:12px}.tool .sk{margin-top:8px}.tool .sk button{height:36px;font-size:14px}
+.fz{position:relative;height:min(60svh,520px);margin-top:12px;border-radius:18px;background:var(--wall);overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.fzh{position:absolute;inset:0;display:grid;place-content:center;margin:0;padding:20px;text-align:center;color:#f3e7da;font-weight:700;font-size:20px;pointer-events:none}.fzh small{display:block;margin-top:8px;font-weight:400;font-size:14px;line-height:1.6;color:#c9b4a2}
+.fp{position:absolute;width:96px;height:96px;margin:-48px 0 0 -48px;border:7px solid var(--c);border-radius:50%;background:color-mix(in srgb,var(--c) 30%,transparent);display:grid;place-items:center;pointer-events:none;animation:fpIn .18s ease-out;transition:transform .35s,opacity .35s,background .35s}
+.fz.arm .fp{animation:fpPulse .7s ease-in-out infinite}
+.fp b{color:#fff;font:800 24px Rubik,"Noto Sans TC",sans-serif;text-shadow:0 1px 3px rgba(0,0,0,.5)}
+.fp.win{z-index:2;transform:scale(1.45);background:var(--c);box-shadow:0 0 0 14px color-mix(in srgb,var(--c) 35%,transparent),0 0 60px var(--c)}.fp.win b{font-size:17px}
+.fp.lose{opacity:.18;transform:scale(.7)}.fp.ord{background:color-mix(in srgb,var(--c) 70%,transparent)}
+@keyframes fpIn{from{transform:scale(.3);opacity:0}}@keyframes fpPulse{50%{transform:scale(1.12)}}
+.spin{display:flex;gap:8px;margin-top:14px}.spin input{flex:1 1 auto;min-width:0;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font-size:16px}
+.spn{margin-top:10px}.spn button{height:36px;padding:0 12px;font-size:14px}#spSugT{margin:14px 0 0}
+.spgo{margin-top:16px;align-items:center;gap:16px}.spr{margin-top:14px}.spr:empty{display:none}
+.spw{margin:0;padding:22px;border-radius:16px;background:var(--wall);color:#fff;text-align:center;font:800 34px "Noto Sans TC",sans-serif}.spw small{display:block;margin-bottom:4px;font:700 14px "Noto Sans TC",sans-serif;color:#f2c94c}.spw.roll{color:#c9b4a2}
+.spo{list-style:none;margin:0;padding:0;display:grid;gap:8px}.spo li{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:12px;background:var(--soft);font-weight:700;font-size:17px}.spo b{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--card);font:700 15px Rubik,sans-serif}.spo li.win{background:var(--wall);color:#fff}.spo li.win b{background:#f2c94c;color:#1a1a1a}.spo small{margin-left:auto;font-size:13px;color:#f2c94c}
+.pgr{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;margin-top:12px;font-size:14px;color:var(--mute)}.pgr select{margin:0 4px;min-height:34px;padding:2px 6px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:600 14px Rubik,sans-serif}.pgn{display:inline-flex;align-items:center;gap:10px;font:600 14px Rubik,sans-serif;color:var(--ink)}.pgn button{width:38px;height:38px;border:1px solid var(--line);border-radius:50%;background:var(--card);color:var(--ink);font-size:20px;line-height:1;cursor:pointer}.pgn button:disabled{opacity:.35;cursor:default}
 .rz{list-style:none;margin:10px 0;padding:4px 16px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
 .rz li{display:grid;grid-template-columns:5.4em 1fr auto;column-gap:12px;align-items:baseline;padding:10px 0}
 .rz .n{grid-row:1/3;align-self:center;font:700 19px Rubik,sans-serif;color:var(--c);white-space:nowrap}
@@ -436,6 +455,8 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
 .db select.lp{min-height:40px;padding:6px 10px;color:var(--mute)}.db select.lp.on{color:var(--ink)}.db select.lp option,.db select.lp optgroup{color:var(--ink)}
 #playedF{display:grid;gap:12px}.wantr{padding-top:12px;border-top:1px dashed var(--line)}.wantr .tog span::before{content:"♡ "}.wantr .tog input:checked+span::before{content:"♥ "}#playedF .pl{margin-top:4px}.rh{margin:8px 0 0;font-size:16px}.rh small{margin-left:8px;font-size:12px;font-weight:400;color:var(--mute)}
 #availChips:empty{display:none}#availChips{display:grid;gap:10px}.avc .pl{margin-bottom:6px}.avc .tp button{height:36px;padding:0 12px;font-size:14px}
+.plr .lp{grid-column:1/3}.plr .mb{grid-column:3;grid-row:2;width:40px;height:40px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--mute);font-size:13px;font-weight:700;padding:0;cursor:pointer}.plr .mb:hover{color:var(--ink)}.plr.mo .lp{grid-column:1/-1}
+.plr .lm{grid-column:1/-1;grid-row:4;width:100%;min-height:64px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--ink);font-family:inherit;font-size:15px;line-height:1.5;resize:vertical}
 .plr .nwp{grid-column:1/-1;grid-row:3;display:flex;gap:8px;align-items:center;min-width:0}.plr .nwp .seg3{flex:none}.plr .nwp .seg3 button{padding:0 12px}.plr .nwp .ln{flex:1 1 auto;min-width:0}
 .cnt select.cn{min-height:36px;padding:4px 8px;margin-right:4px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:700 16px Rubik,sans-serif}
 .plrow{align-items:center}.vsep{width:1px;height:28px;background:var(--line);margin:0 4px}
@@ -512,12 +533,12 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
      <p class="pl">是第一次玩嗎？</p>
      <div class="row" role="radiogroup" aria-label="是第一次玩嗎"><label class="tog"><input type="radio" name="fp" value="first"><span>第一次玩</span></label><label class="tog"><input type="radio" name="fp" value="before"><span>之前就玩過</span></label></div>
      <div id="firstF" class="plog" hidden>
-      <div class="logh"><h4>第一次玩</h4><span class="fine">第一次的回憶最珍貴，記下日期、地點和場數，都可以不填</span></div>
+      <div class="logh"><h4>第一次玩</h4><span class="fine">第一次的回憶最珍貴，記下日期、地點、場數和紀錄，都可以不填</span></div>
       <ul class="log" id="firstList"></ul>
      </div>
      <h4 class="rh">我的評分<small>可以不評；分數、標籤和心得朋友看得到</small></h4>
      <div class="rate"><span class="stars big" id="f-rate" role="slider" tabindex="0" aria-label="評分" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0" data-rate="__ed">★★★★★</span><b id="f-rv">未評分</b><button type="button" class="lnk" id="f-rc">清除</button></div>
-     <p class="rzone" id="f-rz" hidden></p>
+     <p class="rzone"><span id="f-rz"></span><button type="button" class="lnk" id="f-rzb">評分標準</button></p>
      <div class="tp" id="f-tags" aria-label="標籤"></div>
      <label>心得<textarea id="f-note" rows="3" placeholder="哪裡好玩、適合幾個人、會不會再開…"></textarea></label>
     </div>
@@ -534,7 +555,7 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
    </section>
    <section class="fs" id="logS">
     <div id="playF" class="plog">
-     <div class="logh"><h4>紀錄有多愛玩這款遊戲<small id="logN"></small></h4><span class="fine">日期和誰家只有你看得到，桌遊店名稱和場數大家看得到</span><button type="button" class="btn ghost sm" id="logAdd">＋ 新增一次</button></div>
+     <div class="logh"><h4>紀錄有多愛玩這款遊戲<small id="logN"></small></h4><span class="fine">日期、誰家和紀錄只有你看得到，桌遊店名稱和場數大家看得到</span><button type="button" class="btn ghost sm" id="logAdd">＋ 新增一次</button></div>
      <ul class="log" id="logList"></ul>
      <p class="where" id="whereSum"></p>
      <datalist id="dl-shop"></datalist><datalist id="dl-home"></datalist>
@@ -572,7 +593,7 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
  <div class="dh"><h2 id="hpT">使用說明</h2><button type="button" class="x" data-close aria-label="關閉">×</button></div>
  <div class="db help">
   <p class="hl">桌遊吧是朋友間共用的桌遊記錄：每個人記自己玩過、想玩、買了哪些遊戲，也能看到大家的平均分數和心得。</p>
-  <nav class="htoc" aria-label="章節"><button type="button" data-goto="h-start">開始使用</button><button type="button" data-goto="h-add">加入遊戲</button><button type="button" data-goto="h-rec">記錄一款遊戲</button><button type="button" data-goto="h-rate">評分標準</button><button type="button" data-goto="h-tabs">各個分頁</button><button type="button" data-goto="h-shelf">看懂書櫃</button><button type="button" data-goto="h-find">搜尋與篩選</button><button type="button" data-goto="h-priv">誰看得到什麼</button><button type="button" data-goto="h-help">遇到問題時</button></nav>
+  <nav class="htoc" aria-label="章節"><button type="button" data-goto="h-start">開始使用</button><button type="button" data-goto="h-add">加入遊戲</button><button type="button" data-goto="h-rec">記錄一款遊戲</button><button type="button" data-goto="h-rate">評分標準</button><button type="button" data-goto="h-tabs">各個分頁</button><button type="button" data-goto="h-shelf">看懂書櫃</button><button type="button" data-goto="h-tools">遊戲幫手</button><button type="button" data-goto="h-find">搜尋與篩選</button><button type="button" data-goto="h-priv">誰看得到什麼</button><button type="button" data-goto="h-help">遇到問題時</button></nav>
 
   <section class="fs" id="h-start"><h3>開始使用</h3>
    <ol>
@@ -602,7 +623,7 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
    <ul>
     <li><b>基本資料：</b>人數、最佳人數、時間、重度、類型和機制，都是 BGG 上的資料，不能改。機制太多時按「還有幾個」看其餘的。自己新增的遊戲會寫出是哪個帳號新增的，資料由大家填。</li>
     <li><b>BGG 資料：</b>每週一從 BGG 自動更新，最佳人數是 BGG 玩家投票的結果。排名 2000 名以後的遊戲，第一次被加進來或打開時會自動請 BGG 補資料，大約 10–20 分鐘後補上封面、人數、時間這些資料，網站開著的話補好會自動換上，不用重開；管理者也可以在遊戲頁按「從 BGG 重新抓資料」，馬上換上 BGG 最新的資料和封面。類型和機制的名稱翻成了中文，每款有哪些照 BGG。點 BGG 那格會打開這款的 BGG 頁面。</li>
-    <li><b>大家的評分：</b>朋友的平均分數、幾人玩過、幾人想玩，以及大家的心得。</li>
+    <li><b>大家的評分：</b>朋友的平均分數、幾人玩過、幾人想玩，以及大家的心得。心得超過 10 則會分頁，可以選每頁 10、25、50 或 100 則。</li>
     <li><b>朋友提到的桌遊店：</b>朋友說店裡有這款、或在那裡玩過的桌遊店，分開標示。在那裡玩過不代表店裡有，可能是朋友自己帶去的。</li>
    </ul>
    <h4>哪裡玩得到</h4>
@@ -612,17 +633,18 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
    <p>「我的記錄」最上面先選玩過了沒：</p>
    <ul>
     <li><b>還沒玩過：</b>看看上面的人數、類型和機制，想玩就勾「加到想玩」，知道哪裡有也可以記在「哪裡玩得到」。</li>
-    <li><b>玩過了：</b>可以評分，也可以不評分、只記在哪裡玩。勾「還想再玩」會放進想玩。</li>
+    <li><b>玩過了：</b>可以評分，也可以不評分、只記在哪裡玩。「是第一次玩嗎」下面有「還想再玩」，預設不勾，勾了會放進想玩；原本在想玩裡的遊戲，改成玩過了也要再勾一次才會留著。</li>
    </ul>
    <p>選了玩過，會再問是不是第一次玩：</p>
    <ul>
     <li><b>第一次玩：</b>新遊戲的第一次最值得記，會出現一列記第一次的日期、地點和場數，日期預設今天，每一項都可以不填。</li>
     <li><b>之前就玩過：</b>在用這個網站以前就玩過了，不用記第一次，照一般流程評分或記遊玩就好。</li>
    </ul>
-   <p>分數可以給半顆星，按「清除」取消，分數下面會寫出是哪一區（例如熱愛區、喜歡區），每一區的意思見下面「評分標準」。下面可以從 12 個標籤複選（例如燒腦、兩人好玩、適合新手），再寫心得。</p>
+   <p>分數可以給半顆星，按「清除」取消，分數下面會寫出是哪一區（例如熱愛區、喜歡區），按旁邊的「評分標準」可以直接看每一區的意思，也可以看下面的「評分標準」。下面可以從 12 個標籤複選（例如燒腦、兩人好玩、適合新手），再寫心得。</p>
    <h4>紀錄有多愛玩這款遊戲</h4>
    <ul>
     <li><b>其他場次：</b>想記再按「＋ 新增一次」，同一款可以記很多次。日期、地點、場數都可以不填。</li>
+    <li><b>紀錄：</b>每一次（包含第一次玩）的地點旁邊有「紀錄」，按了可以寫這次的分數、角色或用了什麼策略，最多 300 字，只有你看得到。</li>
     <li><b>地點：</b>選單裡有這款玩得到的地方、我家、你去過的桌遊店和朋友家，都沒有就選「＋ 其他地點」自己輸入。想拿掉就選回「地點」；日期想拿掉就按旁邊的 ×。</li>
     <li><b>場數：</b>想記才記，記不得的話選「n」。網站上的總數都用「款」算，場數只會出現在有記錄的那一款。</li>
     <li><b>算不算玩過：</b>選了「玩過了」就算，不一定要評分或記遊玩。</li>
@@ -643,14 +665,15 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
   </section>
 
   <section class="fs" id="h-tabs"><h3>各個分頁</h3>
-   <p>上方有 6 個分頁，「遊玩」和「收藏」點進去後還會再分成兩個小分頁。</p>
+   <p>上方有 7 個分頁，「遊玩」和「收藏」點進去後還會再分成兩個小分頁。</p>
    <table class="ht"><thead><tr><th>分頁</th><th>看得到什麼</th></tr></thead><tbody>
     <tr><td>總覽</td><td>玩過和想玩的兩排書櫃（書背的厚度、高度、顏色見下面「看懂書櫃」），按「整理」可以拖曳或一鍵排序；已購幾款、平均給幾分、這個月玩了幾款、去過幾個地點；待評分的遊戲、評分分布、我的排行榜</td></tr>
     <tr><td>全部</td><td>你記錄的所有遊戲，可以照評分、最近更新、名稱、重度、價格、大家的評分排序</td></tr>
     <tr><td>遊玩</td><td>分成「玩過」和「想玩」。玩過可以照最近遊玩排序，想玩的卡片上會寫哪裡玩得到</td></tr>
     <tr><td>收藏</td><td>分成「已購」和「想買」。已購可以照購買日期排序，想買可以照優先度排序</td></tr>
     <tr><td>地點</td><td>每個桌遊店和朋友家玩過哪些遊戲，也包含朋友去過的桌遊店，和你在「哪裡玩得到」記的地方。可以只看桌遊店或家裡</td></tr>
-    <tr><td>朋友</td><td>朋友的最新心得、大家的排行榜、最多人想玩的遊戲</td></tr>
+    <tr><td>朋友</td><td>朋友的最新心得（可以選每頁 10、25、50 或 100 則）、大家的排行榜、最多人想玩的遊戲</td></tr>
+    <tr><td>幫手</td><td>玩的時候用得到的小工具，例如決定起始玩家，見下面「遊戲幫手」</td></tr>
    </tbody></table>
   </section>
 
@@ -669,6 +692,16 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
     <li><b>存成圖片：</b>按書櫃最下面的「把書櫃存成圖片」，會把兩個書櫃（全部的書）畫成一張圖，可以分享到 LINE、IG 或存到相簿。每層放幾本跟畫面上一樣。BGG 的封面會透過公開的圖片轉送服務 wsrv.nl 拿來畫，萬一拿不到，那幾本在圖上就不會有封面。</li>
    </ul>
    <table class="ht"><thead><tr><th>色系</th><th>包含的 BGG 類型</th></tr></thead><tbody id="h-colors"></tbody></table>
+  </section>
+
+  <section class="fs" id="h-tools"><h3>遊戲幫手</h3>
+   <p>「幫手」分頁放的是玩的時候用得到的小工具，跟評分和記錄分開。之後有新的小工具也會放在這裡。</p>
+   <h4>決定起始玩家</h4>
+   <ul>
+    <li><b>手指選人：</b>把手機放在桌上，每個人放一根手指在框裡，手指都放好、停 2 秒就會隨機選出一個人。手指全部放開後可以再玩一次。電腦沒辦法多指，請用手機或平板。</li>
+    <li><b>抽名單：</b>輸入每個人的名字，或點朋友的暱稱加進來，按「抽起始玩家」。名單會記在這台裝置上，下次不用重打。</li>
+    <li><b>排出順序：</b>上面切到「排出順序」，就不只選一個人，而是把所有人排出 1、2、3… 的順序，第 1 個就是起始玩家。</li>
+   </ul>
   </section>
 
   <section class="fs" id="h-find"><h3>搜尋與篩選</h3>
@@ -700,6 +733,7 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
     <tr><td>有沒有標「已購買」</td><td>朋友</td></tr>
     <tr><td>自己新增的遊戲資料</td><td>朋友，而且大家都能修改</td></tr>
     <tr><td>遊玩記錄的日期、誰家</td><td>只有你</td></tr>
+    <tr><td>遊玩記錄裡的紀錄（分數、角色、策略）</td><td>只有你</td></tr>
     <tr><td>第一次玩的日期</td><td>只有你</td></tr>
     <tr><td>「哪裡玩得到」記的「朋友有」</td><td>只有你</td></tr>
     <tr><td>想買、預算、優先度</td><td>只有你</td></tr>
@@ -753,6 +787,10 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
  <div class="df"><button type="button" class="btn ghost" id="fltClear">全部清除</button><span class="gap"></span><button type="button" class="btn" id="fltGo">顯示</button></div>
 </dialog>
 
+<dialog id="rzD" class="sm" aria-labelledby="rzT">
+ <div class="dh"><h2 id="rzT">評分標準</h2><button type="button" class="x" data-close aria-label="關閉">×</button></div>
+ <div class="db"><p class="hint">大家照同一把尺給分，平均分數和排行榜才比得出來。</p><ul class="rz" id="rzL"></ul></div>
+</dialog>
 <dialog id="imgD" aria-labelledby="imgT">
  <div class="dh"><h2 id="imgT">書櫃圖片</h2><button type="button" class="x" data-close aria-label="關閉">×</button></div>
  <div class="db"><p class="hint">按「分享」可以傳到 LINE、IG 或存到相簿；iPhone 也可以長按圖片選「加入照片」。</p><p class="hint" id="imgSt">畫圖中…</p><img id="shPic" alt="我的桌遊書櫃" hidden></div>
@@ -760,6 +798,6 @@ dialog::backdrop{background:rgba(24,14,9,.58)}
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
-<script type="module" src="app.js?v=104"></script>
+<script type="module" src="app.js?v=105"></script>
 </body>
 </html>
