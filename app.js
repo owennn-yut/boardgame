@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "103";
+const APP_VERSION = "104";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -277,6 +277,10 @@ const groupOf = id => {
 const bookColor = id => { const i = groupOf(id); return i < 0 ? NO_GROUP[1] : CAT_GROUPS[i][1]; };
 // 使用說明「看懂書櫃」的色系表：直接用上面的 CAT_GROUPS 產生，跟書背顏色永遠一致
 { const tb = $("#h-colors"); if (tb) tb.innerHTML = [...CAT_GROUPS, [NO_GROUP[0], NO_GROUP[1], ["沒有類型，或類型都不在上面（例如只有談判、小說改編）"]]].map(([l, c, L]) => `<tr><td style="white-space:nowrap"><i class="sw" style="--c:${c}"></i>${l}</td><td>${L.join("、")}</td></tr>`).join(""); }
+// 評分標準：[最低分, 顯示範圍, 區名, 意思, 顏色, 長條長度]；使用說明和評分時的提示都用這份
+const RZ = [[4.5,"4.5–5.0","熱愛區","會特別想玩","#d97706",100],[3.5,"3.5–4.0","喜歡區","有意願回玩","#16a34a",80],[2.5,"2.5–3.0","中立區","可玩可不玩","#9ca3af",60],[1.5,"1.5–2.0","無感區","傾向不玩","light-dark(#64748b,#8a9ab0)",40],[0,"0–1.0","踩雷區","拒絕回玩","#dc2626",20]];
+const zoneOf = r => r ? RZ.find(z => r >= z[0]) : null;
+{ const ul = $("#h-rz"); if (ul) ul.innerHTML = RZ.map(([, n, l, d, c, w]) => `<li style="--c:${c}"><span class="n">${n}</span><b>${l}</b><small>${d}</small><span class="bar"><i style="--w:${w}%"></i></span></li>`).join(""); }
 // 最佳人數：BGG 玩家投票是清單（例如 [2,4]），自訂遊戲是 best～best2 的範圍
 const bestsOf = t => t.bests && t.bests.length ? t.bests : t.best ? Array.from({length:(t.best2 || t.best) - t.best + 1}, (_, i) => t.best + i) : [];
 const fmtBest = b => !b.length ? "" : b.length > 1 && b[b.length-1] - b[0] === b.length - 1 ? b[0] + "–" + b[b.length-1] : b.join("、");
@@ -1127,7 +1131,8 @@ $("#f-cvurl").addEventListener("change", e => {
 });
 $("#f-cvrm").addEventListener("click", () => { edCover = ""; $("#f-cvurl").value = ""; paintCover(); });
 const ownVal = () => (document.querySelector("[name=own]:checked") || {}).value || "";
-function paintRate(){ const s = $("#f-rate"); s.style.setProperty("--p", (edRate||0)/5*100+"%"); s.setAttribute("aria-valuenow", edRate||0); $("#f-rv").textContent = edRate ? edRate.toFixed(1)+" 分" : "未評分"; }
+function paintRate(){ const s = $("#f-rate"); s.style.setProperty("--p", (edRate||0)/5*100+"%"); s.setAttribute("aria-valuenow", edRate||0); $("#f-rv").textContent = edRate ? edRate.toFixed(1)+" 分" : "未評分"; paintZone(edRate); }
+function paintZone(r){ const z = zoneOf(r), el = $("#f-rz"); el.hidden = !z; if (z) el.innerHTML = `<i style="--c:${z[4]}"></i><b>${z[2]}</b>${z[3]}`; }
 function paintTags(){ const extra = edTags.filter(t => !TAGS.includes(t)); $("#f-tags").innerHTML = [...TAGS, ...extra].map(t => `<button type="button" data-tag="${esc(t)}" aria-pressed="${edTags.includes(t)}">${esc(t)}</button>`).join(""); }
 const CNT_OPTS = c => `<option value="0"${c === 0 ? " selected" : ""}>n</option>` + Array.from({length:99}, (_, k) => `<option value="${k + 1}"${c === k + 1 ? " selected" : ""}>${k + 1}</option>`).join("");
 let edLog = [], edFirstE = {d:"", w:"", n:"", c:1};
