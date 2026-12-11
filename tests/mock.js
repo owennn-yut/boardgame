@@ -1,0 +1,64 @@
+// 測試用的假 Firebase：用 Playwright 的 add_init_script 在 app.js 之前注入，app.js 看到 window.BGB_MOCK 就不會連真的 Firebase。
+// 資料只存在記憶體，重新整理就清空。可用的開關（在注入 mock 之前先設定）：
+//   window.__SEED = 1      先放 8 款我的遊戲和幾則心得
+//   window.__MANYREV = 1   另外放 37 則別人的心得（測心得分頁）
+//   window.__UID = 'u-x'   用別的帳號登入（新朋友）
+//   window.__ADMIN = 1     u-me 可以刪共用遊戲
+//   window.__FAIL = 'auth/xxx'  Google 登入失敗
+// 讀資料：await window.BGB_MOCK.get('users','u-me','games','orloj')
+window.BGB_MOCK = (() => {
+  const store = {}, listeners = []; let authCb = null, user = null;
+  const colOf = p => p.split('/').slice(0, -1).join('/');
+  const snap = col => { const o = {}; for (const k in store) if (colOf(k) === col) o[k.split('/').pop()] = JSON.parse(JSON.stringify(store[k])); return o; };
+  const emit = () => listeners.forEach(l => l.cb(snap(l.col), false));
+  const watch = (col, cb) => { const l = {col, cb}; listeners.push(l); setTimeout(() => cb(snap(col), false), 30); return () => listeners.splice(listeners.indexOf(l), 1); };
+  const now = Date.now();
+  store['profiles/u-amy'] = {name: '小美', created: 1, upd: 1};
+  store['profiles/u-ken'] = {name: '阿肯', created: 1, upd: 1};
+  store['reviews/barrage__u-amy'] = {gameId: 'barrage', uid: 'u-amy', zh: '強國爭壩', en: 'Barrage', rating: 5, note: '水壩互卡超緊張，四人局最好玩', tags: ['燒腦', '互動激烈'], played: true, want: false, upd: now - 86400000};
+  store['reviews/barrage__u-ken'] = {gameId: 'barrage', uid: 'u-ken', zh: '強國爭壩', en: 'Barrage', rating: 4, note: '', tags: [], played: true, want: false, upd: now - 3600000};
+  store['reviews/ark-nova__u-ken'] = {gameId: 'ark-nova', uid: 'u-ken', zh: '方舟動物園', en: 'Ark Nova', rating: 4.5, note: '卡牌組合很多，重開率高', tags: ['重開率高'], played: true, want: false, upd: now - 7200000};
+  store['reviews/c-xyz__u-amy'] = {gameId: 'c-xyz', uid: 'u-amy', zh: '奧拉帕宇宙（自製）', en: '', rating: null, note: '', tags: [], played: false, want: true, upd: now - 1000};
+  store['games/c-xyz'] = {zh: '奧拉帕宇宙（自製）', en: '', year: null, pmin: 2, pmax: 4, time: 30, wt: null, by: 'u-amy'};
+
+  const mk = (id, o) => { store['users/u-me/games/' + id] = Object.assign({tags: [], played: false, plays: null, last: '', want: false, rating: null, note: '', own: '', price: null, bought: '', shop: '', budget: null, prio: 2, added: now, upd: now, cover: ''}, o); };
+  if (window.__MANYREV) for (let i = 0; i < 37; i++) { store['profiles/u-p' + i] = {name: '玩家' + i, created: 1, upd: 1}; store['reviews/barrage__u-p' + i] = {gameId: 'barrage', uid: 'u-p' + i, zh: '強國爭壩', en: 'Barrage', rating: 1 + (i % 9) / 2, note: '第 ' + i + ' 則心得', tags: [], played: true, want: false, upd: now - 100000 - i * 1000}; }
+  if (window.__SEED) {
+    mk('terraforming-mars', {zh: '殖民火星', en: 'Terraforming Mars', year: 2016, pmin: 1, pmax: 5, time: 120, wt: 3.3, played: true, plays: 6, rating: 4.5, own: 'owned', price: 2200, shop: '桌遊店', tags: ['重開率高', '燒腦'], note: '卡牌組合很多，每局都不一樣'});
+    mk('gaia-project', {zh: '蓋亞計畫', en: 'Gaia Project', year: 2017, pmin: 1, pmax: 4, time: 150, wt: 4.4, played: true, plays: 2});
+    mk('barrage', {zh: '強國爭壩', en: 'Barrage', year: 2019, pmin: 1, pmax: 4, time: 120, wt: 4.0, played: true, plays: 3, rating: 5, own: 'owned', price: 2600});
+    mk('brass-birmingham', {zh: '工業革命：伯明翰', en: 'Brass: Birmingham', year: 2018, pmin: 2, pmax: 4, time: 120, wt: 3.9, played: true, rating: 4.5});
+    mk('ark-nova', {zh: '方舟動物園', en: 'Ark Nova', year: 2021, pmin: 1, pmax: 4, time: 150, wt: 3.8, own: 'wish', budget: 2400, prio: 1});
+    mk('orloj', {zh: '天文鐘', en: 'Orloj', want: true});
+    mk('splendor', {zh: '璀璨寶石', en: 'Splendor', year: 2014, pmin: 2, pmax: 4, time: 30, wt: 1.8, own: 'owned', price: 1100});
+    mk('codenames', {zh: '機密代號', en: 'Codenames', year: 2015, pmin: 2, pmax: 8, time: 15, wt: 1.3, played: true, rating: 4});
+    store['profiles/u-me'] = {name: '測試者', created: 1, upd: 1, color: '#2f6fd0'};
+    store['reviews/terraforming-mars__u-me'] = {gameId: 'terraforming-mars', uid: 'u-me', zh: '殖民火星', en: 'Terraforming Mars', rating: 4.5, note: '卡牌組合很多，每局都不一樣', tags: ['重開率高'], played: true, want: false, upd: now - 5000};
+  }
+  return {
+    onAuth(cb) { authCb = cb; setTimeout(() => cb(user), 10); },
+    async signInGoogle() { if (window.__FAIL) throw Object.assign(new Error('x'), {code: window.__FAIL}); user = {uid: window.__UID || 'u-me', email: (window.__UID || 'tester') + '@example.com', name: window.__UID ? '新朋友' : '測試者'}; authCb(user); },
+    async signIn(e, p) { if (p !== 'secret1') throw Object.assign(new Error('x'), {code: 'auth/invalid-credential'}); user = {uid: 'u-me', email: e}; authCb(user); },
+    async signUp(e, p, name) { user = {uid: 'u-me', email: e}; authCb(user); store['profiles/u-me'] = {name, created: 1, upd: 1}; emit(); },
+    async signOut() { user = null; authCb(null); }, async reset() {},
+    watchMine: (uid, cb) => watch('users/' + uid + '/games', cb), watchReviews: cb => watch('reviews', cb),
+    watchProfiles: cb => watch('profiles', cb), watchGames: cb => watch('games', cb), watchColl: (n, cb) => watch(n, cb),
+    async get(...p) { const k = p.join('/'); return store[k] ? JSON.parse(JSON.stringify(store[k])) : null; },
+    async saveProfile(uid, o) { store['profiles/' + uid] = o; emit(); },
+    async commit(ops) {
+      for (const o of ops) {
+        const p = o.p.join('/');
+        if (o.t === 'set' && p.startsWith('reviews/') && (o.data.uid !== user.uid || p !== 'reviews/' + o.data.gameId + '__' + user.uid)) throw Object.assign(new Error('perm'), {code: 'permission-denied'});
+        if (o.t === 'set' && p.startsWith('games/') && (store[p] ? (o.data.by !== store[p].by || o.data.eby !== user.uid) : (o.data.by !== user.uid))) throw Object.assign(new Error('perm'), {code: 'permission-denied'});
+        if (o.t === 'del' && p.startsWith('games/') && !(window.__ADMIN && user.uid === 'u-me')) throw Object.assign(new Error('perm'), {code: 'permission-denied'});
+        if (o.t === 'del' && p.startsWith('reviews/') && !p.endsWith('__' + user.uid)) throw Object.assign(new Error('perm'), {code: 'permission-denied'});
+        const adm = (window.BGB_MOCK.admins || []).includes(user.uid), perm = () => { throw Object.assign(new Error('perm'), {code: 'permission-denied'}); };
+        if (p.startsWith('config/') && !adm) perm();
+        if (p.startsWith('members/') && !adm && (o.t !== 'set' || p !== 'members/' + user.uid || !store['config/invite'] || o.data.code !== store['config/invite'].code)) perm();
+      }
+      for (const o of ops) { const p = o.p.join('/'); if (o.t === 'set') store[p] = JSON.parse(JSON.stringify(o.data)); else delete store[p]; }
+      emit();
+    },
+    _store: store
+  };
+})();

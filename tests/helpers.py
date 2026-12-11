@@ -1,0 +1,90 @@
+"""測試共用工具：開本機伺服器、開好注入假 Firebase 的手機頁面、收集錯誤。"""
+import os, shutil, socket, struct, subprocess, sys, time, zlib
+from contextlib import contextmanager
+from pathlib import Path
+
+TESTS = Path(__file__).resolve().parent
+ROOT = TESTS.parent
+MOCK = TESTS / "mock.js"
+NET_NOISE = ("net::", "Failed to load resource")
+
+
+def _free_port():
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+@contextmanager
+def server():
+    """在 repo 根目錄開 http.server，回傳網址。"""
+    port = _free_port()
+    p = subprocess.Popen([sys.executable, "-m", "http.server", str(port), "--bind", "127.0.0.1", "--directory", str(ROOT)],
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        for _ in range(50):
+            try:
+                socket.create_connection(("127.0.0.1", port), 0.1).close()
+                break
+            except OSError:
+                time.sleep(0.1)
+        yield f"http://127.0.0.1:{port}/"
+    finally:
+        p.terminate()
+
+
+def launch(p):
+    """有設定 CHROME 或系統裝了 Chrome 就用它，否則用 Playwright 自己的 Chromium。"""
+    exe = os.environ.get("CHROME") or shutil.which("google-chrome") or shutil.which("chromium")
+    return p.chromium.launch(executable_path=exe) if exe else p.chromium.launch()
+
+
+def _png(w=200, h=280, rgb=(150, 90, 60)):
+    """產生一張單色 PNG，代替 BGG 封面（測試環境通常連不到 geekdo）。"""
+    raw = b"".join(b"\x00" + bytes(rgb) * w for _ in range(h))
+    chunk = lambda t, d: struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xffffffff)
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b"")
+
+
+COVER = _png()
+
+
+def page(browser, width=390, height=844, flags="window.__SEED=1", errors=None):
+    """開一個手機大小的分頁，先注入開關和假 Firebase。errors 會收到頁面錯誤。"""
+    ctx = browser.new_context(viewport={"width": width, "height": height}, device_scale_factor=2, has_touch=True, is_mobile=width < 700)
+    ctx.route("**/cf.geekdo-images.com/**", lambda r: r.fulfill(body=COVER, content_type="image/png", headers={"Access-Control-Allow-Origin": "*"}))
+    ctx.route("**/fonts.googleapis.com/**", lambda r: r.abort())
+    ctx.route("**/fonts.gstatic.com/**", lambda r: r.abort())
+    ctx.route("**/accounts.google.com/**", lambda r: r.abort())
+    if flags:
+        ctx.add_init_script(flags)
+    ctx.add_init_script(path=str(MOCK))
+    pg = ctx.new_page()
+    if errors is not None:
+        pg.on("pageerror", lambda e: errors.append(str(e)))
+        pg.on("console", lambda m: m.type == "error" and not any(n in m.text for n in NET_NOISE) and errors.append("console: " + m.text))
+    return pg
+
+
+def sign_in(pg, url, hash_=""):
+    pg.goto(url + (("#" + hash_) if hash_ else ""))
+    pg.wait_for_timeout(400)
+    pg.click("#au-google")
+    pg.wait_for_timeout(900)
+
+
+class Check:
+    """簡單的檢查清單：check(條件, 說明)，最後 done() 印結果並回傳結束碼。"""
+    def __init__(self):
+        self.fail = 0
+
+    def __call__(self, ok, msg, detail=""):
+        print(("PASS " if ok else "FAIL ") + msg + (f"  ({detail})" if detail != "" else ""))
+        self.fail += 0 if ok else 1
+
+    def done(self, errors=()):
+        for e in errors:
+            print("PAGE ERROR", e)
+        n = self.fail + len(errors)
+        print("全部通過" if not n else f"有 {n} 項沒過")
+        return 1 if n else 0
