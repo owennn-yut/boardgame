@@ -351,7 +351,7 @@ body.tdrag,body.tdrag *{cursor:grabbing!important}
 .tpw.on{outline:3px dashed var(--yel);outline-offset:-3px}
 .tpoolh{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px}.tpoolh h2{font-size:20px}
 .tin{width:100%;min-height:44px;margin-top:12px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font-size:16px}
-.tpool{display:flex;flex-wrap:wrap;gap:6px;min-height:56px;margin-top:12px}.tpool .fine{align-self:center}
+.tpool{display:flex;flex-wrap:wrap;gap:6px;min-height:56px;margin-top:12px}.tpool .fine{align-self:center}.tpool .tpon{flex-basis:100%}.tpool .fine .lnk{min-height:0;padding:0 0 0 6px;font-size:13px}
 .tsg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);padding:3px;border-radius:10px;background:var(--soft)}
 .tsg button{height:36px;padding:0 6px;border:0;border-radius:8px;background:none;color:var(--mute);font-size:14px;font-weight:700;white-space:nowrap;cursor:pointer}
 .tsg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
@@ -811,7 +811,7 @@ body[data-view=tools] .srch{display:none}
     <li><b>拖曳：</b>手機上按住封面一下（約 0.25 秒）再拖到想要的等級，放在哪兩款中間就插在那裡；手指一放上去就滑動是捲動畫面。拖到螢幕上下緣會自動捲動。電腦用滑鼠直接拖。</li>
     <li><b>點一下：</b>點「還沒排的遊戲」裡的封面，會跳出等級按鈕，選完自動換下一款，可以一路排下去；不想排的按「跳過這款」。點已經排好的封面，可以換等級、往前往後移，或移回還沒排。</li>
     <li><b>照我的評分排：</b>照你給的分數一次排好：熱愛區、喜歡區、普通區、無感區、踩雷區依序放到第 1～5 級（不是 5 級時照比例分），同一級裡分數高的在前面。沒評分的遊戲不會動。排完不滿意可以按「復原」。</li>
-    <li><b>還沒排的遊戲：</b>可以切換只列玩過、想玩或全部的遊戲，照你的評分排，封面右上角的數字是你給的分數。遊戲多的時候用「找遊戲」搜尋。把排好的遊戲拖回這一區，就會移出排名圖。</li>
+    <li><b>還沒排的遊戲：</b>可以切換只列玩過、想玩或全部的遊戲，照你的評分排，封面右上角的數字是你給的分數。「找遊戲」會找你全部的記錄，不管上面選玩過、想玩還是全部，沒評分、還沒玩過的遊戲也找得到；已經排好的會寫出排在哪一級；記錄裡沒有的可以按「到遊戲庫找」加進來。把排好的遊戲拖回這一區，就會移出排名圖。</li>
     <li><b>全部移回：</b>把排好的遊戲都移回還沒排，按「復原」可以反悔。</li>
    </ul>
    <h4>等級</h4>
@@ -941,6 +941,6 @@ body[data-view=tools] .srch{display:none}
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
-<script type="module" src="app.js?v=118"></script>
+<script type="module" src="app.js?v=119"></script>
 </body>
 </html>

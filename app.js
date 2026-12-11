@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "118";
+const APP_VERSION = "119";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -1467,10 +1467,12 @@ function tileHTML(g, sz, pool){
   const nl = showN && g.cover ? wrapLines(nm, sz - 6, `700 ${px}px ${TFONT}`, 2).L : null;
   return `<span class="tt${g.cover ? "" : " noimg"}" data-tid="${esc(g.id)}" role="button" tabindex="0" aria-label="${esc(nm)}${g.rating ? "，" + g.rating + " 分" : ""}" style="--c:${bookColor(g.id)}"><b class="tph">${ph.map(esc).join("<br>")}</b>${g.cover ? `<img src="${esc(g.cover)}" alt="" draggable="false" onerror="this.parentNode.classList.add('noimg');this.remove()">` : ""}${nl ? `<i class="tn">${nl.map(esc).join("<br>")}</i>` : ""}${pool && g.rating ? `<em class="trt">${g.rating}</em>` : ""}</span>`;
 }
+// 還沒排的遊戲：平常照上面選的玩過／想玩／全部；有打字搜尋時找全部的記錄（沒評分、還沒玩過的也找得到）
+const tierQ = () => (($("#tQ") || {}).value || "").trim().toLowerCase();
+const tierHit = (g, q) => (g.zh || "").toLowerCase().includes(q) || (g.en || "").toLowerCase().includes(q);
 function poolList(){
-  const placed = new Set(TIER.rows.flatMap(r => r.ids)), src = TIER.set.src, q = (($("#tQ") || {}).value || "").trim().toLowerCase();
-  return Object.values(tierG).filter(g => !placed.has(g.id) && (src === "played" ? g.played : src === "want" ? g.want : true)
-    && (!q || (g.zh || "").toLowerCase().includes(q) || (g.en || "").toLowerCase().includes(q)))
+  const placed = new Set(TIER.rows.flatMap(r => r.ids)), src = TIER.set.src, q = tierQ();
+  return Object.values(tierG).filter(g => !placed.has(g.id) && (q ? tierHit(g, q) : src === "played" ? g.played : src === "want" ? g.want : true))
     .sort((a, b) => (b.rating || 0) - (a.rating || 0) || a.zh.localeCompare(b.zh, "zh-Hant"));
 }
 function renderTier(){
@@ -1484,7 +1486,7 @@ function renderTier(){
  <div class="tb" id="tb"></div>
  <div class="tact"><button type="button" class="btn" data-timg>存成圖片</button><button type="button" class="btn ghost sm" id="tAuto">照我的評分排</button><button type="button" class="lnk" id="tClr">全部移回</button></div>
  <section class="panel tpw" id="tpw"><div class="tpoolh"><h2>還沒排的遊戲<small id="tpN"></small></h2>${seg("src", [["played", "玩過"], ["want", "想玩"], ["all", "全部"]])}</div>
-  <input class="tin" id="tQ" type="search" placeholder="找遊戲" autocomplete="off" enterkeyhint="search" aria-label="找遊戲">
+  <input class="tin" id="tQ" type="search" placeholder="找遊戲（會找全部的記錄）" autocomplete="off" enterkeyhint="search" aria-label="找遊戲">
   <div class="tpool" id="tpool"></div></section>
  <section class="panel tset" id="tset"><h2>樣式</h2>
   <p class="pl">等級樣式</p><div class="tp" id="tPre">${TPRE.map(([k, t]) => `<button type="button" data-tpre="${k}">${t}</button>`).join("")}</div>
@@ -1535,11 +1537,15 @@ function paintBoard(){
 }
 function paintPool(){
   const p = $("#tpool"); if (!p) return;
-  const L = poolList(), q = $("#tQ").value.trim(), src = TIER.set.src;
+  const L = poolList(), q = $("#tQ").value.trim(), lq = tierQ(), src = TIER.set.src;
   $("#tpN").textContent = L.length || "";
   p.style.cssText = "--sz:56px;--tn:" + tnPx(56) + "px";
-  p.innerHTML = L.length ? L.map(g => tileHTML(g, 56, true)).join("")
-    : `<p class="fine">${q ? "找不到符合的遊戲。" : Object.keys(tierG).length ? (src === "played" ? "玩過的遊戲都排好了。" : src === "want" ? "想玩的遊戲都排好了。" : "全部的遊戲都排好了。") + "可以拖回這裡移出排名圖。" : "還沒有任何記錄，先到「全部」新增遊戲。"}</p>`;
+  // 搜尋時順便列出已經排好的，免得以為找不到
+  const on = lq ? TIER.rows.flatMap(r => r.ids.filter(id => tierG[id] && tierHit(tierG[id], lq)).map(id => `${tierG[id].zh}（${r.l || "沒有名字的那一級"}）`)) : [];
+  const done = on.length ? `<p class="fine tpon">已經排在排名圖上：${esc(on.slice(0, 6).join("、"))}${on.length > 6 ? ` 等 ${on.length} 款` : ""}</p>` : "";
+  p.innerHTML = (L.length ? L.map(g => tileHTML(g, 56, true)).join("")
+    : q ? (on.length ? "" : `<p class="fine">你的記錄裡沒有「${esc(q)}」。<button type="button" class="lnk" data-add="${esc(q)}">到遊戲庫找</button></p>`)
+    : `<p class="fine">${Object.keys(tierG).length ? (src === "played" ? "玩過的遊戲都排好了。" : src === "want" ? "想玩的遊戲都排好了。" : "全部的遊戲都排好了。") + "可以拖回這裡移出排名圖。" : "還沒有任何記錄，先到「全部」新增遊戲。"}</p>`) + done;
 }
 // 照我的評分排：熱愛、喜歡、普通、無感、踩雷依序放到第 1～5 級（不是 5 級時照比例分），同一級裡分數高的在前面；沒評分的不動
 function tierAuto(){
