@@ -39,7 +39,7 @@ with server() as url, sync_playwright() as p:
     pg.click("label.tog:has(input[name=fp][value=first]) span"); pg.wait_for_timeout(150)
 
     # 評分區間
-    for v, zone in [(5, "熱愛區"), (3.5, "喜歡區"), (2.5, "中立區"), (1.5, "無感區"), (1, "踩雷區")]:
+    for v, zone in [(5, "熱愛區"), (3.5, "喜歡區"), (2.5, "普通區"), (1.5, "無感區"), (1, "踩雷區")]:
         rate(pg, v)
         ck(zone in pg.inner_text("#f-rz"), f"{v} 分顯示{zone}", pg.inner_text("#f-rz"))
     rate(pg, 4.5)
