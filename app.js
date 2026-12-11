@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "113";
+const APP_VERSION = "114";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -1045,10 +1045,11 @@ const FP_COL = ["#e5483a","#f2a300","#2f9e5b","#2f7de1","#9b4dd6","#e0569b","#14
 let SP = {m:"finger", k:"one"}, SPN = (() => { try { const a = JSON.parse(localStorage.getItem("spNames") || "[]"); return Array.isArray(a) ? a.filter(x => typeof x === "string").slice(0, 20) : []; } catch { return []; } })();
 const FZ = {pts:new Map(), t:0, done:false};
 function renderTools(){
-  if ($("#tl")) return;   // 資料更新時不重畫，免得選到一半被洗掉
+  if ($("#tl")) { toolsLive(); return; }   // 資料更新時不重畫，免得選到一半被洗掉；只更新朋友和遊戲的建議
   $("#view").innerHTML = `<section class="band" id="tl"><div class="in">
  <div class="lh"><h2>遊戲幫手</h2><p class="ls">玩的時候用得到的小工具</p></div>
- <section class="panel tool"><h2>決定起始玩家</h2>
+ <div class="seg2 tsw" role="group" aria-label="小工具"><button type="button" data-tool="sp">決定起始玩家</button><button type="button" data-tool="sc">計分板</button></div>
+ <section class="panel tool" id="tSP"><h2>決定起始玩家</h2>
   <div class="seg2" role="group" aria-label="方式"><button type="button" data-spm="finger">手指選人</button><button type="button" data-spm="list">抽名單</button></div>
   <div class="seg2 sk" role="group" aria-label="要選什麼"><button type="button" data-spk="one">選起始玩家</button><button type="button" data-spk="order">排出順序</button></div>
   <div id="spF"><div class="fz" id="fz" aria-label="每個人放一根手指在這裡"><p class="fzh" id="fzh"></p></div></div>
@@ -1060,25 +1061,50 @@ function renderTools(){
    <div class="spr" id="spR" aria-live="polite"></div>
   </div>
  </section>
+ <section class="panel tool" id="tSC"><h2>計分板</h2>
+  <div id="scNow"></div>
+  <p class="pl">玩什麼 <span class="fine">選填，結束後可以存成這款的一場紀錄</span></p>
+  <div id="scPick"></div>
+  <p class="pl">玩家</p>
+  <div class="spin"><input id="scI" maxlength="12" placeholder="輸入名字，按 Enter 加入" autocomplete="off" enterkeyhint="done"><button type="button" class="btn ghost" id="scAdd">加入</button></div>
+  <div class="tp spn" id="scNames"></div>
+  <p class="pl" id="scSugT">朋友</p><div class="tp spn" id="scSug"></div>
+  <div class="seg2 sk" role="group" aria-label="怎樣算贏"><button type="button" data-sclow="0">分數高的贏</button><button type="button" data-sclow="1">分數低的贏</button></div>
+  <div class="row spgo"><button type="button" class="btn" id="scGo">開始計分</button></div>
+  <p class="fine scm">玩家名單跟「決定起始玩家」的抽名單是同一份；用抽名單排出順序後，這裡也會照那個順序。</p>
+ </section>
 </div></section>`;
-  paintSP(); fzReset(); bindFZ();
+  paintTool(); paintSP(); paintSC(); fzReset(); bindFZ();
+}
+function toolsLive(){
+  const sug = sugHTML(); $("#spSug").innerHTML = sug; $("#spSugT").hidden = !sug; $("#scSug").innerHTML = sug; $("#scSugT").hidden = !sug;
+  const q = $("#scPick .gpq"); if (q) q.parentElement.querySelector(".gpl").innerHTML = gpSug(q.value);
+  paintSCNow();
+}
+function paintTool(){
+  document.querySelectorAll("[data-tool]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.tool === TOOL)));
+  $("#tSP").hidden = TOOL !== "sp"; $("#tSC").hidden = TOOL !== "sc";
 }
 function paintSP(){
   document.querySelectorAll("[data-spm]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.spm === SP.m)));
   document.querySelectorAll("[data-spk]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.spk === SP.k)));
   $("#spF").hidden = SP.m !== "finger"; $("#spL").hidden = SP.m !== "list";
   $("#spGo").textContent = SP.k === "one" ? "抽起始玩家" : "排出順序";
-  $("#spNames").innerHTML = SPN.length ? SPN.map((n, i) => `<button type="button" data-spx="${i}" aria-label="拿掉${esc(n)}">${esc(n)} ×</button>`).join("") : '<span class="fine">還沒有名單。輸入名字，或點下面的朋友加進來。</span>';
-  const sug = [...new Set([me && nameOf(me.uid), ...Object.keys(profiles).map(nameOf)].filter(n => n && n !== "朋友" && !SPN.includes(n)))].slice(0, 16);
-  $("#spSug").innerHTML = sug.map(n => `<button type="button" data-spa="${esc(n)}">＋ ${esc(n)}</button>`).join(""); $("#spSugT").hidden = !sug.length;
+  $("#spNames").innerHTML = namesHTML();
+  const sug = sugHTML();
+  $("#spSug").innerHTML = sug; $("#spSugT").hidden = !sug;
   $("#spGo").disabled = SPN.length < 2; $("#spClr").hidden = !SPN.length;
   if (!FZ.pts.size) fzHint();
+  paintSCNames();
 }
+// 名單（抽名單和計分板共用）：已經在名單裡的人、可以點一下加進來的朋友
+const namesHTML = () => SPN.length ? SPN.map((n, i) => `<button type="button" data-spx="${i}" aria-label="拿掉${esc(n)}">${esc(n)} ×</button>`).join("") : '<span class="fine">還沒有名單。輸入名字，或點下面的朋友加進來。</span>';
+const sugHTML = () => [...new Set([me && nameOf(me.uid), ...Object.keys(profiles).map(nameOf)].filter(n => n && n !== "朋友" && !SPN.includes(n)))].slice(0, 16).map(n => `<button type="button" data-spa="${esc(n)}">＋ ${esc(n)}</button>`).join("");
 const saveSPN = () => { try { localStorage.setItem("spNames", JSON.stringify(SPN)); } catch {} };
 function spAdd(n){ n = (n || "").trim().slice(0, 12); if (!n || SPN.includes(n) || SPN.length >= 20) return; SPN.push(n); saveSPN(); $("#spR").innerHTML = ""; paintSP(); }
 function spGo(){
   const r = $("#spR"), b = $("#spGo"); if (SPN.length < 2 || b.dataset.busy) return;
-  if (SP.k === "order") { r.innerHTML = `<ol class="spo">${shuffle(SPN).map((n, i) => `<li${i ? "" : ' class="win"'}><b>${i + 1}</b>${esc(n)}${i ? "" : "<small>起始玩家</small>"}</li>`).join("")}</ol>`; return; }
+  if (SP.k === "order") { SPN = shuffle(SPN); saveSPN(); paintSP(); r.innerHTML = `<ol class="spo">${SPN.map((n, i) => `<li${i ? "" : ' class="win"'}><b>${i + 1}</b>${esc(n)}${i ? "" : "<small>起始玩家</small>"}</li>`).join("")}</ol>`; return; }
   // 名字快速輪一圈再停下來，比較有抽籤的感覺
   const win = rnd(SPN.length), steps = 14 + rnd(SPN.length); let i = 0; b.dataset.busy = "1";
   const tick = () => { r.innerHTML = `<p class="spw roll">${esc(SPN[(win + steps - i) % SPN.length])}</p>`; if (i++ < steps) setTimeout(tick, 30 + i * 6); else { r.innerHTML = `<p class="spw"><small>起始玩家</small>${esc(SPN[win])}</p>`; delete b.dataset.busy; navigator.vibrate && navigator.vibrate(60); } };
@@ -1086,6 +1112,8 @@ function spGo(){
 }
 $("#view").addEventListener("click", e => {
   if (!$("#tl")) return;
+  const tb = e.target.closest("[data-tool]"); if (tb) { TOOL = tb.dataset.tool; try { localStorage.setItem("tool", TOOL); } catch {} fzReset(); paintTool(); return; }
+  if (scClick(e.target)) return;
   const m = e.target.closest("[data-spm]"); if (m) { SP.m = m.dataset.spm; fzReset(); paintSP(); return; }
   const k = e.target.closest("[data-spk]"); if (k) { SP.k = k.dataset.spk; fzReset(); $("#spR").innerHTML = ""; paintSP(); return; }
   const x = e.target.closest("[data-spx]"); if (x) { SPN.splice(+x.dataset.spx, 1); saveSPN(); $("#spR").innerHTML = ""; paintSP(); return; }
@@ -1094,7 +1122,7 @@ $("#view").addEventListener("click", e => {
   if (e.target.closest("#spGo")) { spGo(); return; }
   if (e.target.closest("#spClr")) { SPN = []; saveSPN(); $("#spR").innerHTML = ""; paintSP(); }
 });
-$("#view").addEventListener("keydown", e => { if (e.target.id === "spI" && e.key === "Enter" && !e.isComposing) { e.preventDefault(); spAdd(e.target.value); e.target.value = ""; } });
+$("#view").addEventListener("keydown", e => { if ((e.target.id === "spI" || e.target.id === "scI") && e.key === "Enter" && !e.isComposing) { e.preventDefault(); spAdd(e.target.value); e.target.value = ""; } });
 // 手指選人：每個人一根手指放在框裡，手指都放好、停一下就隨機選一個（或排出順序）；手指全部放開就重來
 function fzHint(){ const h = $("#fzh"); if (!h) return; const n = FZ.pts.size;
   h.innerHTML = FZ.done ? "" : !n ? `每個人放一根手指在這裡<small>${SP.k === "one" ? "手指都放好、停 2 秒就會選出起始玩家" : "手指都放好、停 2 秒就會排出順序"}${matchMedia("(pointer:fine)").matches ? "<br>電腦沒辦法多指，請用手機或改用「抽名單」" : ""}</small>` : n < 2 ? "等其他人放手指…" : "準備選了，手指別動…";
@@ -1124,6 +1152,211 @@ function bindFZ(){
   z.addEventListener("contextmenu", e => e.preventDefault());
   z.addEventListener("touchmove", e => e.preventDefault(), {passive:false});
 }
+/* ---------- 計分板：每個人一張顏色卡片，按鈕或數字鍵加減分；結束後可以存成那款遊戲的一場紀錄 ---------- */
+// 進行中的分數存在這台裝置（localStorage scoreNow），收起、切 App、重新整理都不會不見。
+// SC = {gid 遊戲, zh 名稱, n 玩家, s 分數, h 每個人加減的歷史, u 復原用, low 低分贏, t 開始時間, end 已結束}
+let TOOL = (() => { try { return localStorage.getItem("tool") === "sc" ? "sc" : "sp"; } catch { return "sp"; } })();
+let SCLOW = (() => { try { return localStorage.getItem("scLow") === "1"; } catch { return false; } })();
+let SCPICK = null, scArm = false, scDoneArm = false, SCSAVE = "", KP = null, WL = null;
+const scD = $("#scD"), scCol = i => FP_COL[i % FP_COL.length], fmtPM = d => d >= 0 ? "+" + d : "−" + -d, fmtN = v => v < 0 ? "−" + -v : String(v);
+function loadSC(){
+  try {
+    const o = JSON.parse(localStorage.getItem("scoreNow") || "null"); if (!o || !Array.isArray(o.n)) return null;
+    const n = o.n.filter(x => typeof x === "string" && x).slice(0, 20); if (!n.length) return null;
+    const num = x => Number.isFinite(x) ? x : 0;
+    return {gid:typeof o.gid === "string" ? o.gid : "", zh:s0(o.zh), n, s:n.map((_, i) => num(o.s && o.s[i])), h:n.map((_, i) => Array.isArray(o.h && o.h[i]) ? o.h[i].filter(x => typeof x === "string").slice(-200) : []),
+      u:(Array.isArray(o.u) ? o.u : []).filter(x => x && x.i >= 0 && x.i < n.length && Number.isFinite(x.b)).slice(-100), low:!!o.low, t:numv(o.t) || Date.now(), end:!!o.end};
+  } catch { return null; }
+}
+let SC = loadSC();
+const saveSC = () => { try { SC ? localStorage.setItem("scoreNow", JSON.stringify(SC)) : localStorage.removeItem("scoreNow"); } catch {} };
+// 名次：同分同名次（1、1、3）
+function scRank(){ const L = SC.n.map((n, i) => ({n, s:SC.s[i], i})).sort((a, b) => SC.low ? a.s - b.s : b.s - a.s); L.forEach((x, k) => { x.r = k && L[k - 1].s === x.s ? L[k - 1].r : k + 1; }); return L; }
+function scLeaders(){ if (SC.n.length < 2) return new Set(); const best = SC.low ? Math.min(...SC.s) : Math.max(...SC.s); return SC.s.every(v => v === best) ? new Set() : new Set(SC.s.map((v, i) => v === best ? i : -1).filter(i => i >= 0)); }
+const scGame = () => SC && SC.gid && mine[SC.gid] ? {id:SC.gid, zh:mine[SC.gid].zh} : null;
+const fmtMin = m => m < 60 ? m + " 分鐘" : Math.floor(m / 60) + " 小時" + (m % 60 ? " " + (m % 60) + " 分" : "");
+// 選遊戲：從自己記錄過的遊戲找，最近玩過的排前面；找不到可以到遊戲庫新增
+function gpList(q){
+  q = (q || "").trim().toLowerCase();
+  const L = all().filter(g => !q || [g.zh, g.en].some(x => (x || "").toLowerCase().includes(q)));
+  L.sort((a, b) => ((lastPlay(b) || {}).d || "").localeCompare((lastPlay(a) || {}).d || "") || (b.upd || 0) - (a.upd || 0));
+  return L.slice(0, q ? 8 : 6);
+}
+function gpSug(q){
+  const L = gpList(q), t = (q || "").trim();
+  return L.map(g => `<button type="button" data-gpk="${esc(g.id)}">${esc(g.zh)}</button>`).join("")
+    + (t && !L.length ? `<button type="button" data-add="${esc(t)}">到遊戲庫找「${esc(t)}」</button>` : !t && !L.length ? '<span class="fine">還沒有記錄任何遊戲，可以直接開始計分。</span>' : "");
+}
+const gpHTML = sel => sel ? `<div class="gpk"><b>${esc(sel.zh)}</b><button type="button" class="lnk" data-gpx>換一款</button></div>`
+  : `<input class="gpq" placeholder="搜尋你記錄過的遊戲" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="搜尋你記錄過的遊戲"><div class="tp spn gpl">${gpSug("")}</div>`;
+document.addEventListener("input", e => { if (e.target.classList && e.target.classList.contains("gpq")) { const l = e.target.parentElement.querySelector(".gpl"); if (l) l.innerHTML = gpSug(e.target.value); } });
+// 幫手分頁裡的計分板設定
+function paintSC(){
+  if (!$("#tSC")) return;
+  paintSCNow(); $("#scPick").innerHTML = gpHTML(SCPICK && mine[SCPICK.id] ? SCPICK : null);
+  document.querySelectorAll("[data-sclow]").forEach(b => b.setAttribute("aria-pressed", String((b.dataset.sclow === "1") === SCLOW)));
+  paintSCNames();
+}
+function paintSCNames(){
+  if (!$("#tSC")) return;
+  const sug = sugHTML(); $("#scNames").innerHTML = namesHTML(); $("#scSug").innerHTML = sug; $("#scSugT").hidden = !sug;
+  scArm = false; const b = $("#scGo"); b.disabled = !SPN.length; b.textContent = SC ? "開始新的計分" : "開始計分";
+}
+function paintSCNow(){
+  const el = $("#scNow"); if (!el) return;
+  if (!SC) { el.innerHTML = ""; return; }
+  const L = scLeaders(), top = [...L].map(i => `${SC.n[i]} ${fmtN(SC.s[i])}`).join("、");
+  const sub = SC.end ? "已經結束，還沒存成紀錄" : SC.n.length < 2 ? `目前 ${fmtN(SC.s[0])} 分` : top ? `領先：${top}` : "目前同分";
+  el.innerHTML = `<div class="scnow"><div><b>${esc(SC.zh || "計分")}・${SC.end ? "已結束" : "計分中"}</b>${SC.n.length} 人・${esc(sub)}</div><button type="button" class="btn sm" data-scopen>${SC.end ? "看結果" : "繼續"}</button></div>`;
+}
+function scStart(){
+  if (!SPN.length) return;
+  if (SC && !scArm) { scArm = true; $("#scGo").textContent = "再按一次：清掉目前的分數重新開始"; return; }
+  scArm = false; const g = SCPICK && mine[SCPICK.id] ? SCPICK : null;
+  SC = {gid:g ? g.id : "", zh:g ? g.zh : "", n:[...SPN], s:SPN.map(() => 0), h:SPN.map(() => []), u:[], low:SCLOW, t:Date.now(), end:false};
+  saveSC(); paintSC(); openSC();
+}
+// 幫手分頁的點擊（設定、選遊戲）；有處理就回傳 true
+function scClick(t){
+  const lw = t.closest("[data-sclow]"); if (lw) { SCLOW = lw.dataset.sclow === "1"; try { localStorage.setItem("scLow", SCLOW ? "1" : "0"); } catch {} paintSC(); return true; }
+  if (t.closest("#scAdd")) { spAdd($("#scI").value); $("#scI").value = ""; $("#scI").focus(); return true; }
+  if (t.closest("#scGo")) { scStart(); return true; }
+  if (t.closest("[data-scopen]")) { openSC(); return true; }
+  const k = t.closest("[data-gpk]"); if (k) { const g = mine[k.dataset.gpk]; if (g) { SCPICK = {id:k.dataset.gpk, zh:g.zh}; paintSC(); } return true; }
+  if (t.closest("[data-gpx]")) { SCPICK = null; paintSC(); const q = $("#scPick .gpq"); if (q) q.focus(); return true; }
+  return false;
+}
+// 計分畫面（全螢幕）
+async function wlOn(){ try { if ("wakeLock" in navigator && !WL && document.visibilityState === "visible") { WL = await navigator.wakeLock.request("screen"); WL.addEventListener("release", () => { WL = null; }); } } catch {} }
+function wlOff(){ if (WL) { WL.release().catch(() => {}); WL = null; } }
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && scD.open && SC && !SC.end) wlOn(); });
+function openSC(){ if (!SC) return; kpClose(); scDoneArm = false; renderSCB(); if (!scD.open) scD.showModal(); scD.scrollTop = 0; if (!SC.end) wlOn(); }
+function renderSCB(){
+  $("#scT").innerHTML = esc(SC.zh || "計分") + (SC.zh ? "<small>計分</small>" : "");
+  $("#scUndo").hidden = SC.end;
+  if (SC.end) { renderSCEnd(); return; }
+  $("#scB").innerHTML = `<ul class="scl">${SC.n.map((n, i) => `<li class="scp" style="--c:${scCol(i)}" data-i="${i}">
+   <button type="button" class="scn" data-sck="${i}"><b><span class="nm">${esc(n)}</span><span class="lead" hidden>領先</span></b><small></small></button>
+   <button type="button" class="scv" data-sck="${i}"></button>
+   <div class="scq">${[-1, 1, 5, 10].map(d => `<button type="button" data-scd="${d}" aria-label="${esc(n)}${d > 0 ? "加" : "扣"} ${Math.abs(d)} 分">${fmtPM(d)}</button>`).join("")}<button type="button" class="kb" data-sck="${i}">輸入</button></div></li>`).join("")}</ul>`;
+  $("#scF").innerHTML = '<span class="fine" id="scInfo"></span><span class="gap"></span><button type="button" class="btn" id="scEnd">結束計分</button>';
+  updSC();
+}
+function updSC(){
+  const L = scLeaders();
+  document.querySelectorAll("#scB .scp").forEach(li => {
+    const i = +li.dataset.i, h = SC.h[i], v = li.querySelector(".scv");
+    v.textContent = fmtN(SC.s[i]); v.setAttribute("aria-label", `${SC.n[i]} ${SC.s[i]} 分，點一下輸入分數`);
+    li.querySelector(".scn small").textContent = h.length ? (h.length > 8 ? "… " : "") + h.slice(-8).join(" ") : "還沒加分";
+    li.querySelector(".lead").hidden = !L.has(i);
+  });
+  $("#scUndo").disabled = !SC.u.length;
+  const m = Math.floor((Date.now() - SC.t) / 60000), info = $("#scInfo");
+  if (info) info.textContent = (SC.low ? "分數低的贏" : "分數高的贏") + (m >= 1 ? "・" + fmtMin(m) : "");
+}
+function scSet(i, v, label){
+  if (!SC || SC.end || !Number.isFinite(v)) return;
+  v = Math.max(-999999, Math.min(999999, Math.round(v)));
+  SC.u.push({i, b:SC.s[i], hl:SC.h[i].length}); if (SC.u.length > 100) SC.u.shift();
+  SC.s[i] = v; SC.h[i].push(label); saveSC(); updSC();
+}
+function scUndo(){
+  const u = SC && SC.u.pop(); if (!u) return;
+  SC.s[u.i] = u.b; SC.h[u.i].length = Math.min(SC.h[u.i].length, u.hl); saveSC(); updSC();
+  toast(`已復原：${SC.n[u.i]} 回到 ${fmtN(u.b)} 分`);
+}
+// 數字鍵：加減分（± 切換加或扣）或直接改總分
+function kpOpen(i){
+  KP = {i, m:"add", neg:false, v:""}; const k = $("#kp"); k.style.setProperty("--c", scCol(i));
+  k.innerHTML = `<div class="kph"><i></i><b>${esc(SC.n[i])}</b><span id="kpNow"></span></div>
+  <div class="seg2" role="group" aria-label="輸入方式"><button type="button" data-kpm="add">加減分</button><button type="button" data-kpm="set">改總分</button></div>
+  <output class="kpd" id="kpD"></output>
+  <div class="kpg">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(d => `<button type="button" data-kpn="${d}">${d}</button>`).join("")}<button type="button" data-kpn="neg" aria-label="正負">±</button><button type="button" data-kpn="0">0</button><button type="button" data-kpn="bs" aria-label="刪掉一個數字">⌫</button></div>
+  <div class="kpf"><button type="button" class="btn ghost" data-kpx>取消</button><button type="button" class="btn" id="kpOk"></button></div>`;
+  $("#kpW").hidden = false; paintKP();
+}
+function kpClose(){ KP = null; $("#kpW").hidden = true; }
+const kpVal = () => (KP.neg ? -1 : 1) * Number(KP.v || 0);
+function paintKP(){
+  const cur = SC.s[KP.i], v = kpVal(), has = KP.v !== "", next = KP.m === "add" ? cur + v : v, ok = $("#kpOk");
+  $("#kpNow").textContent = has ? `${fmtN(cur)} → ${fmtN(next)}` : `目前 ${fmtN(cur)} 分`;
+  document.querySelectorAll("#kp [data-kpm]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.kpm === KP.m)));
+  $("#kpD").textContent = (KP.m === "add" ? (KP.neg ? "−" : "+") : KP.neg ? "−" : "") + (KP.v || "0");
+  ok.disabled = !has;
+  ok.textContent = !has ? (KP.m === "add" ? "輸入要加的分數" : "輸入新的總分") : KP.m === "set" ? `改成 ${fmtN(v)} 分` : v < 0 ? `扣 ${-v} 分` : `加 ${v} 分`;
+}
+function kpKey(k){
+  if (!KP) return;
+  if (k === "neg") KP.neg = !KP.neg;
+  else if (k === "bs") KP.v = KP.v.slice(0, -1);
+  else if (/^\d$/.test(k) && KP.v.length < 6) KP.v = KP.v === "0" ? k : KP.v + k;
+  paintKP();
+}
+function kpOk(){
+  if (!KP || KP.v === "") return; const v = kpVal(), i = KP.i;
+  if (KP.m === "set") { if (v !== SC.s[i]) scSet(i, v, "=" + fmtN(v)); } else if (v) scSet(i, SC.s[i] + v, fmtPM(v));
+  kpClose();
+}
+// 結束：看排名、存成一場紀錄、分享
+function renderSCEnd(){
+  const r = scRank(), solo = SC.n.length < 2;
+  $("#scB").innerHTML = `<ol class="spo scr">${r.map(x => `<li${x.r === 1 && !solo ? ' class="win"' : ""}><b>${x.r}</b>${esc(x.n)}${x.r === 1 && !solo ? "<small>贏</small>" : ""}<span class="sv">${fmtN(x.s)}</span></li>`).join("")}</ol>
+  <div class="scgp"><p class="pl">玩什麼</p>${gpHTML(scGame())}</div>
+  <p class="fine scm">按「存成一場紀錄」會打開這款遊戲，新增一筆今天的遊玩，紀錄欄寫好每個人的分數，選好地點後按「儲存」。</p>
+  <div class="row scx"><button type="button" class="lnk" id="scShare">分享結果</button><button type="button" class="lnk" id="scDone">不存了，結束這場</button></div>`;
+  $("#scF").innerHTML = '<button type="button" class="btn ghost" id="scBack">改分數</button><span class="gap"></span><button type="button" class="btn" id="scSave">存成一場紀錄</button>';
+}
+const scMemo = () => { const solo = SC.n.length < 2; return ("計分" + (SC.low ? "（低分贏）" : "") + "：" + scRank().map(x => `${x.n} ${x.s}${!solo && x.r === 1 ? "（贏）" : ""}`).join("、")).slice(0, MEMO_MAX); };
+const scText = () => `${SC.zh || "桌遊"} 計分${SC.low ? "（低分贏）" : ""}\n` + scRank().map(x => `${x.r}. ${x.n} ${x.s} 分`).join("\n");
+async function scShare(){
+  const text = scText();
+  if (navigator.share) { try { await navigator.share({text}); return; } catch (e) { if (e && e.name === "AbortError") return; } }
+  try { await navigator.clipboard.writeText(text); toast("結果已複製，可以貼到 LINE"); } catch { toast("沒辦法分享，可以直接截圖"); }
+}
+// 打開那款遊戲，新增一筆今天的遊玩（紀錄欄帶入分數）；按「儲存」後這場計分才算完成
+function scToGame(){
+  const g = scGame(); if (!g) { const q = scD.querySelector(".gpq"); if (q) q.focus(); toast("先選這場玩的是哪一款遊戲"); return; }
+  const id = g.id, row = {d:today(), w:"", n:"", c:1, m:scMemo(), mo:true, p:null, nw:false};
+  kpClose(); scD.close(); openEd(id); if (!ed.open || cur !== id) return;
+  if (playedOn()) { edLog.unshift(row); renderLog(); }
+  else {
+    Object.assign(edFirstE, row);
+    const y = document.querySelector("[name=pl][value=yes]"), f = document.querySelector("[name=fp][value=first]");
+    y.checked = true; f.checked = true; y.dispatchEvent(new Event("change"));
+  }
+  SCSAVE = id;
+  requestAnimationFrame(() => { const el = edLog[0] === row ? $("#logList .lr") : $("#firstList .lr"); if (el) el.scrollIntoView({block:"center"}); });
+  toast("已帶入這場的分數，選好地點後按「儲存」");
+}
+scD.addEventListener("click", e => {
+  const t = e.target; if (!SC) return;
+  if (t.id === "kpW") { kpClose(); return; }
+  const n = t.closest("[data-kpn]"); if (n) { kpKey(n.dataset.kpn); return; }
+  const m = t.closest("[data-kpm]"); if (m) { KP.m = m.dataset.kpm; paintKP(); return; }
+  if (t.closest("[data-kpx]")) { kpClose(); return; }
+  if (t.closest("#kpOk")) { kpOk(); return; }
+  const d = t.closest("[data-scd]"); if (d) { const i = +d.closest(".scp").dataset.i, v = +d.dataset.scd; scSet(i, SC.s[i] + v, fmtPM(v)); return; }
+  const k = t.closest("[data-sck]"); if (k) { kpOpen(+k.dataset.sck); return; }
+  if (t.closest("#scUndo")) { scUndo(); return; }
+  if (t.closest("#scEnd")) { SC.end = true; saveSC(); wlOff(); renderSCB(); scD.scrollTop = 0; return; }
+  if (t.closest("#scBack")) { SC.end = false; saveSC(); renderSCB(); wlOn(); return; }
+  if (t.closest("#scSave")) { scToGame(); return; }
+  if (t.closest("#scShare")) { scShare(); return; }
+  if (t.closest("#scDone")) { if (!scDoneArm) { scDoneArm = true; t.closest("#scDone").textContent = "確定不存？再按一次"; return; } SC = null; saveSC(); scD.close(); return; }
+  const g = t.closest("[data-gpk]"); if (g) { const x = mine[g.dataset.gpk]; if (x) { SC.gid = g.dataset.gpk; SC.zh = x.zh; saveSC(); renderSCB(); } return; }
+  if (t.closest("[data-gpx]")) { SC.gid = ""; SC.zh = ""; saveSC(); renderSCB(); const q = scD.querySelector(".gpq"); if (q) q.focus(); }
+});
+scD.addEventListener("keydown", e => {
+  if (!KP || e.target.tagName === "INPUT") return;
+  if (/^\d$/.test(e.key)) kpKey(e.key); else if (e.key === "Backspace") kpKey("bs"); else if (e.key === "-") kpKey("neg"); else if (e.key === "Enter") kpOk(); else return;
+  e.preventDefault();
+});
+scD.addEventListener("cancel", e => { if (KP) { e.preventDefault(); kpClose(); } });
+scD.addEventListener("close", () => { kpClose(); wlOff(); paintSC(); });
+// 從計分帶過去的那筆存檔了，這場計分就完成（存檔失敗時資料仍在手機裡，會自動上傳）
+// （這段比遊戲頁的存檔程式早註冊，所以等存檔程式跑完、遊戲頁關掉後再檢查）
+$("#edF").addEventListener("submit", () => { const id = SCSAVE; if (id) setTimeout(() => { if (!$("#ed").open && cur === id) { SC = null; saveSC(); SCPICK = null; SCSAVE = ""; paintSC(); } }, 0); });
+$("#ed").addEventListener("close", () => { setTimeout(() => { SCSAVE = ""; }, 0); });
 function refresh(){ try { refresh0(); } catch (e) { console.error(e); showErr((e && e.stack) || String(e)); } }
 function refresh0(){
   if (!me) return;

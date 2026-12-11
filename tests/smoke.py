@@ -1,5 +1,5 @@
 """主要功能的冒煙測試：python3 tests/smoke.py（需要 Python 的 playwright）。
-登入、記錄一款遊戲（評分區間、每場紀錄、還想再玩）、心得排序與分頁、遊戲幫手、使用說明。"""
+登入、記錄一款遊戲（評分區間、每場紀錄、還想再玩）、心得排序與分頁、遊戲幫手（起始玩家、計分板）、使用說明。"""
 import json, sys
 from playwright.sync_api import sync_playwright
 from helpers import server, launch, page, sign_in, Check
@@ -96,6 +96,54 @@ with server() as url, sync_playwright() as p:
     pg.fill("#spI", "小明"); pg.press("#spI", "Enter"); pg.click("#spSug button >> nth=0")
     pg.click("#spGo"); pg.wait_for_timeout(2000)
     ck("起始玩家" in pg.inner_text("#spR"), "抽名單抽出起始玩家", pg.inner_text("#spR").replace("\n", " "))
+    pg.click("[data-spk='order']"); pg.click("#spGo"); pg.wait_for_timeout(200)
+    order = pg.eval_on_selector_all("#spR .spo li", "e => e.map(x => x.childNodes[1].textContent)")
+    ck(order == pg.evaluate("JSON.parse(localStorage.getItem('spNames'))"), "排出順序後名單照順序排", order)
+
+    # 計分板：名單共用、加減分、數字鍵、復原、重新整理不見、結束後存成一場紀錄
+    pg.click("[data-tool='sc']"); pg.wait_for_timeout(200)
+    ck(pg.locator("#tSC").is_visible() and not pg.locator("#tSP").is_visible(), "切到計分板")
+    ck(pg.eval_on_selector_all("#scNames button", "e => e.length") == 2, "計分板的玩家跟抽名單同一份")
+    pg.fill("#scI", "小華"); pg.press("#scI", "Enter")
+    pg.fill("#scPick .gpq", "天文"); pg.wait_for_timeout(100)
+    pg.click("#scPick [data-gpk='orloj']"); pg.wait_for_timeout(100)
+    ck("天文鐘" in pg.inner_text("#scPick"), "選了天文鐘")
+    pg.click("#scGo"); pg.wait_for_timeout(300)
+    ck(pg.evaluate("document.getElementById('scD').open") and pg.locator("#scB .scp").count() == 3, "開始計分，3 張玩家卡片")
+    pg.click(".scp[data-i='0'] [data-scd='10']"); pg.click(".scp[data-i='0'] [data-scd='5']"); pg.click(".scp[data-i='1'] [data-scd='1']")
+    pg.click(".scp[data-i='1'] .scv"); pg.wait_for_timeout(200)
+    for k in ["2", "0"]: pg.click(f"#kp [data-kpn='{k}']")
+    ck(pg.inner_text("#kpOk") == "加 20 分" and "1 → 21" in pg.inner_text("#kpNow"), "數字鍵顯示加 20 分", pg.inner_text("#kpOk"))
+    pg.click("#kpOk"); pg.wait_for_timeout(100)
+    pg.click(".scp[data-i='2'] .kb"); pg.click("#kp [data-kpm='set']"); pg.click("#kp [data-kpn='7']"); pg.click("#kpOk")
+    vals = lambda: pg.eval_on_selector_all("#scB .scv", "e => e.map(x => x.textContent)")
+    ck(vals() == ["15", "21", "7"], "加減分和改總分", vals())
+    ck(pg.locator(".scp[data-i='1'] .lead").is_visible() and not pg.locator(".scp[data-i='0'] .lead").is_visible(), "領先標在最高分的人")
+    pg.click("#scUndo"); pg.wait_for_timeout(100)
+    ck(vals() == ["15", "21", "0"], "復原上一步", vals())
+    pg.reload(); pg.wait_for_timeout(400); pg.click("#au-google"); pg.wait_for_timeout(900)   # 假 Firebase 重新整理會登出
+    ck("計分中" in pg.inner_text("#scNow"), "重新整理後還有進行中的計分", pg.inner_text("#scNow").replace("\n", " "))
+    pg.click("[data-scopen]"); pg.wait_for_timeout(300)
+    ck(vals() == ["15", "21", "0"], "繼續計分，分數還在", vals())
+    pg.click("#scEnd"); pg.wait_for_timeout(200)
+    ck(pg.eval_on_selector_all("#scB .scr li", "e => e.map(x => x.textContent.replace(/\\s+/g, ''))")[0].startswith("1"), "結束後列出名次")
+    pg.click("#scSave"); pg.wait_for_timeout(600)
+    ck(pg.evaluate("document.getElementById('ed').open") and pg.is_checked("input[name=fp][value=first]"), "沒玩過的遊戲：打開遊戲頁，設成第一次玩")
+    memo = pg.input_value("#firstList .lm")
+    ck(memo.startswith("計分：") and "21（贏）" in memo, "紀錄欄帶入分數", memo)
+    pg.click("#edF button[type=submit]"); pg.wait_for_timeout(500)
+    d = pg.evaluate("window.BGB_MOCK.get('users','u-me','games','orloj')")
+    ck(d["played"] and d["log"] and d["log"][0].get("m") == memo and d["log"][0].get("f") == 1, "存成天文鐘的第一場紀錄", d.get("log"))
+    ck(pg.evaluate("localStorage.getItem('scoreNow')") is None and pg.inner_text("#scNow") == "", "存好後計分完成")
+
+    # 玩過的遊戲：新增一筆在最上面
+    pg.click("#scGo"); pg.wait_for_timeout(300)
+    pg.click(".scp[data-i='0'] [data-scd='5']"); pg.click("#scEnd"); pg.wait_for_timeout(200)
+    pg.fill("#scB .gpq", "強國"); pg.wait_for_timeout(100); pg.click("#scB [data-gpk='barrage']"); pg.wait_for_timeout(100)
+    pg.click("#scSave"); pg.wait_for_timeout(600)
+    ck(pg.locator("#logList .lr").count() >= 1 and pg.input_value("#logList .lr >> nth=0 >> .lm").startswith("計分："), "玩過的遊戲：新增一筆今天的遊玩")
+    pg.click("#ed .df [data-close]"); pg.wait_for_timeout(300)
+    ck("已結束" in pg.inner_text("#scNow"), "沒按儲存，計分還留著")
     br.close()
 
 sys.exit(ck.done(errs))

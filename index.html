@@ -348,6 +348,39 @@ body[data-view=tools] .srch{display:none}
 .spgo{margin-top:16px;align-items:center;gap:16px}.spr{margin-top:14px}.spr:empty{display:none}
 .spw{margin:0;padding:22px;border-radius:16px;background:var(--wall);color:#fff;text-align:center;font:800 34px "Noto Sans TC",sans-serif}.spw small{display:block;margin-bottom:4px;font:700 14px "Noto Sans TC",sans-serif;color:#f2c94c}.spw.roll{color:#c9b4a2}
 .spo{list-style:none;margin:0;padding:0;display:grid;gap:8px}.spo li{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:12px;background:var(--soft);font-weight:700;font-size:17px}.spo b{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--card);font:700 15px Rubik,sans-serif}.spo li.win{background:var(--wall);color:#fff}.spo li.win b{background:#f2c94c;color:#1a1a1a}.spo small{margin-left:auto;font-size:13px;color:#f2c94c}
+/* 計分板 */
+.tsw{margin:14px 0}
+#tSC .pl{margin-top:18px}#tSC .spn{margin-top:8px}#tSC .sk{margin-top:18px}
+.scnow{display:flex;align-items:center;gap:12px;margin-top:12px;padding:12px 12px 12px 16px;border-radius:14px;background:var(--wall);color:#e6d6c6;font-size:14px;line-height:1.5}
+.scnow div{flex:1 1 auto;min-width:0}.scnow b{display:block;color:#fff;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.scnow .btn{flex:none}
+.gpq{display:block;width:100%;min-height:44px;margin-top:8px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font-size:16px}
+.gpl:empty{display:none}
+.gpk{display:flex;align-items:center;gap:10px;margin-top:8px;padding:4px 6px 4px 14px;border-radius:12px;background:var(--soft)}.gpk b{flex:1 1 auto;min-width:0;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gpk .lnk{flex:none;padding:0 8px}
+#scD .dh{gap:8px}#scT{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#scT small{margin-left:6px;font-size:15px;color:var(--mute)}
+#scD .dh .row{flex:none;gap:8px;flex-wrap:nowrap}
+.scl{list-style:none;margin:12px 0 4px;padding:0;display:grid;gap:10px}
+.scp{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 10px;padding:10px 12px 12px 22px;border-radius:16px;background:linear-gradient(to right,var(--c) 0 8px,transparent 8px),color-mix(in srgb,var(--c) 13%,var(--card))}
+.scn{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:2px;min-width:0;padding:0;border:0;background:none;text-align:left;cursor:pointer}
+.scn b{display:flex;align-items:center;gap:8px;max-width:100%;font-size:19px}.scn b span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lead{flex:none;padding:1px 8px;border-radius:10px;background:var(--yel);color:#1a1a1a;font-size:12px;font-weight:700}.lead[hidden]{display:none}
+.scn small{max-width:100%;min-height:1.3em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mute);font:500 13px Rubik,"Noto Sans TC",sans-serif}
+.scv{min-width:92px;height:62px;padding:0 12px;border:2px solid color-mix(in srgb,var(--c) 60%,transparent);border-radius:14px;background:var(--card);color:var(--ink);font:800 38px/1 Rubik,sans-serif;font-variant-numeric:tabular-nums;cursor:pointer;touch-action:manipulation}
+.scq{grid-column:1/-1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.scq button,.kpg button{border:0;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.scq button{height:44px;padding:0;border-radius:11px;background:color-mix(in srgb,var(--c) 24%,var(--card));color:var(--ink);font:700 17px Rubik,"Noto Sans TC",sans-serif}
+.scq button:active{background:var(--c);color:#fff}.scq .kb{font-size:14px}
+.scr{margin-top:12px}.scr .sv{margin-left:auto;font:800 22px Rubik,sans-serif;font-variant-numeric:tabular-nums}.scr li.win small{margin-left:8px}
+.scm{margin:14px 0 0}.scx{justify-content:space-between}#scF{align-items:center}.pl .fine{font-weight:400}.scgp{margin-top:18px}.scgp .pl{margin:0}
+.kpw{position:fixed;inset:0;z-index:5;display:flex;align-items:flex-end;justify-content:center;background:rgba(24,14,9,.5)}.kpw[hidden]{display:none}
+.kp{width:min(480px,100%);padding:16px 16px max(16px,env(safe-area-inset-bottom,0px));border-radius:22px 22px 0 0;background:var(--bg);box-shadow:0 -10px 40px rgba(0,0,0,.3);animation:kpIn .18s ease-out}
+.kph{display:flex;align-items:center;gap:10px;font-size:19px}.kph i{flex:none;width:14px;height:14px;border-radius:50%;background:var(--c)}.kph b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.kph span{flex:none;margin-left:auto;color:var(--mute);font:700 16px Rubik,"Noto Sans TC",sans-serif}
+.kp .seg2{margin-top:12px}.kp .seg2 button{height:38px;font-size:15px}
+.kpd{display:block;margin:10px 0;padding:6px 14px;border-radius:14px;background:var(--soft);text-align:right;font:800 42px/1.25 Rubik,sans-serif;font-variant-numeric:tabular-nums}
+.kpg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.kpg button{height:54px;border-radius:14px;background:var(--soft);color:var(--ink);font:700 24px Rubik,"Noto Sans TC",sans-serif}.kpg button:active{background:var(--line)}
+.kpf{display:grid;grid-template-columns:1fr 2fr;gap:10px;margin-top:12px}.kpf .btn{height:50px}
+@keyframes kpIn{from{transform:translateY(40px);opacity:0}}
+@media(max-height:700px){.kpg button{height:48px}.kpd{font-size:36px;margin:8px 0}}
 .pgr{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;margin-top:12px;font-size:14px;color:var(--mute)}.pgr select{margin:0 4px;min-height:34px;padding:2px 6px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:600 14px Rubik,sans-serif}.pgn{display:inline-flex;align-items:center;gap:10px;font:600 14px Rubik,sans-serif;color:var(--ink)}.pgn button{width:38px;height:38px;border:1px solid var(--line);border-radius:50%;background:var(--card);color:var(--ink);font-size:20px;line-height:1;cursor:pointer}.pgn button:disabled{opacity:.35;cursor:default}
 .rz{list-style:none;margin:10px 0;padding:4px 16px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
 .rz li{display:grid;grid-template-columns:6.4em 1fr auto;column-gap:12px;align-items:baseline;padding:10px 0}
@@ -673,7 +706,7 @@ body[data-view=tools] .srch{display:none}
     <tr><td>收藏</td><td>分成「已購」和「想買」。已購可以照購買日期排序，想買可以照優先度排序</td></tr>
     <tr><td>地點</td><td>每個桌遊店和朋友家玩過哪些遊戲，也包含朋友去過的桌遊店，和你在「哪裡玩得到」記的地方。可以只看桌遊店或家裡</td></tr>
     <tr><td>朋友</td><td>朋友的最新心得（可以選每頁 10、25、50 或 100 則）、大家的排行榜、最多人想玩的遊戲</td></tr>
-    <tr><td>幫手</td><td>玩的時候用得到的小工具，例如決定起始玩家，見下面「遊戲幫手」</td></tr>
+    <tr><td>幫手</td><td>玩的時候用得到的小工具：決定起始玩家、計分板，見下面「遊戲幫手」</td></tr>
    </tbody></table>
   </section>
 
@@ -695,12 +728,20 @@ body[data-view=tools] .srch{display:none}
   </section>
 
   <section class="fs" id="h-tools"><h3>遊戲幫手</h3>
-   <p>「幫手」分頁放的是玩的時候用得到的小工具，跟評分和記錄分開。之後有新的小工具也會放在這裡。</p>
+   <p>「幫手」分頁放的是玩的時候用得到的小工具，跟評分和記錄分開。最上面可以切換「決定起始玩家」和「計分板」。之後有新的小工具也會放在這裡。</p>
    <h4>決定起始玩家</h4>
    <ul>
     <li><b>手指選人：</b>把手機放在桌上，每個人放一根手指在框裡，手指都放好、停 2 秒就會隨機選出一個人。手指全部放開後可以再玩一次。電腦沒辦法多指，請用手機或平板。</li>
     <li><b>抽名單：</b>輸入每個人的名字，或點朋友的暱稱加進來，按「抽起始玩家」。名單會記在這台裝置上，下次不用重打。</li>
-    <li><b>排出順序：</b>上面切到「排出順序」，就不只選一個人，而是把所有人排出 1、2、3… 的順序，第 1 個就是起始玩家。</li>
+    <li><b>排出順序：</b>上面切到「排出順序」，就不只選一個人，而是把所有人排出 1、2、3… 的順序，第 1 個就是起始玩家。用抽名單排出順序後，名單也會照這個順序排好，計分板就會照輪到的順序列出玩家。</li>
+   </ul>
+   <h4>計分板</h4>
+   <ul>
+    <li><b>開始：</b>切到「計分板」，加入玩家（跟抽名單共用同一份名單，可以點朋友的暱稱加進來），選「分數高的贏」或「分數低的贏」，按「開始計分」。玩什麼可以先選，也可以結束後再選。</li>
+    <li><b>加分：</b>每個人一張顏色卡片，按 −1、+1、+5、+10 直接加減。要加別的數字，點大大的分數或「輸入」，用數字鍵輸入後按「加」；切到「改總分」可以直接改成某個分數。卡片上會列出最近幾次加減的分數，目前領先的人有黃色的「領先」。</li>
+    <li><b>復原：</b>按錯了按右上角「復原」，會一步一步退回去。</li>
+    <li><b>不怕中斷：</b>分數記在這台裝置上，按 × 收起、切到別的 App 或重新整理都不會不見，回到幫手按「繼續」就好。計分中螢幕不會自動變暗。</li>
+    <li><b>結束：</b>按「結束計分」看排名。按「存成一場紀錄」會打開那款遊戲，幫你新增一筆今天的遊玩，紀錄欄已經寫好每個人的分數，選好地點（可以不選）後按「儲存」就好。這筆紀錄跟其他每場紀錄一樣，只有你看得到。也可以按「分享結果」傳到 LINE。</li>
    </ul>
   </section>
 
@@ -797,7 +838,14 @@ body[data-view=tools] .srch{display:none}
  <div class="df"><button type="button" class="btn ghost" id="imgSave">下載</button><span class="gap"></span><button type="button" class="btn" id="imgShare">分享</button></div>
 </dialog>
 
+<dialog id="scD" aria-labelledby="scT">
+ <div class="dh"><h2 id="scT">計分</h2><div class="row"><button type="button" class="btn ghost sm" id="scUndo">復原</button><button type="button" class="x" data-close aria-label="收起">×</button></div></div>
+ <div class="db" id="scB"></div>
+ <div class="df" id="scF"></div>
+ <div class="kpw" id="kpW" hidden><div class="kp" role="dialog" aria-label="輸入分數" id="kp"></div></div>
+</dialog>
+
 <div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
-<script type="module" src="app.js?v=113"></script>
+<script type="module" src="app.js?v=114"></script>
 </body>
 </html>
