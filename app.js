@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "119";
+const APP_VERSION = "120";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -1407,10 +1407,17 @@ function tier0(v){
   for (const k in TRANGE) s[k] = clampN(x[k], TRANGE[k][0], TRANGE[k][1], TSET0[k]);
   for (const k in TSET_OK) if (TSET_OK[k].includes(x[k])) s[k] = x[k];
   s.names = x.names === true; s.tframe = x.tframe === true; s.title = s0(x.title, 40); s.bgc = okColor(x.bgc) || TSET0.bgc;
-  return {rows:rows.length ? rows : TPRE[0][2].map(([l, c]) => ({l, c, ids:[]})), set:s};
+  // 排上去的遊戲庫遊戲（還沒記錄過的）：記下名字和封面，換手機、遊戲庫還沒載入時也畫得出來
+  const xs = {}, X = v && v.x && typeof v.x === "object" && !Array.isArray(v.x) ? v.x : {};
+  for (const r of rows) for (const id of r.ids) { const m = X[id]; if (m && typeof m.z === "string" && m.z.trim()) xs[id] = {z:s0(m.z, 80), v:validCover(m.v)}; }
+  return {rows:rows.length ? rows : TPRE[0][2].map(([l, c]) => ({l, c, ids:[]})), set:s, x:xs};
 }
 let TIER = tier0(null), tierDirty = false, tierUid = "", tierT = 0, tierUndo = null, tierG = {}, TD = null, tdJust = 0, TQ = null, TL = -1;
-const tierData = () => ({rows:TIER.rows.map(r => ({l:r.l, c:r.c, ids:r.ids.filter(id => mine[id])})), set:TIER.set, upd:Date.now()});
+// 存的時候：自己的記錄（刪掉的就拿掉）＋排上去的遊戲庫遊戲（記錄裡沒有的才另外記名字和封面）
+function tierData(){
+  const x = {}, keep = id => !!mine[id] || !!(TIER.x[id] && (x[id] = {z:TIER.x[id].z, v:(tierG[id] && tierG[id].cover) || TIER.x[id].v}));
+  return {rows:TIER.rows.map(r => ({l:r.l, c:r.c, ids:r.ids.filter(keep)})), set:TIER.set, x, upd:Date.now()};
+}
 function tierSave(){ tierDirty = true; tierUid = me ? me.uid : ""; clearTimeout(tierT); tierT = setTimeout(tierFlush, 1200); }
 function tierFlush(){
   clearTimeout(tierT); if (!tierDirty) return; tierDirty = false; if (!me || !api || me.uid !== tierUid) return;
@@ -1467,16 +1474,27 @@ function tileHTML(g, sz, pool){
   const nl = showN && g.cover ? wrapLines(nm, sz - 6, `700 ${px}px ${TFONT}`, 2).L : null;
   return `<span class="tt${g.cover ? "" : " noimg"}" data-tid="${esc(g.id)}" role="button" tabindex="0" aria-label="${esc(nm)}${g.rating ? "，" + g.rating + " 分" : ""}" style="--c:${bookColor(g.id)}"><b class="tph">${ph.map(esc).join("<br>")}</b>${g.cover ? `<img src="${esc(g.cover)}" alt="" draggable="false" onerror="this.parentNode.classList.add('noimg');this.remove()">` : ""}${nl ? `<i class="tn">${nl.map(esc).join("<br>")}</i>` : ""}${pool && g.rating ? `<em class="trt">${g.rating}</em>` : ""}</span>`;
 }
-// 還沒排的遊戲：平常照上面選的玩過／想玩／全部；有打字搜尋時找全部的記錄（沒評分、還沒玩過的也找得到）
-const tierQ = () => (($("#tQ") || {}).value || "").trim().toLowerCase();
-const tierHit = (g, q) => (g.zh || "").toLowerCase().includes(q) || (g.en || "").toLowerCase().includes(q);
+// 還沒排的遊戲：平常照上面選的玩過／想玩／全部；有打字搜尋時找全部的記錄（沒評分、還沒玩過的也找得到），再找遊戲庫
+const tierQ = () => normQ((($("#tQ") || {}).value || "").trim());
+const tierHit = (g, q) => normQ(g.zh).includes(q) || normQ(g.en).includes(q);
+// 遊戲庫的遊戲（還沒記錄過）：lib 標記，只在搜尋時列出；排上去以後名字和封面記在 TIER.x
+const libCover = id => { const it = introFor(id) || {}, b = bidOf(id); return (shared[id] && validCover(shared[id].cover)) || validCover(it.cover) || bxCover(id) || (b && THUMB[b]) || ""; };
+function libTG(id, zh, cover){
+  if (mine[id]) return tierG[id];
+  const g = tierG[id] && tierG[id].lib ? tierG[id] : (tierG[id] = {id, zh:zh || id, en:"", lib:true, cover:""});
+  if (zh) g.zh = zh;
+  g.cover = libCover(id) || cover || g.cover;
+  return g;
+}
 function poolList(){
   const placed = new Set(TIER.rows.flatMap(r => r.ids)), src = TIER.set.src, q = tierQ();
-  return Object.values(tierG).filter(g => !placed.has(g.id) && (q ? tierHit(g, q) : src === "played" ? g.played : src === "want" ? g.want : true))
+  return Object.values(tierG).filter(g => !g.lib && !placed.has(g.id) && (q ? tierHit(g, q) : src === "played" ? g.played : src === "want" ? g.want : true))
     .sort((a, b) => (b.rating || 0) - (a.rating || 0) || a.zh.localeCompare(b.zh, "zh-Hant"));
 }
 function renderTier(){
   tierG = Object.fromEntries(all().map(g => [g.id, g]));
+  for (const [id, m] of Object.entries(TIER.x)) libTG(id, m.z, m.v);
+  wantThumbs(Object.keys(TIER.x).filter(id => tierG[id] && !tierG[id].cover).map(bidOf).filter(Boolean));
   if (!$("#tierV")) {
     const seg = (k, opts) => `<div class="tsg" role="group" data-tk="${k}">${opts.map(([v, t]) => `<button type="button" data-tv="${v}">${t}</button>`).join("")}</div>`;
     $("#view").innerHTML = `<section class="band" id="tierV"><div class="in">
@@ -1486,7 +1504,7 @@ function renderTier(){
  <div class="tb" id="tb"></div>
  <div class="tact"><button type="button" class="btn" data-timg>存成圖片</button><button type="button" class="btn ghost sm" id="tAuto">照我的評分排</button><button type="button" class="lnk" id="tClr">全部移回</button></div>
  <section class="panel tpw" id="tpw"><div class="tpoolh"><h2>還沒排的遊戲<small id="tpN"></small></h2>${seg("src", [["played", "玩過"], ["want", "想玩"], ["all", "全部"]])}</div>
-  <input class="tin" id="tQ" type="search" placeholder="找遊戲（會找全部的記錄）" autocomplete="off" enterkeyhint="search" aria-label="找遊戲">
+  <input class="tin" id="tQ" type="search" placeholder="找遊戲（記錄和遊戲庫都會找）" autocomplete="off" enterkeyhint="search" aria-label="找遊戲">
   <div class="tpool" id="tpool"></div></section>
  <section class="panel tset" id="tset"><h2>樣式</h2>
   <p class="pl">等級樣式</p><div class="tp" id="tPre">${TPRE.map(([k, t]) => `<button type="button" data-tpre="${k}">${t}</button>`).join("")}</div>
@@ -1535,17 +1553,29 @@ function paintBoard(){
   const n = TIER.rows.reduce((a, r) => a + r.ids.filter(id => tierG[id]).length, 0);
   $("#tClr").hidden = !n;
 }
+const TLIB_N = 12;
 function paintPool(){
   const p = $("#tpool"); if (!p) return;
   const L = poolList(), q = $("#tQ").value.trim(), lq = tierQ(), src = TIER.set.src;
   $("#tpN").textContent = L.length || "";
   p.style.cssText = "--sz:56px;--tn:" + tnPx(56) + "px";
-  // 搜尋時順便列出已經排好的，免得以為找不到
+  if (!q) {
+    p.innerHTML = L.length ? L.map(g => tileHTML(g, 56, true)).join("")
+      : `<p class="fine">${all().length ? (src === "played" ? "玩過的遊戲都排好了。" : src === "want" ? "想玩的遊戲都排好了。" : "全部的遊戲都排好了。") + "可以拖回這裡移出排名圖。" : "還沒有任何記錄。在上面打遊戲名稱，遊戲庫的遊戲也可以直接排。"}</p>`;
+    return;
+  }
+  // 搜尋：先列自己的記錄，再列遊戲庫（BGG 前 10000 名＋大家新增的）裡還沒記錄過的，點了就能排上去，不會加進記錄
+  const placed = new Set(TIER.rows.flatMap(r => r.ids));
+  const lib = IDX && lq ? libMatch(q).filter(it => !placed.has(it.id)).slice(0, TLIB_N).map(it => libTG(it.id, it.zh)) : [];
+  if (IDX && lq) wantThumbs(lib.filter(g => !g.cover).map(g => bidOf(g.id)).filter(Boolean));
+  else if (lq) { const w = loadIndex(); if (w) w.then(() => { if ($("#tpool") && tierQ()) paintPool(); }); }
+  // 順便列出已經排好的，免得以為找不到
   const on = lq ? TIER.rows.flatMap(r => r.ids.filter(id => tierG[id] && tierHit(tierG[id], lq)).map(id => `${tierG[id].zh}（${r.l || "沒有名字的那一級"}）`)) : [];
   const done = on.length ? `<p class="fine tpon">已經排在排名圖上：${esc(on.slice(0, 6).join("、"))}${on.length > 6 ? ` 等 ${on.length} 款` : ""}</p>` : "";
-  p.innerHTML = (L.length ? L.map(g => tileHTML(g, 56, true)).join("")
-    : q ? (on.length ? "" : `<p class="fine">你的記錄裡沒有「${esc(q)}」。<button type="button" class="lnk" data-add="${esc(q)}">到遊戲庫找</button></p>`)
-    : `<p class="fine">${Object.keys(tierG).length ? (src === "played" ? "玩過的遊戲都排好了。" : src === "want" ? "想玩的遊戲都排好了。" : "全部的遊戲都排好了。") + "可以拖回這裡移出排名圖。" : "還沒有任何記錄，先到「全部」新增遊戲。"}</p>`) + done;
+  const libH = !lq ? "" : !IDX ? '<p class="fine tpon">正在找遊戲庫…</p>'
+    : lib.length ? `<p class="fine tpon tlibh">遊戲庫裡還沒記錄過的${L.length ? "" : "（點了就能排，不會加進記錄）"}</p>` + lib.map(g => tileHTML(g, 56, true)).join("")
+    : L.length || on.length ? "" : `<p class="fine tpon">你的記錄和遊戲庫裡都沒有「${esc(q)}」。<button type="button" class="lnk" data-add="${esc(q)}">自己新增這款</button></p>`;
+  p.innerHTML = L.map(g => tileHTML(g, 56, true)).join("") + done + libH;
 }
 // 照我的評分排：熱愛、喜歡、普通、無感、踩雷依序放到第 1～5 級（不是 5 級時照比例分），同一級裡分數高的在前面；沒評分的不動
 function tierAuto(){
@@ -1567,6 +1597,7 @@ function tierPreset(k){
 function tierMove(id, ri, at){
   for (const r of TIER.rows) r.ids = r.ids.filter(x => x !== id);
   if (ri >= 0) { const L = TIER.rows[ri].ids; L.splice(at == null ? L.length : at, 0, id); }
+  const g = tierG[id]; if (ri >= 0 && g && g.lib) TIER.x[id] = {z:g.zh, v:g.cover || ""};
   tierSave(); paintBoard(); paintPool();
 }
 // 點封面：選要放哪一級。從「還沒排」點進來的，選完自動換下一款，可以一路排下去
@@ -1575,7 +1606,7 @@ function paintTQ(){
   const g = tierG[TQ.id]; if (!g) { $("#tierD").close(); return; }
   const ri = TIER.rows.findIndex(r => r.ids.includes(g.id)), at = ri < 0 ? -1 : TIER.rows[ri].ids.indexOf(g.id), z = zoneOf(g.rating), left = poolList().filter(x => x.id !== g.id).length;
   $("#tdT").textContent = ri < 0 ? "放到哪一級？" : "換到哪一級？";
-  $("#tdB").innerHTML = `<div class="tdg">${coverHTML(g, "")}<div><b>${esc(g.zh)}</b><small>${g.rating ? `我的評分 ${g.rating}${z ? "・" + z[2] : ""}` : "還沒評分"}</small>${ri < 0 && TQ.flow ? `<small>${left ? `還有 ${left} 款沒排` : "最後一款了"}</small>` : ""}</div></div>
+  $("#tdB").innerHTML = `<div class="tdg">${coverHTML(g, "")}<div><b>${esc(g.zh)}</b><small>${g.rating ? `我的評分 ${g.rating}${z ? "・" + z[2] : ""}` : g.lib ? "遊戲庫・還沒記錄過" : "還沒評分"}</small>${ri < 0 && TQ.flow ? `<small>${left ? `還有 ${left} 款沒排` : "最後一款了"}</small>` : ""}</div></div>
 <div class="tdl">${TIER.rows.map((r, i) => `<button type="button" data-tto="${i}" style="background:${r.c};color:${inkOn(r.c)}"${i === ri ? ' aria-pressed="true"' : ""}>${esc(r.l) || "（沒有名字）"}</button>`).join("")}</div>
 <div class="tdm">${ri < 0 ? `${TQ.flow && left ? '<button type="button" class="btn ghost sm" data-tq="skip">跳過這款</button>' : ""}<span class="gap"></span><button type="button" class="btn sm" data-close>完成</button>`
   : `<button type="button" class="btn ghost sm" data-tq="prev"${at ? "" : " disabled"} aria-label="往前移">‹ 往前</button><button type="button" class="btn ghost sm" data-tq="next"${at < TIER.rows[ri].ids.length - 1 ? "" : " disabled"} aria-label="往後移">往後 ›</button><span class="gap"></span><button type="button" class="btn ghost sm" data-tq="out">移回還沒排</button>`}</div>`;
@@ -1635,7 +1666,7 @@ $("#tierL").addEventListener("click", e => {
 $("#view").addEventListener("click", e => {
   if (!$("#tierV")) return;
   if (e.target.closest("[data-timg]")) { tierFlush(); openImage(tierImage, {head:"排名圖", title:"我的桌遊排名", file:"桌遊排名"}); return; }
-  const t = e.target.closest(".tt"); if (t) { if (Date.now() - tdJust < 400) return; openTQ(t.dataset.tid, !!t.closest("#tpool")); return; }
+  const t = e.target.closest(".tt"); if (t) { if (Date.now() - tdJust < 400) return; openTQ(t.dataset.tid, !!t.closest("#tpool") && !(tierG[t.dataset.tid] || {}).lib); return; }
   const l = e.target.closest("[data-tl]"); if (l) { openTL(+l.dataset.tl); return; }
   const sv = e.target.closest("[data-tv]"); if (sv) { const k = sv.parentElement.dataset.tk, v = sv.dataset.tv; TIER.set[k] = v === "true" ? true : v === "false" ? false : /^\d+$/.test(v) ? +v : v;
     tierSave(); paintSet(); if (k === "src") paintPool(); else if (k !== "res") paintBoard(); return; }
@@ -1654,7 +1685,7 @@ $("#view").addEventListener("input", e => {
 });
 $("#view").addEventListener("keydown", e => {
   if (!$("#tierV")) return;
-  const t = e.target.closest(".tt"); if (t && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openTQ(t.dataset.tid, !!t.closest("#tpool")); }
+  const t = e.target.closest(".tt"); if (t && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openTQ(t.dataset.tid, !!t.closest("#tpool") && !(tierG[t.dataset.tid] || {}).lib); }
   if (e.target.id === "tTitle" && e.key === "Enter" && !e.isComposing) e.target.blur();
 });
 $("#view").addEventListener("contextmenu", e => { if (e.target.closest("#tierV .tt")) e.preventDefault(); });
@@ -2283,7 +2314,7 @@ function wantThumbs(ids){
   const need = ids.filter(id => !(id in THUMB)); if (!need.length) return;
   need.forEach(id => { THUMB[id] = ""; });
   Promise.all(need.map(id => loadShard(id).then(d => { if (d && d.img) THUMB[id] = d.img; return !!(d && d.img); })))
-    .then(got => { if (got.some(Boolean) && add.open) renderAdd(); });
+    .then(got => { if (!got.some(Boolean)) return; if (add.open) renderAdd(); if (view === "tier" && !TD) renderTier(); });
 }
 async function pickBGG(bid){
   const id = gidOf(bid); add.close();
