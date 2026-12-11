@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "105";
+const APP_VERSION = "106";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -159,10 +159,12 @@ function norm(v){
     own:v.own==="owned"||v.own==="wish"?v.own:"",price:numv(v.price),bought:s0(v.bought,10),shop:s0(v.shop,60),
     budget:numv(v.budget),prio,added:numv(v.added)||0,upd:numv(v.upd)||0,cover:validCover(v.cover),log:log0(v.log),avail:avail0(v.avail)};
 }
+// 心得的時間：第一次寫下評分或心得的時候（at）；之後只是編輯就不變，不會跑到最新心得的最上面。舊資料沒有 at，用最後更新時間
+const revT = r => r.at || r.upd;
 function normRev(v){
   v = v && typeof v === "object" ? v : {};
   return {gameId:s0(v.gameId,120),uid:s0(v.uid,128),zh:s0(v.zh)||"未命名",en:s0(v.en),rating:rate0(v.rating),note:s0(v.note,2000),
-    tags:Array.isArray(v.tags)?v.tags.filter(t=>typeof t==="string").slice(0,20):[],played:!!v.played,want:!!v.want,upd:numv(v.upd)||0,
+    tags:Array.isArray(v.tags)?v.tags.filter(t=>typeof t==="string").slice(0,20):[],played:!!v.played,want:!!v.want,upd:numv(v.upd)||0,at:numv(v.at)||0,
     shops:Array.isArray(v.shops)?v.shops.filter(x=>x&&typeof x.n==="string"&&x.n.trim()).map(x=>({n:x.n.trim().slice(0,40),c:Math.min(999,Math.max(1,Math.round(numv(x.c)||1)))})).slice(0,30):[],
     own:v.own === true,
     has:Array.isArray(v.has)?v.has.filter(x=>typeof x==="string"&&x.trim()).map(x=>x.trim().slice(0,40)).slice(0,10):[]};
@@ -360,7 +362,7 @@ function buildComm(){
       }
     }
   }
-  for (const g of Object.values(m)){ g.n = g.rs.length; g.avg = g.n ? g.rs.reduce((a,b)=>a+b,0)/g.n : null; g.list.sort((a,b)=>b.upd-a.upd); }
+  for (const g of Object.values(m)){ g.n = g.rs.length; g.avg = g.n ? g.rs.reduce((a,b)=>a+b,0)/g.n : null; g.list.sort((a,b)=>revT(b)-revT(a)); }
   COMM = m;
 }
 function metaFor(id){
@@ -417,8 +419,11 @@ const isPub = o => !!(o.played || o.want || o.rating || o.note || o.own === "own
 function opsFor(id, o, meta){
   const ops = [{t:"set", p:["users", me.uid, "games", id], data:o}];
   const rid = id + "__" + me.uid;
+  // 第一次有評分或心得、或第一次寫心得，才算新的一則（at＝現在）；其他修改保留原本的時間
+  const old = reviews[rid], had = !!(old && (old.rating || old.note)), fresh = (o.rating || o.note) && (!had || (!old.note && o.note));
+  const at = fresh ? Date.now() : had ? revT(old) : (old && old.at) || 0;
   if (isPub(o))
-    ops.push({t:"set", p:["reviews", rid], data:{gameId:id, uid:me.uid, zh:o.zh, en:o.en, rating:o.rating, note:o.note, tags:o.tags, played:o.played, want:o.want, upd:o.upd, shops:shopsOf(o.log), ...hasOf(o), ...(o.own === "owned" ? {own:true} : {})}});
+    ops.push({t:"set", p:["reviews", rid], data:{gameId:id, uid:me.uid, zh:o.zh, en:o.en, rating:o.rating, note:o.note, tags:o.tags, played:o.played, want:o.want, upd:o.upd, ...(at ? {at} : {}), shops:shopsOf(o.log), ...hasOf(o), ...(o.own === "owned" ? {own:true} : {})}});
   else if (reviews[rid]) ops.push({t:"del", p:["reviews", rid]});
   if (meta) ops.push({t:"set", p:["games", id], data:{zh:meta.zh, en:meta.en, year:meta.year, pmin:meta.pmin, pmax:meta.pmax, best:meta.best, ...(meta.best2 ? {best2:meta.best2} : {}), time:meta.time, wt:meta.wt, cats:meta.cats, mechs:meta.mechs, cover:meta.cover, ...(meta.desc ? {desc:meta.desc} : {}), ...(meta.bggId ? {bggId:meta.bggId} : {}), ...(meta.fix && meta.fix.length ? {fix:meta.fix} : {}), by:(shared[id] && shared[id].by) || me.uid, eby:me.uid, eupd:Date.now()}});
   else if (id.startsWith("c-") && !shared[id] && !COMM[id])
@@ -510,7 +515,7 @@ function feedItem(r, link){
   const nm = nameOf(r.uid), act = r.rating ? "評了" : r.played ? "玩過" : "想玩";
   const tag = link ? "button" : "div", who = nm + (r.uid === (me && me.uid) ? "（我）" : "");
   // 第一行：遊戲名（遊戲頁裡是人名），分數固定在右邊；第二行誰・日期；再來心得和標籤
-  const meta = [link ? who + (r.rating ? "" : " " + act) : (r.rating ? "" : act), fmtT(r.upd)].filter(Boolean).join(" · ");
+  const meta = [link ? who + (r.rating ? "" : " " + act) : (r.rating ? "" : act), fmtT(revT(r))].filter(Boolean).join(" · ");
   return `<li><${tag} ${link ? `type="button" data-game="${esc(r.gameId)}"` : ""} class="fd"><i class="av" style="${avStyle(r.uid)}">${esc(first(nm))}</i><span class="l1"><b>${esc(link ? r.zh : who)}</b></span>${r.rating ? `<span class="mini">★ ${r.rating.toFixed(1)}</span>` : ""}<small class="mt">${esc(meta)}</small>${r.note ? `<span class="tx">${esc(r.note)}</span>` : ""}${r.tags.length ? `<span class="tg">${r.tags.map(t => `<i>${esc(t)}</i>`).join("")}</span>` : ""}</${tag}></li>`;
 }
 
@@ -523,7 +528,13 @@ function pgBar(k, total){
   const pages = Math.ceil(total / PG.n), p = PG[k];
   return `<div class="pgr" data-pg="${k}"><label>每頁<select data-pgn aria-label="每頁幾則">${PG_N.map(n => `<option${n === PG.n ? " selected" : ""}>${n}</option>`).join("")}</select>則・共 ${total} 則</label>${pages > 1 ? `<span class="pgn"><button type="button" data-pgp="-1"${p ? "" : " disabled"} aria-label="上一頁">‹</button><span>${p + 1} / ${pages}</span><button type="button" data-pgp="1"${p < pages - 1 ? "" : " disabled"} aria-label="下一頁">›</button></span>` : ""}</div>`;
 }
-function pgRedraw(k){ if (k === "feed") renderFriends(); else if (cur) renderCommBox(cur); const bar = document.querySelector(`.pgr[data-pg="${k}"]`), top = bar && bar.closest(k === "feed" ? ".panel" : "#comm"); if (top) top.scrollIntoView({block:"start", behavior:"smooth"}); }
+// 換頁後捲回這個清單的最上面（扣掉上方固定的分頁列／視窗標題）
+function pgRedraw(k){
+  if (k === "feed") renderFriends(); else if (cur) renderCommBox(cur);
+  const bar = document.querySelector(`.pgr[data-pg="${k}"]`); if (!bar) return;
+  if (k === "feed") { const top = bar.closest(".panel"), tb = $("#tabbar"); window.scrollTo({top:Math.max(0, top.getBoundingClientRect().top + window.scrollY - (tb ? tb.offsetHeight : 0) - 10), behavior:"instant"}); }
+  else { const top = $("#comm"), dh = ed.querySelector(".dh"); ed.scrollTo({top:Math.max(0, top.getBoundingClientRect().top - ed.getBoundingClientRect().top + ed.scrollTop - (dh ? dh.offsetHeight : 0) - 10), behavior:"instant"}); }
+}
 document.addEventListener("change", e => { const s = e.target.closest("[data-pgn]"); if (!s) return; const k = s.closest(".pgr").dataset.pg; PG.n = +s.value; PG.feed = PG.comm = 0; try { localStorage.setItem("pgN", PG.n); } catch {} pgRedraw(k); });
 document.addEventListener("click", e => { const b = e.target.closest("[data-pgp]"); if (!b) return; const k = b.closest(".pgr").dataset.pg; PG[k] += +b.dataset.pgp; pgRedraw(k); });
 
@@ -903,7 +914,7 @@ function renderFriends(){
   const min = rated.filter(g => g.n >= 2).length >= 3 ? 2 : 1;
   const top = rated.filter(g => g.n >= min).sort((a,b) => b.avg-a.avg || b.n-a.n).slice(0,15);
   const want = G.filter(g => g.want && m(g)).sort((a,b) => b.want-a.want || (b.avg||0)-(a.avg||0)).slice(0,10);
-  const feed = R.filter(r => (r.rating || r.note) && m(r)).sort((a,b) => b.upd-a.upd);
+  const feed = R.filter(r => (r.rating || r.note) && m(r)).sort((a,b) => revT(b)-revT(a));
   v.innerHTML = `<section class="band"><div class="in">
  <div class="lh"><h2>朋友</h2><p class="ls">${people} 位玩家 · ${R.filter(r=>r.rating).length} 則評分 · ${R.filter(r=>r.note).length} 則心得${t ? ` · 搜尋「${esc($("#q").value.trim())}」` : ""}</p></div>
  <div class="home" style="margin-top:20px"><div>
@@ -1126,9 +1137,10 @@ function refresh0(){
   if (ed.open && cur) renderCommBox(cur);
 }
 function route(){
-  const h = location.hash.slice(1);
+  const h = location.hash.slice(1), was = view;
   view = h === "play" || h === "coll" ? lastSub[h] : VIEWS[h] ? h : "home";
   if (GROUP[view]) lastSub[GROUP[view]] = view;
+  if (view === "friends" && was !== "friends") PG.feed = 0;   // 從別的分頁回到朋友，心得從第一頁開始
   $("#q").placeholder = view === "places" ? "搜尋地點或遊戲" : view === "friends" ? "搜尋大家評過的遊戲" : "搜尋名稱、心得、地點";
   $("#shelfBand").hidden = !me || view !== "home";
   document.body.dataset.view = view;
