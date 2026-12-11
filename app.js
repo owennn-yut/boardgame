@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "120";
+const APP_VERSION = "121";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -1663,23 +1663,29 @@ $("#tierL").addEventListener("click", e => {
   else return;
   tierSave(); paintBoard(); paintSet(); paintTL();
 });
+// 「樣式」在排名圖下面：調大小、間距、標題會讓排名圖變高變矮，把正在按的滑桿、按鈕留在手指下面（iPhone 不會自動補位，CSS 也關掉瀏覽器自己的補位，兩邊才一致）
+function tierHold(el, fn){
+  const y0 = el.getBoundingClientRect().top; fn();
+  if (!el.isConnected) return;
+  const d = el.getBoundingClientRect().top - y0; if (Math.abs(d) >= .5) window.scrollBy(0, d);
+}
 $("#view").addEventListener("click", e => {
   if (!$("#tierV")) return;
   if (e.target.closest("[data-timg]")) { tierFlush(); openImage(tierImage, {head:"排名圖", title:"我的桌遊排名", file:"桌遊排名"}); return; }
   const t = e.target.closest(".tt"); if (t) { if (Date.now() - tdJust < 400) return; openTQ(t.dataset.tid, !!t.closest("#tpool") && !(tierG[t.dataset.tid] || {}).lib); return; }
   const l = e.target.closest("[data-tl]"); if (l) { openTL(+l.dataset.tl); return; }
   const sv = e.target.closest("[data-tv]"); if (sv) { const k = sv.parentElement.dataset.tk, v = sv.dataset.tv; TIER.set[k] = v === "true" ? true : v === "false" ? false : /^\d+$/.test(v) ? +v : v;
-    tierSave(); paintSet(); if (k === "src") paintPool(); else if (k !== "res") paintBoard(); return; }
+    tierSave(); paintSet(); if (k === "src") paintPool(); else if (k !== "res") tierHold(sv, paintBoard); return; }
   const bg = e.target.closest("button[data-tbg]"); if (bg) { TIER.set.bg = bg.dataset.tbg; tierSave(); paintSet(); paintBoard(); return; }
-  const p = e.target.closest("[data-tpre]"); if (p) { tierPreset(p.dataset.tpre); return; }
+  const p = e.target.closest("[data-tpre]"); if (p) { tierHold(p, () => tierPreset(p.dataset.tpre)); return; }
   if (e.target.closest("#tAuto")) { tierAuto(); return; }
   if (e.target.closest("#tClr")) { tierKeep(); TIER.rows.forEach(r => { r.ids = []; }); tierSave(); paintTier(); toast("全部移回還沒排了", "復原", tierBack); }
 });
 $("#view").addEventListener("input", e => {
   if (!$("#tierV")) return;
   const r = e.target.closest("[data-tr]");
-  if (r) { const k = r.dataset.tr; TIER.set[k] = clampN(r.value, TRANGE[k][0], TRANGE[k][1], TSET0[k]); $("#tro-" + k).textContent = TIER.set[k] + TRANGE[k][3]; tierSave(); paintBoard(); return; }
-  if (e.target.id === "tTitle") { TIER.set.title = e.target.value.slice(0, 40); tierSave(); paintBoard(); return; }
+  if (r) { const k = r.dataset.tr; TIER.set[k] = clampN(r.value, TRANGE[k][0], TRANGE[k][1], TSET0[k]); $("#tro-" + k).textContent = TIER.set[k] + TRANGE[k][3]; tierSave(); tierHold(r, paintBoard); return; }
+  if (e.target.id === "tTitle") { TIER.set.title = e.target.value.slice(0, 40); tierSave(); tierHold(e.target, paintBoard); return; }
   if (e.target.id === "tBgc") { const c = okColor(e.target.value); if (!c) return; Object.assign(TIER.set, {bg:"c", bgc:c}); tierSave(); paintSet(); paintBoard(); return; }
   if (e.target.id === "tQ") paintPool();
 });

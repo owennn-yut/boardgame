@@ -211,6 +211,16 @@ with server() as url, sync_playwright() as p:
     ck(pg.locator("#grid").count() == 0 and "__tier" not in pg.evaluate("Object.keys(window.BGB_MOCK)"), "排名圖不會被當成一款遊戲")
     pg.fill("#tTitle", "年度桌遊排名"); pg.wait_for_timeout(100)
     ck(pg.inner_text("#tb .tbt") == "年度桌遊排名", "標題出現在排名圖上")
+    # 拉「封面大小」滑桿：排名圖變大，滑桿要留在手指下面（不然會一直跳）
+    pg.set_viewport_size({"width": 390, "height": 700}); pg.wait_for_timeout(200)
+    sl = pg.locator("[data-tr=sz]"); sl.scroll_into_view_if_needed(); pg.wait_for_timeout(100)
+    b = sl.bounding_box(); y0 = b["y"]
+    pg.mouse.move(b["x"] + 4, y0 + b["height"] / 2); pg.mouse.down()
+    for i in range(1, 21): pg.mouse.move(b["x"] + 4 + (b["width"] - 8) * i / 20, y0 + b["height"] / 2); pg.wait_for_timeout(16)
+    pg.mouse.up(); pg.wait_for_timeout(100)
+    ck(abs(sl.bounding_box()["y"] - y0) < 2 and sl.input_value() == "100", "拉封面大小時滑桿不會跟著跑", [y0, sl.bounding_box()["y"], sl.input_value()])
+    pg.evaluate("(() => { const r = document.querySelector('[data-tr=sz]'); r.value = 60; r.dispatchEvent(new Event('input', {bubbles:true})); })()")
+    pg.set_viewport_size({"width": 390, "height": 1300}); pg.evaluate("window.scrollTo(0, 0)"); pg.wait_for_timeout(200)
     pg.click("[data-tk=src] [data-tv=played]"); pg.fill("#tQ", "璀璨"); pg.wait_for_timeout(100)
     own = pg.evaluate("(() => { const h = document.querySelector('#tpool .tlibh'); return [...document.querySelectorAll('#tpool > .tt')].filter(x => !h || x.compareDocumentPosition(h) & 4).map(x => x.dataset.tid); })()")
     ck(own == ["splendor"], "沒評分、沒玩過的遊戲也搜尋得到（記錄排在遊戲庫前面）", own)
