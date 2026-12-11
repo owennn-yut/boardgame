@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "121";
+const APP_VERSION = "122";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -89,10 +89,12 @@ let BX = {}, BGG_LIVE = false;
 let BXC = {}; try { BXC = JSON.parse(localStorage.getItem("bggx.v1") || "{}") || {}; } catch (_) { BXC = {}; }
 Object.assign(BX, BXC);
 const BXasked = new Set();
-function needBX(ids){
+// quiet：只是要畫封面（例如地點頁裡朋友提到、我沒記錄的遊戲），沒有資料也不登記補資料
+function needBX(ids, quiet){
   const L = ids.filter(id => /^bgg-/.test(id) && !BXasked.has(id)); if (!L.length) return;
   L.forEach(id => BXasked.add(id));
   Promise.all(L.map(id => loadShard(+id.slice(4)).then(d => {
+    if (!d && quiet) { BXasked.delete(id); return false; }
     if (!d) { const b = +id.slice(4); askBGG(b).catch(() => {}); watchPending(id, b); return false; }   // 還沒有資料：請 BGG 補，補好就自動換上
     const {d:_, ...x} = d, was = JSON.stringify(BXC[id] || null);
     BX[id] = x; BXC[id] = x;
@@ -895,7 +897,9 @@ function renderPlaces(){
   const shown = P.filter(p => plf === "all" || p.w === plf);
   const owned = L.filter(g => g.own === "owned"), ownShown = owned.filter(g => hitName(g.zh, g.en));
   const mine0 = P.filter(p => p.been).length, friendsOnly = P.filter(p => !p.been && p.fusers.size).length;
-  const cov = r => r.g ? coverHTML(r.g, "sm") : coverHTML({id:r.id, zh:r.zh, cover:(shared[r.id] && shared[r.id].cover) || bxCover(r.id)}, "sm");
+  // 我沒記錄的遊戲（朋友提到的）：封面跟遊戲頁同一套（libCover），BGG 分片還沒讀過的先讀，讀到就重畫
+  needBX(P.flatMap(p => [...p.rows.values()].filter(r => !r.g).map(r => r.id)), true);
+  const cov = r => r.g ? coverHTML(r.g, "sm") : coverHTML({id:r.id, zh:r.zh, cover:libCover(r.id)}, "sm");
   const row = (r, info) => `<li><button type="button" ${r.g ? `data-open="${esc(r.id)}"` : `data-game="${esc(r.id)}"`}>${cov(r)}<span><b>${esc(r.zh)}</b><small>${esc(info)}</small></span></button></li>`;
   const info = r => [r.av ? (r.want ? "想玩・" : "") + (((r.g && r.g.avail || []).find(x => x.w === "home" && placeKey(x) === r.pk)) ? availText(r.g.avail.find(x => x.w === "home" && placeKey(x) === r.pk)) : "這裡有") : "", r.been ? `我玩過 ${fmtCount(r.my, r.mu)} 場${r.last ? "（最近 " + fmtD(r.last) + "）" : ""}` : "", r.fu ? `朋友 ${r.fu} 人玩過` : "", r.fh ? `朋友說這裡有` : "", r.g && r.g.rating ? `我給 ${r.g.rating.toFixed(1)}` : ""].filter(Boolean).join("・");
   const card = p => { const rows = [...p.rows.values()].map(r => Object.assign(r, {pk:p.k})).sort((a, b) => (b.want ? 1e6 : 0) + (b.av ? 1e5 : 0) + (b.been ? 10 : 0) + b.fu - ((a.want ? 1e6 : 0) + (a.av ? 1e5 : 0) + (a.been ? 10 : 0) + a.fu));

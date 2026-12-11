@@ -250,6 +250,16 @@ with server() as url, sync_playwright() as p:
     pg.click("#imgD [data-close]")
     pg.evaluate("location.hash='all'"); pg.wait_for_timeout(300)
     ck(pg.locator("#grid [data-open]").count() == 10, "全部分頁是 10 款（原本 8 款＋計分板加的 2 款，排名圖不算一款）")
+
+    # 地點：朋友提到、我沒記錄的 BGG 遊戲，共用資料裡沒存封面（加的時候 BGG 資料還沒補好），也要用 BGG 分片的封面
+    pg.evaluate("""async () => { const s = window.BGB_MOCK._store;
+      s['reviews/bgg-436205__u-amy'] = {gameId:'bgg-436205', uid:'u-amy', zh:'歸野南美', en:'Rewild: South America', rating:null, note:'', tags:[], played:false, want:false, has:['她的遊戲'], upd:Date.now()};
+      s['games/bgg-436205'] = {zh:'歸野南美', en:'Rewild: South America', cover:'', by:'u-amy'};
+      await window.BGB_MOCK.commit([]); }""")
+    pg.evaluate("location.hash='places'"); pg.wait_for_timeout(1500)
+    li = pg.locator(".pc li:has(button[data-game='bgg-436205'])")
+    src = li.locator(".cover img").get_attribute("src") if li.locator(".cover img").count() else ""
+    ck(li.count() == 1 and "朋友說這裡有" in li.inner_text() and "pic8814760" in (src or "") and li.locator(".cover.pic").count() == 1, "地點頁：朋友提到的遊戲有 BGG 封面", [li.count(), src])
     br.close()
 
 sys.exit(ck.done(errs))
