@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "110";
+const APP_VERSION = "111";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -282,7 +282,7 @@ const bookColor = id => { const i = groupOf(id); return i < 0 ? NO_GROUP[1] : CA
 // 使用說明「看懂書櫃」的色系表：直接用上面的 CAT_GROUPS 產生，跟書背顏色永遠一致
 { const tb = $("#h-colors"); if (tb) tb.innerHTML = [...CAT_GROUPS, [NO_GROUP[0], NO_GROUP[1], ["沒有類型，或類型都不在上面（例如只有談判、小說改編）"]]].map(([l, c, L]) => `<tr><td style="white-space:nowrap"><i class="sw" style="--c:${c}"></i>${l}</td><td>${L.join("、")}</td></tr>`).join(""); }
 // 評分標準：[最低分, 顯示範圍, 區名, 意思, 顏色, 長條長度]；使用說明和評分時的提示都用這份
-const RZ = [[4.5,"4.5–5.0","熱愛區","會一直想玩想買","#d97706",100],[3.5,"3.5–4.0","喜歡區","每個人都要玩過","#16a34a",80],[2.5,"2.5–3.0","中立區","可玩可不玩","#9ca3af",60],[1.5,"1.5–2.0","無感區","不太想玩","light-dark(#64748b,#8a9ab0)",40],[0,"0–1.0","踩雷區","拒絕再玩","#dc2626",20]];
+const RZ = [[4.5,"4.5–5.0","熱愛區","會一直想玩或想買","#d97706",100],[3.5,"3.5–4.0","喜歡區","每個人都要玩過","#16a34a",80],[2.5,"2.5–3.0","中立區","可玩可不玩","#9ca3af",60],[1.5,"1.5–2.0","無感區","不太想玩","light-dark(#64748b,#8a9ab0)",40],[0,"0–1.0","踩雷區","拒絕再玩","#dc2626",20]];
 const zoneOf = r => r ? RZ.find(z => r >= z[0]) : null;
 const rzHTML = on => RZ.map(z => { const [, n, l, d, c, w] = z; return `<li style="--c:${c}"${z === on ? ' class="on" aria-current="true"' : ""}><span class="n">${n}</span><b>${l}</b><small>${d}</small><span class="bar"><i style="--w:${w}%"></i></span></li>`; }).join("");
 { const ul = $("#h-rz"); if (ul) ul.innerHTML = rzHTML(null); }
