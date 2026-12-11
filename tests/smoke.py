@@ -1,5 +1,5 @@
 """主要功能的冒煙測試：python3 tests/smoke.py（需要 Python 的 playwright）。
-登入、記錄一款遊戲（評分區間、每場紀錄、還想再玩）、心得排序與分頁、遊戲幫手（起始玩家、計分板）、使用說明。"""
+登入、記錄一款遊戲（評分區間、每場紀錄、還想再玩）、心得排序與分頁、遊戲幫手（起始玩家、計分板）、排名圖、使用說明。"""
 import json, sys
 from playwright.sync_api import sync_playwright
 from helpers import server, launch, page, sign_in, Check
@@ -24,6 +24,7 @@ with server() as url, sync_playwright() as p:
     pg.click("#authBand [data-help]"); pg.wait_for_timeout(300)
     ck(pg.locator("#h-rate .rz li").count() == 5, "說明裡的評分標準有 5 區")
     ck(pg.locator("#h-tools").count() == 1, "說明裡有遊戲幫手")
+    ck(pg.locator("#h-tier").count() == 1, "說明裡有排名圖")
     pg.context.close()
 
     pg = page(br, flags="window.__SEED=1;window.__MANYREV=1", errors=errs)
@@ -144,6 +145,54 @@ with server() as url, sync_playwright() as p:
     ck(pg.locator("#logList .lr").count() >= 1 and pg.input_value("#logList .lr >> nth=0 >> .lm").startswith("計分："), "玩過的遊戲：新增一筆今天的遊玩")
     pg.click("#ed .df [data-close]"); pg.wait_for_timeout(300)
     ck("已結束" in pg.inner_text("#scNow"), "沒按儲存，計分還留著")
+
+    # 排名圖：照評分排、點封面選等級、按住拖曳（CDP 模擬手指）、短滑是捲動、拖回還沒排、存檔、存成圖片
+    pg.evaluate("location.hash='tools'"); pg.wait_for_timeout(300)
+    pg.click(".tsw a[href='#tier']"); pg.wait_for_timeout(400)
+    ck(pg.locator("#tb .tr").count() == 5 and pg.inner_text("#tb .tl >> nth=0") == "S", "排名圖預設 S～D 五級")
+    ck(pg.locator("#tabs a[aria-current]").inner_text() == "幫手", "排名圖在幫手分類下")
+    pg.click("#tAuto"); pg.wait_for_timeout(200)
+    row = lambda i: pg.eval_on_selector_all(f".tc[data-r='{i}'] .tt", "e => e.map(x => x.dataset.tid)")
+    ck(row(0)[:1] == ["barrage"] and "terraforming-mars" in row(0) and row(1) == ["codenames"], "照評分排：熱愛區在 S、喜歡區在 A", [row(0), row(1)])
+    pg.set_viewport_size({"width": 390, "height": 1300}); pg.wait_for_timeout(200)
+    pg.click("[data-tk=src] [data-tv=all]"); pg.wait_for_timeout(100)
+    pg.click("#tpool .tt >> nth=0"); pg.wait_for_timeout(200)
+    first = pg.inner_text("#tdB .tdg b")
+    pg.click("#tierD [data-tto='3']"); pg.wait_for_timeout(200)
+    ck(pg.evaluate("document.getElementById('tierD').open") and pg.inner_text("#tdB .tdg b") != first, "點封面選等級，選完換下一款", first)
+    pg.click("#tierD [data-close]"); pg.wait_for_timeout(100)
+    gid = pg.get_attribute("#tpool .tt >> nth=0", "data-tid")
+    cdp = pg.context.new_cdp_session(pg)
+    touch1 = lambda t, xy: cdp.send("Input.dispatchTouchEvent", {"type": t, "touchPoints": [{"x": xy[0], "y": xy[1], "id": 0}] if xy else []})
+    mid = lambda sel: (lambda b: (b["x"] + b["width"] / 2, b["y"] + b["height"] / 2))(pg.locator(sel).bounding_box())
+    (x, y), (tx, ty) = mid("#tpool .tt >> nth=0"), mid("#tb .tr >> nth=2")
+    touch1("touchStart", (x, y)); pg.wait_for_timeout(400)
+    for i in range(1, 16): touch1("touchMove", (x + (tx + 40 - x) * i / 15, y + (ty - y) * i / 15)); pg.wait_for_timeout(16)
+    touch1("touchEnd", None); pg.wait_for_timeout(300)
+    ck(gid in row(2) and not pg.evaluate("document.getElementById('tierD').open"), "按住封面拖到 B 級", row(2))
+    pg.set_viewport_size({"width": 390, "height": 600}); pg.wait_for_timeout(200)
+    pg.evaluate("document.getElementById('tb').scrollIntoView()"); y0 = pg.evaluate("scrollY"); (x, y) = mid("#tb .tt >> nth=0")
+    touch1("touchStart", (x, y))
+    for i in range(1, 8): touch1("touchMove", (x, y - i * 20)); pg.wait_for_timeout(16)
+    touch1("touchEnd", None); pg.wait_for_timeout(300)
+    ck(pg.evaluate("scrollY") != y0 and not pg.locator(".tghost").count(), "手指直接滑動是捲畫面，不會拖", pg.evaluate("scrollY") - y0)
+    pg.set_viewport_size({"width": 390, "height": 1300}); pg.evaluate("window.scrollTo(0, 0)"); pg.wait_for_timeout(200)
+    (x, y), (tx, ty) = mid(".tc[data-r='2'] .tt >> nth=0"), mid("#tpool")
+    pg.mouse.move(x, y); pg.mouse.down(); pg.mouse.move(tx, ty, steps=8); pg.mouse.up(); pg.wait_for_timeout(300)
+    ck(gid not in row(2) and pg.locator(f"#tpool [data-tid='{gid}']").count() == 1, "用滑鼠拖回還沒排")
+    pg.click("#tb .tl >> nth=0"); pg.wait_for_timeout(200)
+    pg.fill("#tlN", "神作"); pg.click("#tierL [data-close]"); pg.wait_for_timeout(1500)
+    t = pg.evaluate("window.BGB_MOCK.get('users','u-me','games','__tier')") or {}
+    ck(t.get("rows", [{}])[0].get("l") == "神作" and "barrage" in t["rows"][0]["ids"], "排名圖存進自己的記錄（__tier）", t.get("rows", [{}])[0])
+    ck(pg.locator("#grid").count() == 0 and "__tier" not in pg.evaluate("Object.keys(window.BGB_MOCK)"), "排名圖不會被當成一款遊戲")
+    pg.fill("#tTitle", "年度桌遊排名"); pg.wait_for_timeout(100)
+    ck(pg.inner_text("#tb .tbt") == "年度桌遊排名", "標題出現在排名圖上")
+    pg.click("[data-timg] >> nth=0"); pg.wait_for_timeout(2500)
+    wh = pg.evaluate("[document.getElementById('shPic').naturalWidth, document.getElementById('tb').getBoundingClientRect().width]")
+    ck(not pg.locator("#shPic").is_hidden() and abs(wh[0] - wh[1] * 3) <= 2 and pg.inner_text("#imgT") == "排名圖", "存成圖片：寬度是畫面的 3 倍", wh)
+    pg.click("#imgD [data-close]")
+    pg.evaluate("location.hash='all'"); pg.wait_for_timeout(300)
+    ck(pg.locator("#grid [data-open]").count() == 8, "全部分頁還是 8 款")
     br.close()
 
 sys.exit(ck.done(errs))

@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "114";
+const APP_VERSION = "115";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -34,10 +34,12 @@ const CAT = [
 ["奧拉帕宇宙","Orapa Space"],["奧拉帕221b","Orapa 221b"]];
 const TAGS = ["美術精美","機制創新","主題感強","燒腦","互動激烈","重開率高","兩人好玩","派對歡樂","規則簡單","適合新手","運氣成分高","收納麻煩"];
 const PAL = ["#c8402f","#2f5d8c","#3f7d4e","#cf8a1c","#6b4a8f","#1f7a7a","#a3432f","#2f6a5a","#b5662a","#24446b","#8a2f4f","#5b6b2a"];
-const VIEWS = {home:"總覽",all:"全部",played:"玩過",wantplay:"想玩",owned:"已購",wish:"想買",places:"地點",friends:"朋友",tools:"幫手"};
+const VIEWS = {home:"總覽",all:"全部",played:"玩過",wantplay:"想玩",owned:"已購",wish:"想買",places:"地點",friends:"朋友",tools:"幫手",tier:"排名圖"};
 // 上方分類：遊玩（玩過／想玩）和收藏（已購／想買）各合成一個，點進去再分
 const TOP = [["home","總覽"],["all","全部"],["play","遊玩",["played","wantplay"]],["coll","收藏",["owned","wish"]],["places","地點"],["friends","朋友"],["tools","幫手"]];
 const GROUP = {played:"play", wantplay:"play", owned:"coll", wish:"coll"};
+// 不在上方分類列的頁面：亮起哪個分類
+const PARENT = {tier:"tools"};
 const lastSub = {play:"played", coll:"owned"};
 const SORTS = {rate:"評分高到低",upd:"最近更新",name:"名稱",wt:"重度",price:"價格／預算",comm:"大家的評分"};
 const EXTRA = {played:{last:"最近遊玩"},owned:{bought:"購買日期"},wish:{prio:"優先度"}};
@@ -541,7 +543,7 @@ document.addEventListener("click", e => { const b = e.target.closest("[data-pgp]
 /* ---------- views ---------- */
 function renderTabs(){
   const L = all(), c = {all:L.length, played:L.filter(g=>g.played).length, wantplay:L.filter(g=>g.want).length, owned:L.filter(g=>g.own==="owned").length, wish:L.filter(g=>g.own==="wish").length, places:placesData().length};
-  $("#tabs").innerHTML = TOP.map(([k, label, subs]) => { const on = k === view || (subs && subs.includes(view));
+  $("#tabs").innerHTML = TOP.map(([k, label, subs]) => { const on = k === view || (subs && subs.includes(view)) || PARENT[view] === k;
     return `<a href="#${subs ? lastSub[k] : k}"${on ? ' aria-current="page"' : ""}>${label}${k === "all" && !loading() ? `<b>${c.all}</b>` : ""}</a>`; }).join("");
   const st = $("#subt");
   if (st && GROUP[view]) { const subs = TOP.find(x => x[0] === GROUP[view])[2];
@@ -797,12 +799,14 @@ function drawSpine(ctx, g, x, base, k, dim, img){
   }
   ctx.restore();
 }
-let shelfBlob = null;
-async function openShelfImage(){
-  const d = $("#imgD"), pic = $("#shPic"), st = $("#imgSt");
+let shelfBlob = null, imgMeta = {};
+// 圖片小視窗：書櫃和排名圖共用。make 畫出 canvas，m 是視窗標題、分享標題、檔名
+async function openImage(make, m){
+  imgMeta = m; const d = $("#imgD"), pic = $("#shPic"), st = $("#imgSt");
+  $("#imgT").textContent = m.head; pic.alt = m.title;
   st.textContent = "畫圖中…"; st.hidden = false; pic.hidden = true; $("#imgShare").disabled = $("#imgSave").disabled = true; d.showModal();
   try {
-    const cv = await shelfImage();
+    const cv = await make();
     shelfBlob = await new Promise((res, rej) => cv.toBlob(b => b ? res(b) : rej(new Error("toBlob")), "image/png"));
     if (pic.src.startsWith("blob:")) URL.revokeObjectURL(pic.src);
     pic.src = URL.createObjectURL(shelfBlob); pic.hidden = false; st.hidden = true;
@@ -810,10 +814,11 @@ async function openShelfImage(){
     $("#imgShare").hidden = !(navigator.canShare && navigator.canShare({files:[new File([shelfBlob], "x.png", {type:"image/png"})]}));
   } catch (e) { console.error(e); st.textContent = "畫不出來，請再試一次。"; }
 }
-const shelfFile = () => new File([shelfBlob], `桌遊書櫃-${today()}.png`, {type:"image/png"});
+const openShelfImage = () => openImage(shelfImage, {head:"書櫃圖片", title:"我的桌遊書櫃", file:"桌遊書櫃"});
+const shelfFile = () => new File([shelfBlob], `${imgMeta.file}-${today()}.png`, {type:"image/png"});
 document.addEventListener("click", e => {
   if (e.target.closest("#shImg")) { openShelfImage(); return; }
-  if (e.target.closest("#imgShare") && shelfBlob) { navigator.share({files:[shelfFile()], title:"我的桌遊書櫃"}).catch(() => {}); return; }
+  if (e.target.closest("#imgShare") && shelfBlob) { navigator.share({files:[shelfFile()], title:imgMeta.title}).catch(() => {}); return; }
   if (e.target.closest("#imgSave") && shelfBlob) { const a = document.createElement("a"); a.href = URL.createObjectURL(shelfBlob); a.download = shelfFile().name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }
 });
 function renderHome(){
@@ -842,7 +847,7 @@ function renderHome(){
   <section class="panel"><h2>評分分布</h2>
    <div class="hist" role="img" aria-label="評分分布">${bins.map(b => `<div><em>${b.n || ""}</em><i style="height:${Math.round(b.n/mx*88)}px"></i><small>${Number.isInteger(b.x) ? b.x+"★" : ""}</small></div>`).join("")}</div></section>
  </div><div>
-  <section class="panel"><h2>我的排行榜</h2>
+  <section class="panel"><h2>我的排行榜<a class="h2a" href="#tier">做成排名圖 ›</a></h2>
    <ol class="rank">${top.length ? top.map((g,i) => `<li><button type="button" class="rk" data-open="${esc(g.id)}"><span class="n">${i+1}</span><span class="nm"><b>${esc(g.zh)}</b></span><span class="s">${g.rating.toFixed(1)}</span><span class="bar"><i style="width:${g.rating/5*100}%"></i></span></button></li>`).join("") : '<li class="none">評過分的遊戲會在這裡排名。</li>'}</ol></section>
 
  </div></div></div></section>`;
@@ -1048,7 +1053,7 @@ function renderTools(){
   if ($("#tl")) { toolsLive(); return; }   // 資料更新時不重畫，免得選到一半被洗掉；只更新朋友和遊戲的建議
   $("#view").innerHTML = `<section class="band" id="tl"><div class="in">
  <div class="lh"><h2>遊戲幫手</h2><p class="ls">玩的時候用得到的小工具</p></div>
- <div class="seg2 tsw" role="group" aria-label="小工具"><button type="button" data-tool="sp">決定起始玩家</button><button type="button" data-tool="sc">計分板</button></div>
+ <div class="seg2 tsw" role="group" aria-label="小工具"><button type="button" data-tool="sp">決定起始玩家</button><button type="button" data-tool="sc">計分板</button><a href="#tier">排名圖</a></div>
  <section class="panel tool" id="tSP"><h2>決定起始玩家</h2>
   <div class="seg2" role="group" aria-label="方式"><button type="button" data-spm="finger">手指選人</button><button type="button" data-spm="list">抽名單</button></div>
   <div class="seg2 sk" role="group" aria-label="要選什麼"><button type="button" data-spk="one">選起始玩家</button><button type="button" data-spk="order">排出順序</button></div>
@@ -1357,6 +1362,394 @@ scD.addEventListener("close", () => { kpClose(); wlOff(); paintSC(); });
 // （這段比遊戲頁的存檔程式早註冊，所以等存檔程式跑完、遊戲頁關掉後再檢查）
 $("#edF").addEventListener("submit", () => { const id = SCSAVE; if (id) setTimeout(() => { if (!$("#ed").open && cur === id) { SC = null; saveSC(); SCPICK = null; SCSAVE = ""; paintSC(); } }, 0); });
 $("#ed").addEventListener("close", () => { setTimeout(() => { SCSAVE = ""; }, 0); });
+/* ---------- 排名圖：把自己的遊戲排成幾個等級，存成圖片分享 ----------
+   排法和樣式存在 users/{uid}/games/__tier（跟書櫃的順序一樣，只有自己看得到）。
+   畫面上的排名圖就是存出來的樣子：存圖片時照畫面上每一格的位置重畫到 canvas，再乘上選的解析度 */
+const TFONT = '"Noto Sans TC",system-ui,sans-serif';
+const TCOL = ["#e5483a","#f08a24","#f2c21b","#8cc63f","#2fa66a","#1fa5a0","#2f7de1","#7b4bb8","#e0569b","#8a6a3a","#5a6b7d","#f4f1ea"];
+// 等級樣式：都是 5 級。「評分區間」的名字和顏色跟評分標準（RZ）一樣
+const TPRE = [
+  ["sd", "S～D", [["S", "#e5483a"], ["A", "#f08a24"], ["B", "#f2c21b"], ["C", "#8cc63f"], ["D", "#2f7de1"]]],
+  ["rz", "評分區間", RZ.map(z => [z[2].replace(/區$/, ""), /^#/.test(z[4]) ? z[4] : "#64748b"])],
+  ["go", "揪團度", [["天天想開", "#e0569b"], ["會主動揪", "#f08a24"], ["有人開就玩", "#f2c21b"], ["看心情", "#1fa5a0"], ["不想再碰", "#5a6b7d"]]],
+  ["star", "星星", [["5★", "#ffc21a"], ["4★", "#f5d36b"], ["3★", "#e6dbb4"], ["2★", "#c7c0ad"], ["1★", "#9d978a"]]]];
+// 背景：上下兩個顏色的漸層（一樣就是單色）
+const TBG = [["walnut", "胡桃木", "#3d2a1f", "#22170f"], ["felt", "桌布綠", "#25573f", "#15382a"], ["night", "夜空藍", "#26385e", "#131b31"], ["wine", "酒紅", "#5c2331", "#2e1018"],
+  ["ink", "石墨黑", "#222327", "#161719"], ["kraft", "牛皮紙", "#f3e9d6", "#e4d3b5"], ["white", "純白", "#ffffff", "#ffffff"]];
+const TSET0 = {sz:60, gap:4, fs:100, names:false, bg:"walnut", bgc:"#2a1c15", title:"", tpos:"top", talign:"center", tsize:"m", tcolor:"auto", tframe:false, res:3, src:"played"};
+const TSET_OK = {bg:[...TBG.map(b => b[0]), "c"], tpos:["top", "bottom"], talign:["left", "center", "right"], tsize:["s", "m", "l"], tcolor:["auto", "light", "dark"], res:[2, 3, 4], src:["played", "want", "all"]};
+const TRANGE = {sz:[40, 100, 2, "px"], gap:[0, 12, 1, "px"], fs:[60, 160, 10, "%"]};
+const clampN = (v, a, b, d) => { const n = Number(v); return isFinite(n) ? Math.min(b, Math.max(a, Math.round(n))) : d; };
+function tier0(v){
+  const seen = new Set(), rows = (Array.isArray(v && v.rows) ? v.rows : []).slice(0, 10).map((r, i) => ({l:s0(r && r.l, 12), c:okColor(r && r.c) || TCOL[i % TCOL.length],
+    ids:ids0(r && r.ids).filter(id => !seen.has(id) && seen.add(id))}));
+  const x = (v && v.set) || {}, s = Object.assign({}, TSET0);
+  for (const k in TRANGE) s[k] = clampN(x[k], TRANGE[k][0], TRANGE[k][1], TSET0[k]);
+  for (const k in TSET_OK) if (TSET_OK[k].includes(x[k])) s[k] = x[k];
+  s.names = x.names === true; s.tframe = x.tframe === true; s.title = s0(x.title, 40); s.bgc = okColor(x.bgc) || TSET0.bgc;
+  return {rows:rows.length ? rows : TPRE[0][2].map(([l, c]) => ({l, c, ids:[]})), set:s};
+}
+let TIER = tier0(null), tierDirty = false, tierUid = "", tierT = 0, tierUndo = null, tierG = {}, TD = null, tdJust = 0, TQ = null, TL = -1;
+const tierData = () => ({rows:TIER.rows.map(r => ({l:r.l, c:r.c, ids:r.ids.filter(id => mine[id])})), set:TIER.set, upd:Date.now()});
+function tierSave(){ tierDirty = true; tierUid = me ? me.uid : ""; clearTimeout(tierT); tierT = setTimeout(tierFlush, 1200); }
+function tierFlush(){
+  clearTimeout(tierT); if (!tierDirty) return; tierDirty = false; if (!me || !api || me.uid !== tierUid) return;
+  api.commit([{t:"set", p:["users", me.uid, "games", "__tier"], data:tierData()}]).catch(err => { console.error(err); const w = dbWhy(err); if (w) toast(w); });
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") tierFlush(); });
+window.addEventListener("pagehide", tierFlush);
+// 雲端的排名圖有變（換手機、另一個分頁改了）：自己還有沒存的修改、或正在拖曳時先不蓋掉
+function tierFromCloud(v){ if ((tierDirty && me && me.uid === tierUid) || TD) return; tierDirty = false; TIER = tier0(v); }
+// 中文字型是分片載入的：字型到了以後重新斷行，名字才不會被切掉
+if (document.fonts) document.fonts.addEventListener("loadingdone", () => { if (view === "tier" && !TD) paintBoard(); });
+function tierKeep(){ tierUndo = JSON.stringify(TIER); }
+function tierBack(){ if (!tierUndo) return; TIER = tier0(JSON.parse(tierUndo)); tierUndo = null; tierSave(); paintTier(true); }
+
+// 量字寬、斷行：畫面和存出來的圖片用同一份斷行結果，兩邊才會一模一樣
+const MC = document.createElement("canvas").getContext("2d");
+function wrapLines(t, maxW, font, maxLines){
+  MC.font = font; const w = s => MC.measureText(s).width, sp = s => /^\s+$/.test(s);
+  const L = []; let cur = "";
+  for (const tk of String(t || "").match(/[A-Za-z0-9'’.:&!?+-]+|\s+|[\s\S]/gu) || []) {
+    if (!cur && sp(tk)) continue;
+    if (w(cur + tk) <= maxW) { cur += tk; continue; }
+    if (sp(tk)) { L.push(cur); cur = ""; continue; }
+    if (cur) { L.push(cur.trimEnd()); cur = ""; }
+    if (w(tk) > maxW) { for (const ch of tk) { if (cur && w(cur + ch) > maxW) { L.push(cur); cur = ""; } cur += ch; } }   // 很長的英文字只好拆開
+    else cur = tk;
+  }
+  if (cur.trim()) L.push(cur.trimEnd());
+  if (L.length <= maxLines) return {L, ok:true};
+  const out = L.slice(0, maxLines); let last = out[maxLines - 1];
+  while (last && w(last + "…") > maxW) last = [...last].slice(0, -1).join("");
+  out[maxLines - 1] = last + "…"; return {L:out, ok:false};
+}
+// 等級名稱：字越多字越小，最多 3 行。排一行只小一點點的話就排一行（「看心情」不要拆成「看心／情」）
+function fitLabel(t, w, h, base){
+  if (!t) return {px:Math.round(base), L:[]};
+  const fit = maxL => { for (let px = Math.round(base); px >= 9; px--) { const r = wrapLines(t, w, `900 ${px}px ${TFONT}`, maxL); if (r.ok && r.L.length * px * 1.12 <= h) return {px, L:r.L}; } return null; };
+  const one = fit(1), any = fit(3);
+  if (one && (!any || any.L.length === 1 || one.px >= any.px * .72)) return one;
+  return any || {px:9, L:wrapLines(t, w, `900 9px ${TFONT}`, Math.max(1, Math.floor(h / 10.1))).L};
+}
+const tnPx = sz => Math.max(9, Math.round(sz * .17));
+const tlw = s => Math.round(Math.max(52, s.sz * 1.05));
+const tbgOf = s => s.bg === "c" ? [s.bgc, s.bgc] : (TBG.find(b => b[0] === s.bg) || TBG[0]).slice(2);
+function tierLook(s){
+  const [c1, c2] = tbgOf(s), dark = inkOn(c1) === "#fff";
+  return {c1, c2, bg:c1 === c2 ? c1 : `linear-gradient(180deg,${c1},${c2})`, dark, row:dark ? "rgba(255,255,255,.07)" : "rgba(0,0,0,.055)",
+    ink:s.tcolor === "light" ? "#ffffff" : s.tcolor === "dark" ? "#1a1a1a" : dark ? "#ffffff" : "#1a1a1a", mute:dark ? "rgba(255,255,255,.5)" : "rgba(0,0,0,.45)"};
+}
+// 一格遊戲：封面（沒有封面就寫名字）；「顯示遊戲名稱」時封面下緣加一條名字；還沒排的那區另外標出自己的評分
+function tileHTML(g, sz, pool){
+  const px = tnPx(sz), nm = g.zh || g.en || "?", showN = pool || TIER.set.names;
+  const ph = wrapLines(nm, sz - 8, `700 ${px}px ${TFONT}`, Math.max(2, Math.floor((sz - 8) / (px * 1.2)))).L;
+  const nl = showN && g.cover ? wrapLines(nm, sz - 6, `700 ${px}px ${TFONT}`, 2).L : null;
+  return `<span class="tt${g.cover ? "" : " noimg"}" data-tid="${esc(g.id)}" role="button" tabindex="0" aria-label="${esc(nm)}${g.rating ? "，" + g.rating + " 分" : ""}" style="--c:${bookColor(g.id)}"><b class="tph">${ph.map(esc).join("<br>")}</b>${g.cover ? `<img src="${esc(g.cover)}" alt="" draggable="false" onerror="this.parentNode.classList.add('noimg');this.remove()">` : ""}${nl ? `<i class="tn">${nl.map(esc).join("<br>")}</i>` : ""}${pool && g.rating ? `<em class="trt">${g.rating}</em>` : ""}</span>`;
+}
+function poolList(){
+  const placed = new Set(TIER.rows.flatMap(r => r.ids)), src = TIER.set.src, q = (($("#tQ") || {}).value || "").trim().toLowerCase();
+  return Object.values(tierG).filter(g => !placed.has(g.id) && (src === "played" ? g.played : src === "want" ? g.want : true)
+    && (!q || (g.zh || "").toLowerCase().includes(q) || (g.en || "").toLowerCase().includes(q)))
+    .sort((a, b) => (b.rating || 0) - (a.rating || 0) || a.zh.localeCompare(b.zh, "zh-Hant"));
+}
+function renderTier(){
+  tierG = Object.fromEntries(all().map(g => [g.id, g]));
+  if (!$("#tierV")) {
+    const seg = (k, opts) => `<div class="tsg" role="group" data-tk="${k}">${opts.map(([v, t]) => `<button type="button" data-tv="${v}">${t}</button>`).join("")}</div>`;
+    $("#view").innerHTML = `<section class="band" id="tierV"><div class="in">
+ <a class="tback" href="#tools">‹ 幫手</a>
+ <div class="lh"><h2>排名圖</h2><p class="ls">把自己的遊戲排成等級，存成圖片分享</p></div>
+ <p class="hint">按住封面拖到想要的等級，或點一下封面選等級。點左邊的等級可以改名字、換顏色。</p>
+ <div class="tb" id="tb"></div>
+ <div class="tact"><button type="button" class="btn" data-timg>存成圖片</button><button type="button" class="btn ghost sm" id="tAuto">照我的評分排</button><button type="button" class="btn ghost sm" id="tAdd">＋ 新增一級</button><button type="button" class="lnk" id="tClr">全部移回</button></div>
+ <section class="panel tpw" id="tpw"><div class="tpoolh"><h2>還沒排的遊戲<small id="tpN"></small></h2>${seg("src", [["played", "玩過"], ["want", "想玩"], ["all", "全部"]])}</div>
+  <input class="tin" id="tQ" type="search" placeholder="找遊戲" autocomplete="off" enterkeyhint="search" aria-label="找遊戲">
+  <div class="tpool" id="tpool"></div></section>
+ <section class="panel tset" id="tset"><h2>樣式</h2>
+  <p class="pl">等級樣式</p><div class="tp" id="tPre">${TPRE.map(([k, t]) => `<button type="button" data-tpre="${k}">${t}</button>`).join("")}</div>
+  <div class="trg">${[["sz", "封面大小"], ["gap", "封面間距"], ["fs", "等級字級"]].map(([k, t]) => { const [a, b, st] = TRANGE[k]; return `<label><span>${t}</span><input type="range" data-tr="${k}" min="${a}" max="${b}" step="${st}"><output id="tro-${k}"></output></label>`; }).join("")}</div>
+  <p class="pl">遊戲名稱</p>${seg("names", [["false", "不顯示"], ["true", "寫在封面下緣"]])}
+  <p class="pl">背景</p><div class="tbgs">${TBG.map(([k, t, a, b]) => `<button type="button" data-tbg="${k}" style="--a:${a};--b:${b}"><i></i>${t}</button>`).join("")}<label class="tbgc" data-tbg="c"><input type="color" id="tBgc" aria-label="自訂背景顏色"><i></i>自訂</label></div>
+  <h3>標題</h3>
+  <input class="tin" id="tTitle" maxlength="40" placeholder="例如：我的 2026 桌遊排名" autocomplete="off" enterkeyhint="done" aria-label="標題">
+  <div class="tg2"><div><p class="pl">位置</p>${seg("tpos", [["top", "圖的上方"], ["bottom", "圖的下方"]])}</div><div><p class="pl">外框</p>${seg("tframe", [["false", "無框"], ["true", "有框"]])}</div>
+   <div class="w"><p class="pl">對齊</p>${seg("talign", [["left", "靠左"], ["center", "置中"], ["right", "靠右"]])}</div>
+   <div class="w"><p class="pl">字級</p>${seg("tsize", [["s", "小"], ["m", "中"], ["l", "大"]])}</div>
+   <div class="w"><p class="pl">顏色</p>${seg("tcolor", [["auto", "跟著背景"], ["light", "淺色字"], ["dark", "深色字"]])}</div></div>
+  <h3>圖片解析度</h3>${seg("res", [["2", "標準 2×"], ["3", "高清 3×"], ["4", "超清 4×"]])}
+  <p class="fine">解析度越高，圖片越清楚、檔案也越大。BGG 的封面本身不大，超清主要讓字更銳利。</p>
+  <button type="button" class="btn" data-timg>存成圖片</button>
+ </section>
+</div></section>`;
+    paintSet();
+  }
+  if (!TD) paintTier();
+}
+// 樣式設定的按鈕、滑桿跟著目前的設定
+function paintSet(){
+  const s = TIER.set, v = $("#tierV"); if (!v) return;
+  v.querySelectorAll("[data-tk]").forEach(g => g.querySelectorAll("[data-tv]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.tv === String(s[g.dataset.tk])))));
+  v.querySelectorAll("[data-tr]").forEach(r => { r.value = s[r.dataset.tr]; $("#tro-" + r.dataset.tr).textContent = s[r.dataset.tr] + TRANGE[r.dataset.tr][3]; });
+  v.querySelectorAll("[data-tbg]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.tbg === s.bg)));
+  $("#tBgc").value = s.bgc; $(".tbgc").style.setProperty("--a", s.bgc);
+  if (document.activeElement !== $("#tTitle")) $("#tTitle").value = s.title;
+  const pre = TPRE.find(p => TIER.rows.length === p[2].length && p[2].every(([l, c], i) => TIER.rows[i].l === l && TIER.rows[i].c === c));
+  v.querySelectorAll("[data-tpre]").forEach(b => b.setAttribute("aria-pressed", String(!!pre && b.dataset.tpre === pre[0])));
+}
+function paintTier(withSet){ paintBoard(); paintPool(); if (withSet) paintSet(); }
+function paintBoard(){
+  const b = $("#tb"); if (!b) return;
+  const s = TIER.set, k = tierLook(s), lw = tlw(s), rh = s.sz + s.gap * 2, W = b.clientWidth || 358;
+  b.style.cssText = `--sz:${s.sz}px;--gap:${s.gap}px;--lw:${lw}px;--tn:${tnPx(s.sz)}px;--tbg:${k.bg};--trow:${k.row};--tink:${k.ink};--tmute:${k.mute}`;
+  const rows = TIER.rows.map((r, i) => { const f = fitLabel(r.l, lw - 8, rh - 8, s.sz * .4 * s.fs / 100);
+    return `<div class="tr"><button type="button" class="tl" data-tl="${i}" style="background:${r.c};color:${inkOn(r.c)};font-size:${f.px}px" aria-label="編輯等級：${esc(r.l) || "沒有名字"}"><span>${f.L.map(esc).join("<br>")}</span></button><div class="tc" data-r="${i}">${r.ids.filter(id => tierG[id]).map(id => tileHTML(tierG[id], s.sz, false)).join("")}</div></div>`; }).join("");
+  let tt = "";
+  if (s.title.trim()) {
+    const px = {s:18, m:24, l:32}[s.tsize], L = wrapLines(s.title.trim(), W - 36 - (s.tframe ? 28 : 0), `900 ${px}px ${TFONT}`, 3).L;
+    tt = `<div class="tbt ${s.tpos}" style="text-align:${s.talign};font-size:${px}px"><span${s.tframe ? ' class="fr"' : ""}>${L.map(esc).join("<br>")}</span></div>`;
+  }
+  b.innerHTML = (s.tpos === "top" ? tt : "") + `<div class="trs">${rows}</div>` + (s.tpos === "bottom" ? tt : "") + `<p class="tbf">桌遊吧・${today().replace(/-/g, "/")}</p>`;
+  const n = TIER.rows.reduce((a, r) => a + r.ids.filter(id => tierG[id]).length, 0);
+  $("#tClr").hidden = !n; $("#tAdd").disabled = TIER.rows.length >= 10;
+}
+function paintPool(){
+  const p = $("#tpool"); if (!p) return;
+  const L = poolList(), q = $("#tQ").value.trim(), src = TIER.set.src;
+  $("#tpN").textContent = L.length || "";
+  p.style.cssText = "--sz:56px;--tn:" + tnPx(56) + "px";
+  p.innerHTML = L.length ? L.map(g => tileHTML(g, 56, true)).join("")
+    : `<p class="fine">${q ? "找不到符合的遊戲。" : Object.keys(tierG).length ? (src === "played" ? "玩過的遊戲都排好了。" : src === "want" ? "想玩的遊戲都排好了。" : "全部的遊戲都排好了。") + "可以拖回這裡移出排名圖。" : "還沒有任何記錄，先到「全部」新增遊戲。"}</p>`;
+}
+// 照我的評分排：熱愛、喜歡、普通、無感、踩雷依序放到第 1～5 級（不是 5 級時照比例分），同一級裡分數高的在前面；沒評分的不動
+function tierAuto(){
+  const n = TIER.rows.length, R = Object.values(tierG).filter(g => g.rating);
+  if (!R.length) { toast("還沒有評過分的遊戲，先去評分吧"); return; }
+  tierKeep();
+  const at = g => { const zi = RZ.indexOf(zoneOf(g.rating)); return n >= RZ.length ? zi : Math.round(zi * (n - 1) / (RZ.length - 1)); };
+  const ids = new Set(R.map(g => g.id));
+  TIER.rows.forEach((r, i) => { r.ids = [...R.filter(g => at(g) === i).sort((a, b) => b.rating - a.rating || a.zh.localeCompare(b.zh, "zh-Hant")).map(g => g.id), ...r.ids.filter(id => !ids.has(id))]; });
+  tierSave(); paintTier();
+  toast(`照評分排好 ${R.length} 款`, "復原", tierBack);
+}
+function tierPreset(k){
+  const p = TPRE.find(x => x[0] === k); if (!p) return;
+  tierKeep();
+  p[2].forEach(([l, c], i) => { if (TIER.rows[i]) Object.assign(TIER.rows[i], {l, c}); else TIER.rows.push({l, c, ids:[]}); });
+  tierSave(); paintTier(true);
+}
+function tierMove(id, ri, at){
+  for (const r of TIER.rows) r.ids = r.ids.filter(x => x !== id);
+  if (ri >= 0) { const L = TIER.rows[ri].ids; L.splice(at == null ? L.length : at, 0, id); }
+  tierSave(); paintBoard(); paintPool();
+}
+// 點封面：選要放哪一級。從「還沒排」點進來的，選完自動換下一款，可以一路排下去
+function openTQ(id, flow){ TQ = {id, flow}; paintTQ(); const d = $("#tierD"); if (!d.open) d.showModal(); }
+function paintTQ(){
+  const g = tierG[TQ.id]; if (!g) { $("#tierD").close(); return; }
+  const ri = TIER.rows.findIndex(r => r.ids.includes(g.id)), at = ri < 0 ? -1 : TIER.rows[ri].ids.indexOf(g.id), z = zoneOf(g.rating), left = poolList().filter(x => x.id !== g.id).length;
+  $("#tdT").textContent = ri < 0 ? "放到哪一級？" : "換到哪一級？";
+  $("#tdB").innerHTML = `<div class="tdg">${coverHTML(g, "")}<div><b>${esc(g.zh)}</b><small>${g.rating ? `我的評分 ${g.rating}${z ? "・" + z[2] : ""}` : "還沒評分"}</small>${ri < 0 && TQ.flow ? `<small>${left ? `還有 ${left} 款沒排` : "最後一款了"}</small>` : ""}</div></div>
+<div class="tdl">${TIER.rows.map((r, i) => `<button type="button" data-tto="${i}" style="background:${r.c};color:${inkOn(r.c)}"${i === ri ? ' aria-pressed="true"' : ""}>${esc(r.l) || "（沒有名字）"}</button>`).join("")}</div>
+<div class="tdm">${ri < 0 ? `${TQ.flow && left ? '<button type="button" class="btn ghost sm" data-tq="skip">跳過這款</button>' : ""}<span class="gap"></span><button type="button" class="btn sm" data-close>完成</button>`
+  : `<button type="button" class="btn ghost sm" data-tq="prev"${at ? "" : " disabled"} aria-label="往前移">‹ 往前</button><button type="button" class="btn ghost sm" data-tq="next"${at < TIER.rows[ri].ids.length - 1 ? "" : " disabled"} aria-label="往後移">往後 ›</button><span class="gap"></span><button type="button" class="btn ghost sm" data-tq="out">移回還沒排</button>`}</div>`;
+}
+// 換下一款：照「還沒排」的順序往下，排到最後再回頭找跳過的。剛放好的那款已經不在清單裡，用放之前的順序（TQ.order）找它後面那款
+function tqNext(){
+  const L = poolList(), O = TQ.order || L.map(x => x.id), j = O.indexOf(TQ.id), left = new Set(L.map(x => x.id));
+  const nx = [...O.slice(j + 1), ...O.slice(0, Math.max(0, j))].find(id => id !== TQ.id && left.has(id)) || (L.find(x => x.id !== TQ.id) || {}).id;
+  TQ.order = null;
+  if (!nx) { $("#tierD").close(); toast("都排好了，可以存成圖片"); return; }
+  TQ.id = nx; paintTQ();
+}
+$("#tierD").addEventListener("click", e => {
+  if (!TQ) return;
+  const t = e.target.closest("[data-tto]");
+  if (t) {
+    const ri = +t.dataset.tto, was = TIER.rows.findIndex(r => r.ids.includes(TQ.id));
+    if (was < 0 && TQ.flow) { TQ.order = poolList().map(x => x.id); tierMove(TQ.id, ri); tqNext(); return; }
+    if (was !== ri) tierMove(TQ.id, ri);
+    $("#tierD").close(); return;
+  }
+  const q = e.target.closest("[data-tq]"); if (!q) return;
+  const ri = TIER.rows.findIndex(r => r.ids.includes(TQ.id));
+  if (q.dataset.tq === "skip") tqNext();
+  else if (q.dataset.tq === "out") { tierMove(TQ.id, -1); $("#tierD").close(); }
+  else if (ri >= 0) { const L = TIER.rows[ri].ids, at = L.indexOf(TQ.id), to = at + (q.dataset.tq === "prev" ? -1 : 1); if (to < 0 || to >= L.length) return; tierMove(TQ.id, ri, to); paintTQ(); }
+});
+// 點等級：改名字、換顏色、上下移、刪掉
+function openTL(i){ TL = i; paintTL(); $("#tierL").showModal(); }
+function paintTL(){
+  const r = TIER.rows[TL]; if (!r) { $("#tierL").close(); return; }
+  $("#tlB").innerHTML = `<label>名稱<input id="tlN" maxlength="12" value="${esc(r.l)}" autocomplete="off" enterkeyhint="done"></label>
+<p class="pl">顏色</p><div class="tcs">${TCOL.map(c => `<button type="button" data-tlc="${c}" style="--c:${c}" aria-label="顏色 ${c}"${c === r.c ? ' aria-pressed="true"' : ""}></button>`).join("")}<label class="tcx" style="--c:${r.c}" aria-label="自訂顏色"${TCOL.includes(r.c) ? "" : ' aria-pressed="true"'}><input type="color" id="tlC" value="${r.c}"></label></div>
+<div class="tlm"><button type="button" class="btn ghost sm" data-tlm="up"${TL ? "" : " disabled"}>↑ 往上移</button><button type="button" class="btn ghost sm" data-tlm="down"${TL < TIER.rows.length - 1 ? "" : " disabled"}>↓ 往下移</button><button type="button" class="btn ghost sm" data-tlm="add"${TIER.rows.length < 10 ? "" : " disabled"}>＋ 下面加一級</button></div>
+<div class="tdm"><button type="button" class="lnk" data-tlm="del"${TIER.rows.length > 1 ? "" : " hidden"}>刪掉這一級</button><span class="gap"></span><button type="button" class="btn sm" data-close>完成</button></div>`;
+}
+const tierNewRow = () => ({l:String(TIER.rows.length + 1), c:TCOL.find(c => !TIER.rows.some(r => r.c === c)) || TCOL[TIER.rows.length % TCOL.length], ids:[]});
+$("#tierL").addEventListener("input", e => {
+  const r = TIER.rows[TL]; if (!r) return;
+  if (e.target.id === "tlN") r.l = e.target.value.slice(0, 12);
+  else if (e.target.id === "tlC") { const c = okColor(e.target.value); if (!c) return; r.c = c; e.target.parentElement.style.setProperty("--c", c); }
+  else return;
+  tierSave(); paintBoard(); paintSet();
+});
+$("#tierL").addEventListener("change", e => { if (e.target.id === "tlC") paintTL(); });
+$("#tierL").addEventListener("keydown", e => { if (e.target.id === "tlN" && e.key === "Enter" && !e.isComposing) { e.preventDefault(); $("#tierL").close(); } });
+$("#tierL").addEventListener("click", e => {
+  const r = TIER.rows[TL]; if (!r) return;
+  const c = e.target.closest("[data-tlc]"); if (c) { r.c = c.dataset.tlc; tierSave(); paintBoard(); paintSet(); paintTL(); return; }
+  const m = e.target.closest("[data-tlm]"); if (!m) return;
+  const a = m.dataset.tlm, R = TIER.rows;
+  if (a === "up" && TL > 0) { [R[TL - 1], R[TL]] = [R[TL], R[TL - 1]]; TL--; }
+  else if (a === "down" && TL < R.length - 1) { [R[TL + 1], R[TL]] = [R[TL], R[TL + 1]]; TL++; }
+  else if (a === "add" && R.length < 10) { R.splice(TL + 1, 0, tierNewRow()); TL++; }
+  else if (a === "del" && R.length > 1) { tierKeep(); const [x] = R.splice(TL, 1); $("#tierL").close(); tierSave(); paintTier(true); toast(`刪掉了「${x.l || "沒有名字"}」${x.ids.length ? "，裡面的遊戲移回還沒排" : ""}`, "復原", tierBack); return; }
+  else return;
+  tierSave(); paintBoard(); paintSet(); paintTL();
+});
+$("#view").addEventListener("click", e => {
+  if (!$("#tierV")) return;
+  if (e.target.closest("[data-timg]")) { tierFlush(); openImage(tierImage, {head:"排名圖", title:"我的桌遊排名", file:"桌遊排名"}); return; }
+  const t = e.target.closest(".tt"); if (t) { if (Date.now() - tdJust < 400) return; openTQ(t.dataset.tid, !!t.closest("#tpool")); return; }
+  const l = e.target.closest("[data-tl]"); if (l) { openTL(+l.dataset.tl); return; }
+  const sv = e.target.closest("[data-tv]"); if (sv) { const k = sv.parentElement.dataset.tk, v = sv.dataset.tv; TIER.set[k] = v === "true" ? true : v === "false" ? false : /^\d+$/.test(v) ? +v : v;
+    tierSave(); paintSet(); if (k === "src") paintPool(); else if (k !== "res") paintBoard(); return; }
+  const bg = e.target.closest("button[data-tbg]"); if (bg) { TIER.set.bg = bg.dataset.tbg; tierSave(); paintSet(); paintBoard(); return; }
+  const p = e.target.closest("[data-tpre]"); if (p) { tierPreset(p.dataset.tpre); return; }
+  if (e.target.closest("#tAuto")) { tierAuto(); return; }
+  if (e.target.closest("#tAdd")) { if (TIER.rows.length >= 10) return; TIER.rows.push(tierNewRow()); tierSave(); paintBoard(); paintSet(); return; }
+  if (e.target.closest("#tClr")) { tierKeep(); TIER.rows.forEach(r => { r.ids = []; }); tierSave(); paintTier(); toast("全部移回還沒排了", "復原", tierBack); }
+});
+$("#view").addEventListener("input", e => {
+  if (!$("#tierV")) return;
+  const r = e.target.closest("[data-tr]");
+  if (r) { const k = r.dataset.tr; TIER.set[k] = clampN(r.value, TRANGE[k][0], TRANGE[k][1], TSET0[k]); $("#tro-" + k).textContent = TIER.set[k] + TRANGE[k][3]; tierSave(); paintBoard(); return; }
+  if (e.target.id === "tTitle") { TIER.set.title = e.target.value.slice(0, 40); tierSave(); paintBoard(); return; }
+  if (e.target.id === "tBgc") { const c = okColor(e.target.value); if (!c) return; Object.assign(TIER.set, {bg:"c", bgc:c}); tierSave(); paintSet(); paintBoard(); return; }
+  if (e.target.id === "tQ") paintPool();
+});
+$("#view").addEventListener("keydown", e => {
+  if (!$("#tierV")) return;
+  const t = e.target.closest(".tt"); if (t && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openTQ(t.dataset.tid, !!t.closest("#tpool")); }
+  if (e.target.id === "tTitle" && e.key === "Enter" && !e.isComposing) e.target.blur();
+});
+$("#view").addEventListener("contextmenu", e => { if (e.target.closest("#tierV .tt")) e.preventDefault(); });
+// 拖曳：滑鼠按住拖動就開始；手機要按住一下（約 0.25 秒）才開始，手指一放上去就滑動是在捲畫面。
+// 原本那格留在畫面上當影子，跟著手指移到要放的位置；手指靠近螢幕上下緣會自動捲動
+function tdBegin(){
+  const d = TD, r = d.el.getBoundingClientRect(); d.on = true; d.gx = d.x0 - r.left; d.gy = d.y0 - r.top;
+  const gh = d.el.cloneNode(true); gh.classList.add("tghost"); gh.removeAttribute("data-tid");
+  gh.style.cssText = `width:${r.width}px;height:${r.height}px;--tn:${getComputedStyle(d.el).getPropertyValue("--tn")};--c:${d.el.style.getPropertyValue("--c")}`;
+  document.body.appendChild(gh); d.gh = gh; d.el.classList.add("tsrc"); document.body.classList.add("tdrag");
+  if (navigator.vibrate) navigator.vibrate(15);
+  tdMove(d.x, d.y); requestAnimationFrame(tdScroll);
+}
+function tdMove(x, y){
+  const d = TD; if (!d) return; d.x = x; d.y = y; if (!d.on) return;
+  d.gh.style.transform = `translate(${x - d.gx}px,${y - d.gy}px) scale(1.08)`;
+  const hit = document.elementFromPoint(x, y), pw = $("#tpw");
+  let c = hit && (hit.closest(".tc") || (hit.closest(".tr") && hit.closest(".tr").querySelector(".tc")));
+  const toPool = !c && hit && pw.contains(hit);
+  pw.classList.toggle("on", !!toPool && !d.el.closest("#tpool"));
+  if (toPool) { d.to = "pool"; if (!d.el.closest("#tpool")) d.el.hidden = true; return; }
+  if (!c) return;
+  d.to = "row"; d.el.hidden = false;
+  let ref = null;
+  for (const k of c.children) { if (k === d.el) continue; const r = k.getBoundingClientRect(); if (y < r.top || (y <= r.bottom && x < r.left + r.width / 2)) { ref = k; break; } }
+  if (d.el.parentElement !== c || (ref !== d.el.nextElementSibling)) c.insertBefore(d.el, ref);
+}
+function tdScroll(){
+  const d = TD; if (!d || !d.on) return;
+  const tb = $("#tabbar"), top = (tb && !tb.hidden ? tb.getBoundingClientRect().bottom : 0) + 50, bot = window.innerHeight - 60, y = d.y;
+  const v = y < top ? -Math.ceil((top - y) / 4) : y > bot ? Math.ceil((y - bot) / 4) : 0;
+  if (v) { const b4 = window.scrollY; window.scrollBy(0, Math.max(-24, Math.min(24, v))); if (window.scrollY !== b4) tdMove(d.x, d.y); }
+  requestAnimationFrame(tdScroll);
+}
+function tdEnd(cancel){
+  const d = TD; if (!d) return; TD = null; clearTimeout(d.t);
+  if (!d.on) return;
+  d.gh.remove(); document.body.classList.remove("tdrag"); $("#tpw").classList.remove("on"); tdJust = Date.now();
+  if (!cancel) {
+    const c = d.el.parentElement;
+    if (d.to === "pool" || !c || !c.classList.contains("tc")) { for (const r of TIER.rows) r.ids = r.ids.filter(x => x !== d.id); }
+    else { for (const r of TIER.rows) r.ids = r.ids.filter(x => x !== d.id); TIER.rows[+c.dataset.r].ids = [...c.children].map(k => k.dataset.tid).filter(Boolean); }
+    tierSave();
+  }
+  paintTier();
+}
+$("#view").addEventListener("pointerdown", e => {
+  if (e.pointerType !== "mouse" || e.button > 0) return;   // 手指用下面的 touch 事件，才分得出是要拖還是要捲動
+  const el = e.target.closest("#tierV .tt"); if (!el) return;
+  e.preventDefault(); TD = {el, id:el.dataset.tid, x0:e.clientX, y0:e.clientY, x:e.clientX, y:e.clientY, on:false, mouse:true};
+});
+window.addEventListener("pointermove", e => { if (!TD || !TD.mouse) return; if (!TD.on && Math.hypot(e.clientX - TD.x0, e.clientY - TD.y0) > 5) { TD.x = e.clientX; TD.y = e.clientY; tdBegin(); } tdMove(e.clientX, e.clientY); });
+window.addEventListener("pointerup", () => { if (TD && TD.mouse) tdEnd(); });
+$("#view").addEventListener("touchstart", e => {
+  if (TD && !TD.on) { clearTimeout(TD.t); TD = null; }
+  const el = e.target.closest && e.target.closest("#tierV .tt"); if (!el || e.touches.length > 1 || TD) return;
+  const t = e.touches[0];
+  TD = {el, id:el.dataset.tid, x0:t.clientX, y0:t.clientY, x:t.clientX, y:t.clientY, on:false, tid:t.identifier};
+  TD.t = setTimeout(() => { if (TD && !TD.on && !TD.mouse) tdBegin(); }, 250);
+}, {passive:true});
+document.addEventListener("touchmove", e => {
+  if (!TD || TD.mouse) return;
+  const t = [...e.changedTouches].find(x => x.identifier === TD.tid); if (!t) return;
+  if (!TD.on) { if (Math.hypot(t.clientX - TD.x0, t.clientY - TD.y0) > 8) { clearTimeout(TD.t); TD = null; } return; }
+  e.preventDefault(); tdMove(t.clientX, t.clientY);
+}, {passive:false});
+document.addEventListener("touchend", e => { if (!TD || TD.mouse || ![...e.changedTouches].some(x => x.identifier === TD.tid)) return; if (TD.on) e.preventDefault(); tdEnd(); }, {passive:false});
+document.addEventListener("touchcancel", () => { if (TD && !TD.mouse) tdEnd(true); });
+// 存成圖片：字型載好、重新斷行之後，照畫面上每一格的位置畫到 canvas
+const rrect = (ctx, x, y, w, h, r) => { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h); };
+async function tierImage(){
+  const b = $("#tb"), s = TIER.set;
+  const text = TIER.rows.map(r => r.l).join("") + s.title + Object.values(tierG).map(g => g.zh).join("") + "桌遊吧・0123456789/…";
+  try { await Promise.race([Promise.all([document.fonts.load(`900 24px ${TFONT}`, text), document.fonts.load(`700 12px ${TFONT}`, text)]), new Promise(r => setTimeout(r, 6000))]); } catch (_) {}
+  paintBoard(); await new Promise(r => requestAnimationFrame(() => setTimeout(r, 30)));
+  const R = b.getBoundingClientRect(), W = R.width, H = R.height, look = tierLook(s);
+  const k = Math.max(1, Math.min(s.res, Math.sqrt(16e6 / (W * H)), 16000 / H, 8000 / W));   // iPhone 的 canvas 太大會畫不出來
+  const rel = el => { const r = el.getBoundingClientRect(); return {x:r.left - R.left, y:r.top - R.top, w:r.width, h:r.height}; };
+  const tiles = [...b.querySelectorAll(".tt")];
+  const imgs = new Map(await Promise.all(tiles.map(async t => { const g = tierG[t.dataset.tid]; return [t.dataset.tid, g && g.cover && !t.classList.contains("noimg") ? await loadImg(g.cover) : null]; })));
+  const cv = document.createElement("canvas"); cv.width = Math.round(W * k); cv.height = Math.round(H * k);
+  const ctx = cv.getContext("2d"); ctx.scale(k, k); ctx.textBaseline = "middle";
+  const bg = ctx.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, look.c1); bg.addColorStop(1, look.c2); ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+  const lines = (L, font, color, box, lh, align) => { ctx.font = font; ctx.fillStyle = color; ctx.textAlign = align || "center";
+    const x = align === "left" ? box.x : align === "right" ? box.x + box.w : box.x + box.w / 2, y0 = box.y + box.h / 2 - (L.length * lh) / 2 + lh / 2;
+    L.forEach((t, i) => ctx.fillText(t, x, y0 + i * lh)); };
+  const linesOf = el => el ? el.innerHTML.split("<br>").map(h => { const d = document.createElement("i"); d.innerHTML = h; return d.textContent; }).filter(t => t !== "") : [];
+  for (const row of b.querySelectorAll(".tr")) {
+    const rr = rel(row), lab = row.querySelector(".tl"), lr = rel(lab), fs = parseFloat(lab.style.fontSize);
+    ctx.save(); rrect(ctx, rr.x, rr.y, rr.w, rr.h, 6); ctx.clip(); ctx.fillStyle = look.row; ctx.fillRect(rr.x, rr.y, rr.w, rr.h);
+    ctx.fillStyle = TIER.rows[+lab.dataset.tl].c; ctx.fillRect(lr.x, lr.y, lr.w, lr.h); ctx.restore();
+    lines(linesOf(lab.querySelector("span")), `900 ${fs}px ${TFONT}`, getComputedStyle(lab).color, lr, fs * 1.12);
+  }
+  const tn = parseFloat(getComputedStyle(b).getPropertyValue("--tn")) || 10;
+  for (const t of tiles) {
+    const r = rel(t), g = tierG[t.dataset.tid] || {}, img = imgs.get(t.dataset.tid);
+    ctx.save(); rrect(ctx, r.x, r.y, r.w, r.h, 3); ctx.clip();
+    if (img) { const iw = img.naturalWidth, ih = img.naturalHeight, q = Math.max(r.w / iw, r.h / ih), sw = r.w / q, sh = r.h / q; ctx.drawImage(img, (iw - sw) / 2, (ih - sh) / 2, sw, sh, r.x, r.y, r.w, r.h); }
+    else {
+      ctx.fillStyle = mixHex(bookColor(g.id || ""), "#140b06", .55); ctx.fillRect(r.x, r.y, r.w, r.h);
+      ctx.strokeStyle = "rgba(201,162,74,.75)"; ctx.lineWidth = 1; ctx.strokeRect(r.x + 3.5, r.y + 3.5, r.w - 7, r.h - 7);
+      lines(wrapLines(g.zh || "?", r.w - 8, `700 ${tn}px ${TFONT}`, Math.max(2, Math.floor((r.w - 8) / (tn * 1.2)))).L, `700 ${tn}px ${TFONT}`, "#f1dc9a", r, tn * 1.2);
+    }
+    const n = img && t.querySelector(".tn");
+    if (n) { const nr = rel(n), gr = ctx.createLinearGradient(0, nr.y, 0, nr.y + nr.h); gr.addColorStop(0, "rgba(0,0,0,0)"); gr.addColorStop(.35, "rgba(0,0,0,.62)"); gr.addColorStop(1, "rgba(0,0,0,.85)");
+      ctx.fillStyle = gr; ctx.fillRect(nr.x, nr.y, nr.w, nr.h); const L = linesOf(n); lines(L, `700 ${tn}px ${TFONT}`, "#fff", {x:nr.x, y:nr.y + nr.h - 3 - L.length * tn * 1.15, w:nr.w, h:L.length * tn * 1.15}, tn * 1.15); }
+    ctx.restore();
+  }
+  const tt = b.querySelector(".tbt span");
+  if (tt) {
+    const r = rel(tt), fs = parseFloat(tt.parentElement.style.fontSize), cs = getComputedStyle(tt), pl = parseFloat(cs.paddingLeft) + (parseFloat(cs.borderLeftWidth) || 0), pt = parseFloat(cs.paddingTop) + (parseFloat(cs.borderTopWidth) || 0);
+    if (s.tframe) { ctx.strokeStyle = look.ink; ctx.lineWidth = 2; rrect(ctx, r.x + 1, r.y + 1, r.w - 2, r.h - 2, 10); ctx.stroke(); }
+    lines(linesOf(tt), `900 ${fs}px ${TFONT}`, look.ink, {x:r.x + pl, y:r.y + pt, w:r.w - pl * 2, h:r.h - pt * 2}, fs * 1.25, s.talign);
+  }
+  const f = b.querySelector(".tbf"), fr = rel(f);
+  ctx.font = `400 11px ${TFONT}`; ctx.fillStyle = look.mute; ctx.textAlign = "right"; ctx.fillText(f.textContent, fr.x + fr.w - parseFloat(getComputedStyle(f).paddingRight), fr.y + fr.h - 8);
+  return cv;
+}
 function refresh(){ try { refresh0(); } catch (e) { console.error(e); showErr((e && e.stack) || String(e)); } }
 function refresh0(){
   if (!me) return;
@@ -1366,6 +1759,7 @@ function refresh0(){
   else if (view === "friends") renderFriends();
   else if (view === "places") renderPlaces();
   else if (view === "tools") renderTools();
+  else if (view === "tier") renderTier();
   else renderList();
   if (ed.open && cur) renderCommBox(cur);
 }
@@ -1377,8 +1771,8 @@ function route(){
   $("#q").placeholder = view === "places" ? "搜尋地點或遊戲" : view === "friends" ? "搜尋大家評過的遊戲" : "搜尋名稱、心得、地點";
   $("#shelfBand").hidden = !me || view !== "home";
   document.body.dataset.view = view;
-  if (me && view === "tools") $("#view").innerHTML = "";
-  if (me && view !== "home" && view !== "friends" && view !== "places" && view !== "tools") buildList();
+  if (me && (view === "tools" || view === "tier")) $("#view").innerHTML = "";
+  if (me && view !== "home" && view !== "friends" && view !== "places" && view !== "tools" && view !== "tier") buildList();
   refresh();
 }
 
@@ -2093,7 +2487,7 @@ function startApp(u){
   document.querySelectorAll(".in-only").forEach(x => { x.hidden = false; });
   $("#authBand").hidden = true;
   const err = e => { console.error(e); warn("讀不到雲端資料（" + ((e && e.code) || "unknown") + "）。" + (e && e.code === "permission-denied" ? "資料庫規則可能還沒發布，請到 Firebase → Firestore Database →「規則」貼上最新版並發布。" : "請重新整理頁面，一直這樣的話截圖給網站管理者。")); };
-  subs.push(api.watchMine(u.uid, (o, cache) => { const n = {}; for (const k in o) if (okId(k)) n[k] = norm(o[k]); mine = n; const sh = o.__shelf || {}; SHELF = {played:ids0(sh.played), want:ids0(sh.want)}; ready.mine = true; online = !cache; refresh(); }, err));
+  subs.push(api.watchMine(u.uid, (o, cache) => { const n = {}; for (const k in o) if (okId(k)) n[k] = norm(o[k]); mine = n; const sh = o.__shelf || {}; SHELF = {played:ids0(sh.played), want:ids0(sh.want)}; tierFromCloud(o.__tier); ready.mine = true; online = !cache; refresh(); }, err));
   subs.push(api.watchReviews(o => { const n = {}; for (const k in o) n[k] = normRev(o[k]); reviews = n; ready.rev = true; buildComm(); refresh(); }, err));
   subs.push(api.watchProfiles(o => { const n = {}; for (const k in o) n[k] = {name:s0(o[k] && o[k].name, 20), created:numv(o[k] && o[k].created) || 0, color:okColor(o[k] && o[k].color)}; profiles = n; ensureProfile(); { const mc = me && profiles[me.uid] && profiles[me.uid].color; if (mc) try { localStorage.setItem(MPKEY, mc); } catch (e) {} } $("#meN").textContent = myName(); $("#meI").textContent = first(myName()); setMp(myColor()); refresh(); }, err));
   subs.push(api.watchGames(o => { const n = {}; for (const k in o) if (okId(k)) n[k] = normMeta(o[k]); shared = n; }, err));
