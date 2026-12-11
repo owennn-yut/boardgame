@@ -146,6 +146,30 @@ with server() as url, sync_playwright() as p:
     pg.click("#ed .df [data-close]"); pg.wait_for_timeout(300)
     ck("已結束" in pg.inner_text("#scNow"), "沒按儲存，計分還留著")
 
+    # 第一次玩、還沒記錄過的新遊戲：從遊戲庫選，存的時候一起加進記錄
+    pg.click("[data-scopen]"); pg.wait_for_timeout(300); pg.click("#scB [data-gpx]"); pg.wait_for_timeout(100)
+    pg.fill("#scB .gpq", "azul"); pg.wait_for_timeout(1500)
+    btn = pg.locator("#scB .gpr [data-gpb] >> nth=0")
+    nid = btn.get_attribute("data-gpk")
+    ck(nid and "已在記錄裡" not in btn.inner_text(), "搜尋得到還沒記錄過的遊戲", f"{nid} {btn.inner_text()}".replace("\n", " "))
+    btn.click(); pg.wait_for_timeout(100)
+    pg.click("#scSave"); pg.wait_for_timeout(1200)
+    ck(pg.evaluate("document.getElementById('ed').open") and pg.inner_text("#edT") == "加入我的記錄", "新遊戲打開「加入我的記錄」")
+    ck(pg.input_value("#firstList .lm").startswith("計分："), "新遊戲的第一次玩帶入分數")
+    pg.click("#edF button[type=submit]"); pg.wait_for_timeout(600)
+    d = pg.evaluate(f"window.BGB_MOCK.get('users','u-me','games','{nid}')")
+    ck(d and d["played"] and d["log"][0]["m"].startswith("計分："), "新遊戲加進記錄，也存了這場", (d or {}).get("log"))
+
+    # BGG 上沒有的：自己新增
+    pg.click("#scGo"); pg.wait_for_timeout(300); pg.click("#scEnd"); pg.wait_for_timeout(200)
+    pg.fill("#scB .gpq", "阿肯自創卡牌"); pg.wait_for_timeout(200)
+    pg.click("#scB [data-gpc]"); pg.wait_for_timeout(100)
+    ck("阿肯自創卡牌" in pg.inner_text("#scB .gpk"), "可以自己新增遊戲名稱")
+    pg.click("#scSave"); pg.wait_for_timeout(600)
+    ck(pg.evaluate("document.getElementById('ed').open") and pg.input_value("#f-zh") == "阿肯自創卡牌", "自己新增的遊戲打開新增畫面")
+    pg.click("#edF button[type=submit]"); pg.wait_for_timeout(600)
+    ck(pg.evaluate("localStorage.getItem('scoreNow')") is None, "自己新增的遊戲存好後計分完成")
+
     # 排名圖：照評分排、點封面選等級、按住拖曳（CDP 模擬手指）、短滑是捲動、拖回還沒排、存檔、存成圖片
     pg.evaluate("location.hash='tools'"); pg.wait_for_timeout(300)
     pg.click(".tsw a[href='#tier']"); pg.wait_for_timeout(400)
@@ -194,7 +218,7 @@ with server() as url, sync_playwright() as p:
     ck(not pg.locator("#shPic").is_hidden() and abs(wh[0] - wh[1] * 3) <= 2 and pg.inner_text("#imgT") == "排名圖", "存成圖片：寬度是畫面的 3 倍", wh)
     pg.click("#imgD [data-close]")
     pg.evaluate("location.hash='all'"); pg.wait_for_timeout(300)
-    ck(pg.locator("#grid [data-open]").count() == 8, "全部分頁還是 8 款")
+    ck(pg.locator("#grid [data-open]").count() == 10, "全部分頁是 10 款（原本 8 款＋計分板加的 2 款，排名圖不算一款）")
     br.close()
 
 sys.exit(ck.done(errs))

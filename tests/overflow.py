@@ -30,7 +30,10 @@ with server() as url, sync_playwright() as p:
         pg.click("[data-tool='sc']"); pg.wait_for_timeout(200)
         for n in ["超級長的名字十二個字哈哈", "小明", "阿肯", "小美", "測試者", "小華"]:
             pg.fill("#scI", n); pg.press("#scI", "Enter")
-        pg.click("#scPick [data-gpk] >> nth=0")
+        pg.fill("#scPick .gpq", "terraforming"); pg.wait_for_timeout(1200)
+        r = pg.evaluate(SCAN + "('#tSC *')")
+        ck(r["page"] <= 0 and not r["out"] and not r["tracks"], f"{w} 計分板搜尋遊戲", "" if r["page"] <= 0 and not r["out"] and not r["tracks"] else r)
+        pg.click("#scPick .gpr [data-gpk] >> nth=0")
         r = pg.evaluate(SCAN + "('#tSC *')")
         ck(r["page"] <= 0 and not r["out"] and not r["tracks"], f"{w} 計分板設定", "" if r["page"] <= 0 and not r["out"] and not r["tracks"] else r)
         pg.click("#scGo"); pg.wait_for_timeout(300)

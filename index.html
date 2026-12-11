@@ -411,7 +411,8 @@ body[data-view=tools] .srch{display:none}
 .scnow{display:flex;align-items:center;gap:12px;margin-top:12px;padding:12px 12px 12px 16px;border-radius:14px;background:var(--wall);color:#e6d6c6;font-size:14px;line-height:1.5}
 .scnow div{flex:1 1 auto;min-width:0}.scnow b{display:block;color:#fff;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.scnow .btn{flex:none}
 .gpq{display:block;width:100%;min-height:44px;margin-top:8px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font-size:16px}
-.gpl:empty{display:none}
+.gpl:empty{display:none}.gpn{margin:8px 0 0}
+.gpr{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}.gpr button{width:100%;min-height:44px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:1px;padding:7px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);text-align:left;cursor:pointer}.gpr b{max-width:100%;font-size:15px;overflow-wrap:anywhere}.gpr small{max-width:100%;color:var(--mute);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gpr [data-gpc] b{color:var(--red)}
 .gpk{display:flex;align-items:center;gap:10px;margin-top:8px;padding:4px 6px 4px 14px;border-radius:12px;background:var(--soft)}.gpk b{flex:1 1 auto;min-width:0;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gpk .lnk{flex:none;padding:0 8px}
 #scD .dh{gap:8px}#scT{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#scT small{margin-left:6px;font-size:15px;color:var(--mute)}
 #scD .dh .row{flex:none;gap:8px;flex-wrap:nowrap}
@@ -795,10 +796,11 @@ body[data-view=tools] .srch{display:none}
    <h4>計分板</h4>
    <ul>
     <li><b>開始：</b>切到「計分板」，加入玩家（跟抽名單共用同一份名單，可以點朋友的暱稱加進來），選「分數高的贏」或「分數低的贏」，按「開始計分」。玩什麼可以先選，也可以結束後再選。</li>
+    <li><b>選遊戲：</b>打中文或英文名稱搜尋，會先列你記錄過的，再列遊戲庫裡的（BGG 前 10000 名和大家新增的），第一次玩的新遊戲也選得到。BGG 上找不到的，按「＋ 自己新增」就好。</li>
     <li><b>加分：</b>每個人一張顏色卡片，按 −1、+1、+5、+10 直接加減。要加別的數字，點大大的分數或「輸入」，用數字鍵輸入後按「加」；切到「改總分」可以直接改成某個分數。卡片上會列出最近幾次加減的分數，目前領先的人有黃色的「領先」。</li>
     <li><b>復原：</b>按錯了按右上角「復原」，會一步一步退回去。</li>
     <li><b>不怕中斷：</b>分數記在這台裝置上，按 × 收起、切到別的 App 或重新整理都不會不見，回到幫手按「繼續」就好。計分中螢幕不會自動變暗。</li>
-    <li><b>結束：</b>按「結束計分」看排名。按「存成一場紀錄」會打開那款遊戲，幫你新增一筆今天的遊玩，紀錄欄已經寫好每個人的分數，選好地點（可以不選）後按「儲存」就好。這筆紀錄跟其他每場紀錄一樣，只有你看得到。也可以按「分享結果」傳到 LINE。</li>
+    <li><b>結束：</b>按「結束計分」看排名。按「存成一場紀錄」會打開那款遊戲，幫你新增一筆今天的遊玩，紀錄欄已經寫好每個人的分數，選好地點（可以不選）後按「儲存」就好；還沒記錄過的新遊戲，會跟按＋新增一樣打開「加入我的記錄」，按「儲存」就會一起加進你的記錄。這筆紀錄跟其他每場紀錄一樣，只有你看得到。也可以按「分享結果」傳到 LINE。</li>
    </ul>
   </section>
 
@@ -939,6 +941,6 @@ body[data-view=tools] .srch{display:none}
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
-<script type="module" src="app.js?v=117"></script>
+<script type="module" src="app.js?v=118"></script>
 </body>
 </html>

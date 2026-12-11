@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "117";
+const APP_VERSION = "118";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -1169,7 +1169,7 @@ function loadSC(){
     const o = JSON.parse(localStorage.getItem("scoreNow") || "null"); if (!o || !Array.isArray(o.n)) return null;
     const n = o.n.filter(x => typeof x === "string" && x).slice(0, 20); if (!n.length) return null;
     const num = x => Number.isFinite(x) ? x : 0;
-    return {gid:typeof o.gid === "string" ? o.gid : "", zh:s0(o.zh), n, s:n.map((_, i) => num(o.s && o.s[i])), h:n.map((_, i) => Array.isArray(o.h && o.h[i]) ? o.h[i].filter(x => typeof x === "string").slice(-200) : []),
+    return {gid:typeof o.gid === "string" && okId(o.gid) ? o.gid : "", zh:s0(o.zh), bid:Math.max(0, Math.round(numv(o.bid) || 0)), cn:!!o.cn, n, s:n.map((_, i) => num(o.s && o.s[i])), h:n.map((_, i) => Array.isArray(o.h && o.h[i]) ? o.h[i].filter(x => typeof x === "string").slice(-200) : []),
       u:(Array.isArray(o.u) ? o.u : []).filter(x => x && x.i >= 0 && x.i < n.length && Number.isFinite(x.b)).slice(-100), low:!!o.low, t:numv(o.t) || Date.now(), end:!!o.end};
   } catch { return null; }
 }
@@ -1178,27 +1178,40 @@ const saveSC = () => { try { SC ? localStorage.setItem("scoreNow", JSON.stringif
 // 名次：同分同名次（1、1、3）
 function scRank(){ const L = SC.n.map((n, i) => ({n, s:SC.s[i], i})).sort((a, b) => SC.low ? a.s - b.s : b.s - a.s); L.forEach((x, k) => { x.r = k && L[k - 1].s === x.s ? L[k - 1].r : k + 1; }); return L; }
 function scLeaders(){ if (SC.n.length < 2) return new Set(); const best = SC.low ? Math.min(...SC.s) : Math.max(...SC.s); return SC.s.every(v => v === best) ? new Set() : new Set(SC.s.map((v, i) => v === best ? i : -1).filter(i => i >= 0)); }
-const scGame = () => SC && SC.gid && mine[SC.gid] ? {id:SC.gid, zh:mine[SC.gid].zh} : null;
+// 這場玩的遊戲：記錄過的、遊戲庫裡還沒記錄的（bid＝BGG 編號），或自己新增的新遊戲（cn）
+const scGame = () => SC && SC.gid ? {id:SC.gid, zh:(mine[SC.gid] && mine[SC.gid].zh) || SC.zh, bid:SC.bid || 0, cn:!!SC.cn} : null;
 const fmtMin = m => m < 60 ? m + " 分鐘" : Math.floor(m / 60) + " 小時" + (m % 60 ? " " + (m % 60) + " 分" : "");
-// 選遊戲：從自己記錄過的遊戲找，最近玩過的排前面；找不到可以到遊戲庫新增
-function gpList(q){
-  q = (q || "").trim().toLowerCase();
-  const L = all().filter(g => !q || [g.zh, g.en].some(x => (x || "").toLowerCase().includes(q)));
-  L.sort((a, b) => ((lastPlay(b) || {}).d || "").localeCompare((lastPlay(a) || {}).d || "") || (b.upd || 0) - (a.upd || 0));
-  return L.slice(0, q ? 8 : 6);
+// 選遊戲：沒打字列最近玩過的；打字先找自己的記錄，再找遊戲庫（BGG 前 10000 名＋大家新增的），都沒有就自己新增
+function gpRecent(){
+  const L = all().sort((a, b) => ((lastPlay(b) || {}).d || "").localeCompare((lastPlay(a) || {}).d || "") || (b.upd || 0) - (a.upd || 0));
+  return L.slice(0, 6);
 }
-function gpSug(q){
-  const L = gpList(q), t = (q || "").trim();
-  return L.map(g => `<button type="button" data-gpk="${esc(g.id)}">${esc(g.zh)}</button>`).join("")
-    + (t && !L.length ? `<button type="button" data-add="${esc(t)}">到遊戲庫找「${esc(t)}」</button>` : !t && !L.length ? '<span class="fine">還沒有記錄任何遊戲，可以直接開始計分。</span>' : "");
+function gpSug(raw){
+  const t = (raw || "").trim();
+  if (!t) { const L = gpRecent(); return L.length ? `<div class="tp spn">${L.map(g => `<button type="button" data-gpk="${esc(g.id)}" data-gpz="${esc(g.zh)}">${esc(g.zh)}</button>`).join("")}</div>` : '<p class="fine gpn">打遊戲名稱搜尋，第一次玩的新遊戲也找得到。</p>'; }
+  const q = normQ(t), mineHit = all().filter(g => [g.zh, g.en].some(x => normQ(x).includes(q))).slice(0, 5);
+  const lib = IDX ? libMatch(t).slice(0, 8) : [];
+  const row = (attrs, zh, info) => `<li><button type="button" ${attrs}><b>${esc(zh)}</b>${info ? `<small>${esc(info)}</small>` : ""}</button></li>`;
+  return `<ul class="gpr">${mineHit.map(g => row(`data-gpk="${esc(g.id)}" data-gpz="${esc(g.zh)}"`, g.zh, "已在記錄裡")).join("")}`
+    + lib.map(it => row(`data-gpk="${esc(it.id)}" data-gpz="${esc(it.zh)}"${it.bggId ? ` data-gpb="${it.bggId}"` : ""}`, it.zh, [it.en && it.en !== it.zh ? it.en : "", it.year || "", it.user ? "大家新增的" : it.rank ? "BGG 第 " + it.rank.toLocaleString("en-US") + " 名" : "BGG"].filter(Boolean).join(" · "))).join("")
+    + (IDX ? "" : '<li class="fine gpn">正在載入遊戲庫…</li>')
+    + row(`data-gpc="${esc(t.slice(0, 60))}"`, `＋ 自己新增「${t.slice(0, 60)}」`, "BGG 上找不到的遊戲") + "</ul>";
 }
 const gpHTML = sel => sel ? `<div class="gpk"><b>${esc(sel.zh)}</b><button type="button" class="lnk" data-gpx>換一款</button></div>`
-  : `<input class="gpq" placeholder="搜尋你記錄過的遊戲" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="搜尋你記錄過的遊戲"><div class="tp spn gpl">${gpSug("")}</div>`;
-document.addEventListener("input", e => { if (e.target.classList && e.target.classList.contains("gpq")) { const l = e.target.parentElement.querySelector(".gpl"); if (l) l.innerHTML = gpSug(e.target.value); } });
+  : `<input class="gpq" placeholder="搜尋遊戲，中文或英文" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="搜尋遊戲"><div class="gpl">${gpSug("")}</div>`;
+const gpPaint = q => { const l = q.parentElement.querySelector(".gpl"); if (l) l.innerHTML = gpSug(q.value); };
+document.addEventListener("input", e => { const q = e.target; if (!q.classList || !q.classList.contains("gpq")) return; gpPaint(q); if (!IDX && q.value.trim()) { const p = loadIndex(); if (p) p.then(() => { if (q.isConnected) gpPaint(q); }); } });
+document.addEventListener("focusin", e => { if (e.target.classList && e.target.classList.contains("gpq")) loadIndex(); });
+// 點了搜尋結果：回傳選到的遊戲 {id, zh, bid, cn}
+function gpPicked(t){
+  const k = t.closest("[data-gpk]"); if (k) return {id:k.dataset.gpk, zh:(mine[k.dataset.gpk] && mine[k.dataset.gpk].zh) || k.dataset.gpz || "", bid:+k.dataset.gpb || 0, cn:false};
+  const c = t.closest("[data-gpc]"); if (c && c.dataset.gpc.trim()) return {id:"c-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), zh:c.dataset.gpc.trim(), bid:0, cn:true};
+  return null;
+}
 // 幫手分頁裡的計分板設定
 function paintSC(){
   if (!$("#tSC")) return;
-  paintSCNow(); $("#scPick").innerHTML = gpHTML(SCPICK && mine[SCPICK.id] ? SCPICK : null);
+  paintSCNow(); $("#scPick").innerHTML = gpHTML(SCPICK);
   document.querySelectorAll("[data-sclow]").forEach(b => b.setAttribute("aria-pressed", String((b.dataset.sclow === "1") === SCLOW)));
   paintSCNames();
 }
@@ -1217,8 +1230,8 @@ function paintSCNow(){
 function scStart(){
   if (!SPN.length) return;
   if (SC && !scArm) { scArm = true; $("#scGo").textContent = "再按一次：清掉目前的分數重新開始"; return; }
-  scArm = false; const g = SCPICK && mine[SCPICK.id] ? SCPICK : null;
-  SC = {gid:g ? g.id : "", zh:g ? g.zh : "", n:[...SPN], s:SPN.map(() => 0), h:SPN.map(() => []), u:[], low:SCLOW, t:Date.now(), end:false};
+  scArm = false; const g = SCPICK;
+  SC = {gid:g ? g.id : "", zh:g ? g.zh : "", bid:g ? g.bid : 0, cn:!!(g && g.cn), n:[...SPN], s:SPN.map(() => 0), h:SPN.map(() => []), u:[], low:SCLOW, t:Date.now(), end:false};
   saveSC(); paintSC(); openSC();
 }
 // 幫手分頁的點擊（設定、選遊戲）；有處理就回傳 true
@@ -1227,7 +1240,7 @@ function scClick(t){
   if (t.closest("#scAdd")) { spAdd($("#scI").value); $("#scI").value = ""; $("#scI").focus(); return true; }
   if (t.closest("#scGo")) { scStart(); return true; }
   if (t.closest("[data-scopen]")) { openSC(); return true; }
-  const k = t.closest("[data-gpk]"); if (k) { const g = mine[k.dataset.gpk]; if (g) { SCPICK = {id:k.dataset.gpk, zh:g.zh}; paintSC(); } return true; }
+  const pk = gpPicked(t); if (pk) { SCPICK = pk; paintSC(); return true; }
   if (t.closest("[data-gpx]")) { SCPICK = null; paintSC(); const q = $("#scPick .gpq"); if (q) q.focus(); return true; }
   return false;
 }
@@ -1319,10 +1332,16 @@ async function scShare(){
   try { await navigator.clipboard.writeText(text); toast("結果已複製，可以貼到 LINE"); } catch { toast("沒辦法分享，可以直接截圖"); }
 }
 // 打開那款遊戲，新增一筆今天的遊玩（紀錄欄帶入分數）；按「儲存」後這場計分才算完成
-function scToGame(){
+async function scToGame(){
   const g = scGame(); if (!g) { const q = scD.querySelector(".gpq"); if (q) q.focus(); toast("先選這場玩的是哪一款遊戲"); return; }
   const id = g.id, row = {d:today(), w:"", n:"", c:1, m:scMemo(), mo:true, p:null, nw:false};
-  kpClose(); scD.close(); openEd(id); if (!ed.open || cur !== id) return;
+  kpClose(); scD.close();
+  // 還沒記錄過的遊戲：跟從「＋」新增一樣，打開「加入我的記錄」
+  if (mine[id]) openEd(id);
+  else if (g.cn) openEd(id, {zh:g.zh});
+  else if (g.bid && !shared[id] && !CATI[id] && !COMM[id]) await pickBGG(g.bid);
+  else openGame(id);
+  if (!ed.open || cur !== id) { toast("打不開這款遊戲，請到「全部」按＋新增後再存"); return; }
   if (playedOn()) { edLog.unshift(row); renderLog(); }
   else {
     Object.assign(edFirstE, row);
@@ -1348,8 +1367,8 @@ scD.addEventListener("click", e => {
   if (t.closest("#scSave")) { scToGame(); return; }
   if (t.closest("#scShare")) { scShare(); return; }
   if (t.closest("#scDone")) { if (!scDoneArm) { scDoneArm = true; t.closest("#scDone").textContent = "確定不存？再按一次"; return; } SC = null; saveSC(); scD.close(); return; }
-  const g = t.closest("[data-gpk]"); if (g) { const x = mine[g.dataset.gpk]; if (x) { SC.gid = g.dataset.gpk; SC.zh = x.zh; saveSC(); renderSCB(); } return; }
-  if (t.closest("[data-gpx]")) { SC.gid = ""; SC.zh = ""; saveSC(); renderSCB(); const q = scD.querySelector(".gpq"); if (q) q.focus(); }
+  const pk = gpPicked(t); if (pk) { Object.assign(SC, {gid:pk.id, zh:pk.zh, bid:pk.bid, cn:pk.cn}); saveSC(); renderSCB(); return; }
+  if (t.closest("[data-gpx]")) { Object.assign(SC, {gid:"", zh:"", bid:0, cn:false}); saveSC(); renderSCB(); const q = scD.querySelector(".gpq"); if (q) q.focus(); }
 });
 scD.addEventListener("keydown", e => {
   if (!KP || e.target.tagName === "INPUT") return;
@@ -2271,8 +2290,9 @@ async function pickBGG(bid){
 }
 // 沒打字：只列朋友評過分的遊戲（評的人多的先）；有打字：搜尋全部（BGG 前 10000 名＋大家自己新增的），名字對得越準的越前面，再來是朋友評過的、BGG 排名
 const LIB_N = 50;
-function libMatches(){
-  const raw = $("#a-q").value.trim(), q = normQ(raw), cj = isCJK(q);
+function libMatches(){ return libMatch($("#a-q").value.trim()); }
+function libMatch(raw){
+  const q = normQ(raw), cj = isCJK(q);
   const fit = it => {
     if (!q) return 0;
     const nzh = it.zh !== it.en ? normQ(it.zh) : "", ne = it.ne ?? normQ(it.en), nz = it.nz ?? "";   // 中文名常常很短，有包含就算對得準
