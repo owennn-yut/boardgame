@@ -37,6 +37,7 @@ window.bgbIcon = function (c) {
 :root{color-scheme:light dark;--bg:light-dark(#fff,#121316);--ink:light-dark(#17181c,#ececee);--mute:light-dark(#5f636c,#9ca0a9);--line:light-dark(#e8e3dc,#2b2d32);--card:light-dark(#fff,#1a1c20);--soft:light-dark(#f5f1eb,#22242a);--red:#d63a2a;--yel:#ffc21a;--wall:#2a1c15}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
+html{overflow-x:clip}
 body{background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,"Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
 [hidden]{display:none!important}
 .in{max-width:1240px;margin:0 auto}
@@ -82,8 +83,7 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area
 .tabs a[aria-current=page]{background:#f6efe8;color:#1d130e}
 .tabs a[aria-current=page] b{color:var(--red)}
 .warn{margin:16px 0 0;padding:10px 14px;border-radius:10px;background:var(--yel);color:#1a1a1a;font-weight:700;font-size:15px}
-@media(max-width:600px){.tabs{gap:0;margin:0 -6px}.tabs a{padding:0 8px}.tabs a b{margin-left:3px}.logo small{display:none}.logo h1{font-size:28px}#addBtn .t{display:none}#addBtn{width:44px;padding:0;font-size:24px;line-height:1}.me span{display:none}.me{padding:0 3px}}
-@media(max-width:380px){.tabs a{padding:0 6px;font-size:15px}}
+@media(max-width:600px){.tabs{gap:0;margin:0 -6px;overflow-x:hidden;justify-content:space-between;touch-action:pan-y}.tabs a{padding:0 clamp(5px,1.9vw,9px);font-size:clamp(14px,4.1vw,16px)}.tabs a b{margin-left:3px;font-size:.85em}.logo small{display:none}.logo h1{font-size:28px}#addBtn .t{display:none}#addBtn{width:44px;padding:0;font-size:24px;line-height:1}.me span{display:none}.me{padding:0 3px}}
 </style>
 </head>
 <body>
@@ -798,6 +798,6 @@ body[data-view=tools] .srch{display:none}
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
-<script type="module" src="app.js?v=106"></script>
+<script type="module" src="app.js?v=107"></script>
 </body>
 </html>
