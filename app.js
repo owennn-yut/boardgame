@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "116";
+const APP_VERSION = "117";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -1463,7 +1463,7 @@ function renderTier(){
  <div class="lh"><h2>排名圖</h2><p class="ls">把自己的遊戲排成等級，存成圖片分享</p></div>
  <p class="hint">按住封面拖到想要的等級，或點一下封面選等級。點左邊的等級可以改名字、換顏色。</p>
  <div class="tb" id="tb"></div>
- <div class="tact"><button type="button" class="btn" data-timg>存成圖片</button><button type="button" class="btn ghost sm" id="tAuto">照我的評分排</button><button type="button" class="btn ghost sm" id="tAdd">＋ 新增一級</button><button type="button" class="lnk" id="tClr">全部移回</button></div>
+ <div class="tact"><button type="button" class="btn" data-timg>存成圖片</button><button type="button" class="btn ghost sm" id="tAuto">照我的評分排</button><button type="button" class="lnk" id="tClr">全部移回</button></div>
  <section class="panel tpw" id="tpw"><div class="tpoolh"><h2>還沒排的遊戲<small id="tpN"></small></h2>${seg("src", [["played", "玩過"], ["want", "想玩"], ["all", "全部"]])}</div>
   <input class="tin" id="tQ" type="search" placeholder="找遊戲" autocomplete="off" enterkeyhint="search" aria-label="找遊戲">
   <div class="tpool" id="tpool"></div></section>
@@ -1512,7 +1512,7 @@ function paintBoard(){
   }
   b.innerHTML = (s.tpos === "top" ? tt : "") + `<div class="trs">${rows}</div>` + (s.tpos === "bottom" ? tt : "") + `<p class="tbf">桌遊吧・${today().replace(/-/g, "/")}</p>`;
   const n = TIER.rows.reduce((a, r) => a + r.ids.filter(id => tierG[id]).length, 0);
-  $("#tClr").hidden = !n; $("#tAdd").disabled = TIER.rows.length >= 10;
+  $("#tClr").hidden = !n;
 }
 function paintPool(){
   const p = $("#tpool"); if (!p) return;
@@ -1578,16 +1578,15 @@ $("#tierD").addEventListener("click", e => {
   else if (q.dataset.tq === "out") { tierMove(TQ.id, -1); $("#tierD").close(); }
   else if (ri >= 0) { const L = TIER.rows[ri].ids, at = L.indexOf(TQ.id), to = at + (q.dataset.tq === "prev" ? -1 : 1); if (to < 0 || to >= L.length) return; tierMove(TQ.id, ri, to); paintTQ(); }
 });
-// 點等級：改名字、換顏色、上下移、刪掉
+// 點等級：改名字、換顏色、上下移、刪掉（不能新增等級：使用者覺得多一級版面會跑掉，換等級樣式會補回 5 級）
 function openTL(i){ TL = i; paintTL(); $("#tierL").showModal(); }
 function paintTL(){
   const r = TIER.rows[TL]; if (!r) { $("#tierL").close(); return; }
   $("#tlB").innerHTML = `<label>名稱<input id="tlN" maxlength="12" value="${esc(r.l)}" autocomplete="off" enterkeyhint="done"></label>
 <p class="pl">顏色</p><div class="tcs">${TCOL.map(c => `<button type="button" data-tlc="${c}" style="--c:${c}" aria-label="顏色 ${c}"${c === r.c ? ' aria-pressed="true"' : ""}></button>`).join("")}<label class="tcx" style="--c:${r.c}" aria-label="自訂顏色"${TCOL.includes(r.c) ? "" : ' aria-pressed="true"'}><input type="color" id="tlC" value="${r.c}"></label></div>
-<div class="tlm"><button type="button" class="btn ghost sm" data-tlm="up"${TL ? "" : " disabled"}>↑ 往上移</button><button type="button" class="btn ghost sm" data-tlm="down"${TL < TIER.rows.length - 1 ? "" : " disabled"}>↓ 往下移</button><button type="button" class="btn ghost sm" data-tlm="add"${TIER.rows.length < 10 ? "" : " disabled"}>＋ 下面加一級</button></div>
+<div class="tlm"><button type="button" class="btn ghost sm" data-tlm="up"${TL ? "" : " disabled"}>↑ 往上移</button><button type="button" class="btn ghost sm" data-tlm="down"${TL < TIER.rows.length - 1 ? "" : " disabled"}>↓ 往下移</button></div>
 <div class="tdm"><button type="button" class="lnk" data-tlm="del"${TIER.rows.length > 1 ? "" : " hidden"}>刪掉這一級</button><span class="gap"></span><button type="button" class="btn sm" data-close>完成</button></div>`;
 }
-const tierNewRow = () => ({l:String(TIER.rows.length + 1), c:TCOL.find(c => !TIER.rows.some(r => r.c === c)) || TCOL[TIER.rows.length % TCOL.length], ids:[]});
 $("#tierL").addEventListener("input", e => {
   const r = TIER.rows[TL]; if (!r) return;
   if (e.target.id === "tlN") r.l = e.target.value.slice(0, 12);
@@ -1604,7 +1603,6 @@ $("#tierL").addEventListener("click", e => {
   const a = m.dataset.tlm, R = TIER.rows;
   if (a === "up" && TL > 0) { [R[TL - 1], R[TL]] = [R[TL], R[TL - 1]]; TL--; }
   else if (a === "down" && TL < R.length - 1) { [R[TL + 1], R[TL]] = [R[TL], R[TL + 1]]; TL++; }
-  else if (a === "add" && R.length < 10) { R.splice(TL + 1, 0, tierNewRow()); TL++; }
   else if (a === "del" && R.length > 1) { tierKeep(); const [x] = R.splice(TL, 1); $("#tierL").close(); tierSave(); paintTier(true); toast(`刪掉了「${x.l || "沒有名字"}」${x.ids.length ? "，裡面的遊戲移回還沒排" : ""}`, "復原", tierBack); return; }
   else return;
   tierSave(); paintBoard(); paintSet(); paintTL();
@@ -1619,7 +1617,6 @@ $("#view").addEventListener("click", e => {
   const bg = e.target.closest("button[data-tbg]"); if (bg) { TIER.set.bg = bg.dataset.tbg; tierSave(); paintSet(); paintBoard(); return; }
   const p = e.target.closest("[data-tpre]"); if (p) { tierPreset(p.dataset.tpre); return; }
   if (e.target.closest("#tAuto")) { tierAuto(); return; }
-  if (e.target.closest("#tAdd")) { if (TIER.rows.length >= 10) return; TIER.rows.push(tierNewRow()); tierSave(); paintBoard(); paintSet(); return; }
   if (e.target.closest("#tClr")) { tierKeep(); TIER.rows.forEach(r => { r.ids = []; }); tierSave(); paintTier(); toast("全部移回還沒排了", "復原", tierBack); }
 });
 $("#view").addEventListener("input", e => {
