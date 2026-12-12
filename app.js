@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "143";
+const APP_VERSION = "144";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -97,6 +97,9 @@ let C2B = {}, B2C = {};
 const linkBid = id => C2B[id] || 0;
 const gidOf = bid => LEGACY[bid] || B2C[bid] || "bgg-" + bid;
 const bidOf = id => BGG[id] ? BGG[id][0] : /^bgg-\d+$/.test(id) ? +id.slice(4) : (shared[id] && shared[id].bggId) || 0;
+// 同一款遊戲只算一個 ID：連到 BGG 的手動新增遊戲、BGG 版本（bgg-編號）、舊英文代號，都對到 gidOf（搜尋找到的那個）。
+// 例：手動「Got Five」連到 BGG 453526 後，bgg-453526 和 c-… 都算 c-…；大家的評分合在一起，每個人自己的記錄打開網站時會自動搬過去（migrateMine）
+const canon = id => { const b = BGG[id] || /^bgg-\d+$/.test(id) || linkBid(id) ? bidOf(id) : 0; return b ? gidOf(b) : id; };
 // 讀 BGG 分片用的編號：bgg-編號，或管理者連到 BGG 的手動新增遊戲
 const bxBid = id => /^bgg-\d+$/.test(id) ? +id.slice(4) : linkBid(id);
 // 分片裡的一款 → BX 的格式；連到 BGG 的 c- 遊戲記下是哪個編號（_b），改連別款或取消連結時才知道要丟掉
@@ -367,10 +370,12 @@ const loading = () => !ready.mine;
 let SHOPS = new Map(), ADMINS = [];
 const isAdmin = uid => !!uid && ADMINS.includes(uid);
 function buildComm(){
-  const m = {}; SHOPS = new Map();
-  for (const r of Object.values(reviews)){
-    if (!r.gameId) continue;
-    const g = m[r.gameId] || (m[r.gameId] = {id:r.gameId,zh:r.zh,en:r.en,rs:[],played:0,want:0,again:0,list:[]});
+  const m = {}, one = new Map(); SHOPS = new Map();
+  // 連到 BGG 的同一款算一款；還沒打開網站的朋友可能兩邊都有記錄，每人只算最近改的那則
+  for (const r of Object.values(reviews)) { if (!r.gameId) continue; const k = canon(r.gameId) + "|" + r.uid, o = one.get(k); if (!o || (r.upd || 0) > (o.upd || 0)) one.set(k, r); }
+  for (const r of one.values()){
+    const gid = canon(r.gameId);
+    const g = m[gid] || (m[gid] = {id:gid,zh:r.zh,en:r.en,rs:[],played:0,want:0,again:0,list:[]});
     if (r.upd >= (g.u || 0)){ g.zh = r.zh; g.en = r.en; g.u = r.upd; }
     if (r.rating) g.rs.push(r.rating);
     if (r.played) g.played++;
@@ -385,8 +390,8 @@ function buildComm(){
       if (me && r.uid !== me.uid) {
         const sh = SHOPS.get(k) || {k, name:nm, games:new Map(), users:new Set()};
         sh.users.add(r.uid);
-        const ge = sh.games.get(r.gameId) || {id:r.gameId, zh:r.zh, en:r.en, users:new Set(), plays:0};
-        ge.users.add(r.uid); ge.plays += x.c; sh.games.set(r.gameId, ge); SHOPS.set(k, sh);
+        const ge = sh.games.get(gid) || {id:gid, zh:r.zh, en:r.en, users:new Set(), plays:0};
+        ge.users.add(r.uid); ge.plays += x.c; sh.games.set(gid, ge); SHOPS.set(k, sh);
       }
     }
     for (const n0 of r.has || []) {
@@ -396,8 +401,8 @@ function buildComm(){
       (e.has || (e.has = new Set())).add(r.uid); gs.set(k, e);
       if (me && r.uid !== me.uid) {
         const sh = SHOPS.get(k) || {k, name:n, games:new Map(), users:new Set()};
-        const ge = sh.games.get(r.gameId) || {id:r.gameId, zh:r.zh, en:r.en, users:new Set(), plays:0};
-        (ge.has || (ge.has = new Set())).add(r.uid); sh.games.set(r.gameId, ge); SHOPS.set(k, sh);
+        const ge = sh.games.get(gid) || {id:gid, zh:r.zh, en:r.en, users:new Set(), plays:0};
+        (ge.has || (ge.has = new Set())).add(r.uid); sh.games.set(gid, ge); SHOPS.set(k, sh);
       }
     }
   }
@@ -417,6 +422,50 @@ function relink(){
   for (const id of Object.keys(BX)) if (/^c-/.test(id) && BX[id]._b !== a[id]) { delete BX[id]; delete BXC[id]; BXasked.delete(id); drop = true; }
   if (drop) try { localStorage.setItem("bggx.v1", JSON.stringify(BXC)); } catch (_) {}
   return ch;
+}
+// 自己的記錄搬到同一款的 ID（管理者把手動新增的遊戲連到 BGG 之後）：只動自己的 users/{我}/games 和 reviews/…__我，規則本來就允許。
+// 兩筆都有就合成一筆：評分用最近改的那筆、心得兩段都留、遊玩紀錄合在一起、標籤和哪裡玩得到取聯集；心得的時間用比較早的那則
+let sharedOK = false, migBusy = false;
+function mergeRec(a, b){
+  const nw = (b.upd || 0) > (a.upd || 0) ? b : a, od = nw === a ? b : a, seen = new Set();
+  const log = log0([...a.log, ...b.log].filter(x => { const k = JSON.stringify(x); if (seen.has(k)) return false; seen.add(k); return true; })).sort((x, y) => (y.d || "").localeCompare(x.d || ""));
+  const played = a.played || b.played, unk = played && (logUnk(log) || a.pn || b.pn);
+  // 舊記錄只有場數、沒有每場紀錄：場數取兩筆裡最多的，差的補一筆沒日期的，之後編輯也不會少算
+  const most = Math.max(a.played ? a.plays || 0 : 0, b.played ? b.plays || 0 : 0), have = logSum(log);
+  if (played && !unk && most > have) log.push({d:"", w:"", n:"", c:Math.min(99, most - have)});
+  const notes = [...new Set([nw.note, od.note].map(x => (x || "").trim()).filter(Boolean))];
+  const own = a.own === "owned" || b.own === "owned" ? "owned" : a.own === "wish" || b.own === "wish" ? "wish" : "", ow = [nw, od].find(x => x.own === own) || nw;
+  const firsts = [a.first, b.first].filter(Boolean).sort(), lasts = [a.last, b.last, ...log.map(x => x.d)].filter(Boolean).sort();
+  return norm(Object.assign({}, od, nw, {played, plays:played ? (unk ? logSum(log) : Math.max(1, logSum(log))) : "", pn:unk, log,
+    first:played ? firsts[0] || "" : "", last:played ? lasts[lasts.length - 1] || "" : "", rating:played ? (nw.rating != null ? nw.rating : od.rating) : null, note:notes.join("\n\n").slice(0, 2000),
+    tags:[...new Set([...nw.tags, ...od.tags])].slice(0, 20), want:a.want || b.want, own, price:own === "owned" ? ow.price : null, bought:own === "owned" ? ow.bought : "", shop:own === "owned" ? ow.shop : "",
+    budget:own === "wish" ? ow.budget : null, prio:own === "wish" ? ow.prio : nw.prio, cover:a.cover || b.cover, avail:[...a.avail, ...b.avail], added:Math.min(...[a.added, b.added].filter(Boolean), Date.now()), upd:Date.now()}));
+}
+function migrateMine(){
+  if (migBusy || !me || !ready.mine || !ready.rev || !sharedOK) return;
+  const moves = Object.keys(mine).filter(id => canon(id) !== id); if (!moves.length) return;
+  const W = {}, ren = {}, rv = id => reviews[id + "__" + me.uid], merged = [];
+  for (const id of moves) { const to = canon(id), base = W[to] || mine[to]; ren[id] = to; if (base) merged.push(to); W[to] = base ? mergeRec(base, mine[id]) : Object.assign({}, mine[id], {upd:Date.now()}); }
+  const ops = [];
+  for (const [to, o] of Object.entries(W)) {
+    const ats = [to, ...moves.filter(id => ren[id] === to)].map(rv).filter(Boolean).map(revT).filter(Boolean);
+    ops.push(...opsFor(to, o, null, ats.length ? Math.min(...ats) : 0));
+  }
+  for (const id of moves) { ops.push({t:"del", p:["users", me.uid, "games", id]}); if (rv(id)) ops.push({t:"del", p:["reviews", id + "__" + me.uid]}); }
+  // 書櫃和排名圖上的順序也換成新的 ID
+  const mapIds = L => [...new Set(L.map(id => ren[id] || id))];
+  const sh = {played:mapIds(SHELF.played), want:mapIds(SHELF.want)};
+  if (JSON.stringify(sh) !== JSON.stringify(SHELF)) { SHELF = sh; ops.push({t:"set", p:["users", me.uid, "games", "__shelf"], data:{played:sh.played, want:sh.want, upd:Date.now()}}); }
+  if (TIER.rows.some(r => r.ids.some(id => ren[id]))) {
+    const used = new Set(); TIER.rows.forEach(r => { r.ids = r.ids.map(id => ren[id] || id).filter(id => !used.has(id) && used.add(id)); });
+    for (const id of moves) delete TIER.x[id];
+    Object.keys(W).forEach(id => { mine[id] = W[id]; }); ops.push({t:"set", p:["users", me.uid, "games", "__tier"], data:tierData()});
+  }
+  migBusy = true;
+  api.commit(ops).then(() => {
+    const L = [...new Set(merged)];      // 只是換 ID 的不用講；真的有兩筆合成一筆才說
+    if (L.length) toast(L.length === 1 ? `你有兩筆「${(introFor(L[0]) || W[L[0]]).zh}」的記錄，已經合成一筆` : `${L.length} 款重複的記錄已經各合成一筆`);
+  }, e => { console.error(e); const w = dbWhy(e); if (w) warn(w); }).finally(() => { migBusy = false; });
 }
 function metaFor(id){
   if (mine[id]) return mine[id];
@@ -475,12 +524,12 @@ const wantNew = o => !!(o && o.want && !o.played), wantAgain = o => !!(o && o.wa
 const isPub = o => !!(o.played || o.want || o.rating || o.note || o.own === "owned" || hasOf(o).has);
 // games/{id} 要存的內容（欄位要跟 firestore.rules 的 validGame 對得上）
 const gameDoc = (id, meta) => ({zh:meta.zh, en:meta.en, year:meta.year, pmin:meta.pmin, pmax:meta.pmax, best:meta.best, ...(meta.best2 ? {best2:meta.best2} : {}), time:meta.time, wt:meta.wt, cats:meta.cats, mechs:meta.mechs, cover:meta.cover, ...(meta.desc ? {desc:meta.desc} : {}), ...(meta.bggId ? {bggId:meta.bggId} : {}), ...(meta.fix && meta.fix.length ? {fix:meta.fix} : {}), by:(shared[id] && shared[id].by) || me.uid, eby:me.uid, eupd:Date.now()});
-function opsFor(id, o, meta){
+function opsFor(id, o, meta, at0){
   const ops = [{t:"set", p:["users", me.uid, "games", id], data:o}];
   const rid = id + "__" + me.uid;
-  // 第一次有評分或心得、或第一次寫心得，才算新的一則（at＝現在）；其他修改保留原本的時間
+  // 第一次有評分或心得、或第一次寫心得，才算新的一則（at＝現在）；其他修改保留原本的時間。合併記錄時用 at0（兩則裡比較早的那個）
   const old = reviews[rid], had = !!(old && (old.rating || old.note)), fresh = (o.rating || o.note) && (!had || (!old.note && o.note));
-  const at = fresh ? Date.now() : had ? revT(old) : (old && old.at) || 0;
+  const at = at0 !== undefined ? at0 : fresh ? Date.now() : had ? revT(old) : (old && old.at) || 0;
   if (isPub(o))
     ops.push({t:"set", p:["reviews", rid], data:{gameId:id, uid:me.uid, zh:o.zh, en:o.en, rating:o.rating, note:o.note, tags:o.tags, played:o.played, want:o.want, upd:o.upd, ...(at ? {at} : {}), shops:shopsOf(o.log), ...hasOf(o), ...(o.own === "owned" ? {own:true} : {})}});
   else if (reviews[rid]) ops.push({t:"del", p:["reviews", rid]});
@@ -2435,7 +2484,7 @@ async function tierImage(){
 function refresh(){ try { refresh0(); } catch (e) { console.error(e); showErr((e && e.stack) || String(e)); } }
 function refresh0(){
   if (!me) return;
-  needBX(Object.keys(mine));
+  needBX(Object.keys(mine)); migrateMine();
   renderTabs(); setMode();
   if (view === "home") { renderShelf(); renderHome(); }
   else if (view === "friends") renderFriends();
@@ -2779,7 +2828,7 @@ function openEd(id, base){
   gDelArm = false; gUnArm = false; delArm = false; const d = $("#edDel"); d.hidden = isNew; d.textContent = "刪除"; d.classList.remove("armed");
   ed.showModal(); ed.scrollTop = 0;
 }
-function openGame(id){ if (mine[id]) return openEd(id); const m = introFor(id); if (m && okId(id)) openEd(id, {zh:m.zh, en:m.en, year:m.year, pmin:m.pmin, pmax:m.pmax, time:m.time, wt:m.wt, tags:[]}); }
+function openGame(id){ if (!mine[id] && canon(id) !== id) id = canon(id); if (mine[id]) return openEd(id); const m = introFor(id); if (m && okId(id)) openEd(id, {zh:m.zh, en:m.en, year:m.year, pmin:m.pmin, pmax:m.pmax, time:m.time, wt:m.wt, tags:[]}); }
 let gDelArm = false, gUnArm = false;
 $("#intro").addEventListener("click", async e => {
   const rb = e.target.closest("#introBggBtn");
@@ -3088,7 +3137,7 @@ function renderAdd(){
     return;
   }
   const q = normQ(raw), L = libMatches(), show = raw ? L.slice(0, LIB_N) : L;
-  const mineHit = raw ? all().filter(g => [g.zh, g.en].some(x => normQ(x).includes(q))).slice(0, 5) : [];
+  const mineHit = raw ? all().filter(g => (canon(g.id) === g.id || !mine[canon(g.id)]) && [g.zh, g.en].some(x => normQ(x).includes(q))).slice(0, 5) : [];
   let h = mineHit.map(g => `<li><button type="button" data-open="${esc(g.id)}">${coverHTML(g, "sm")}<span><b>${esc(g.zh)}</b><small>${esc(sub(g))}</small></span><em class="have">已在記錄裡</em></button></li>`).join("");
   h += show.map(it => libRow(it, q)).join("");
   const num = bggNum(raw);
@@ -3246,7 +3295,7 @@ function ensureProfile(){
 function signedOut(){
   subs.forEach(u => { try { u(); } catch (e) {} }); subs = [];
   setMp(MP0); $("#mpBtn").disabled = true;
-  me = null; madeProfile = false; mine = {}; SHELF = {played:[], want:[]}; arr = null; SHELVES = {}; shelvesOK = shelvesErr = false; clearTimeout(shSyncT); reviews = {}; profiles = {}; shared = {}; COMM = {}; C2B = {}; B2C = {}; ready = {mine:false, rev:false}; online = false;
+  me = null; madeProfile = false; mine = {}; SHELF = {played:[], want:[]}; arr = null; SHELVES = {}; shelvesOK = shelvesErr = false; clearTimeout(shSyncT); reviews = {}; profiles = {}; shared = {}; COMM = {}; C2B = {}; B2C = {}; sharedOK = false; ready = {mine:false, rev:false}; online = false;
   document.querySelectorAll(".in-only").forEach(x => { x.hidden = true; });
   $("#gateBand").hidden = true; REQS = {}; MEMBERS = {}; INVITE = ""; PL = new Map(); GKEY = ""; $("#meBtn").classList.remove("dot"); $("#ac-gate").hidden = true; $("#ac-cg").hidden = true; $("#ac-gp").hidden = true;
   $("#authBand").hidden = false; $("#shelfBand").hidden = true; $("#view").innerHTML = ""; warn(""); setMode();
@@ -3314,7 +3363,7 @@ function startApp(u){
   subs.push(api.watchColl("shelves", o => { const n = {}; for (const k in o) n[k] = normShelf(o[k]); SHELVES = n; shelvesOK = true; shelvesErr = false;
     const mf = spfByKey(n[u.uid] && n[u.uid].font); if (mf && mf !== SPF) setMyFont(mf);   // 帳號上存的字體（別的裝置選的）優先
     refresh(); }, e => { console.error(e); shelvesOK = false; shelvesErr = true; refresh(); }));
-  subs.push(api.watchGames(o => { const n = {}; for (const k in o) if (okId(k)) n[k] = normMeta(o[k]); shared = n; if (relink()) { refresh(); paintCG(); } }, err));
+  subs.push(api.watchGames(o => { const n = {}; for (const k in o) if (okId(k)) n[k] = normMeta(o[k]); shared = n; sharedOK = true; if (relink()) { buildComm(); refresh(); paintCG(); } else migrateMine(); }, err));
   $("#meN").textContent = myName(); $("#meI").textContent = first(myName()); setMp(myColor()); $("#mpBtn").disabled = false;
   if (isAdmin(u.uid)) watchGate(err);
   $("#ac-cg").hidden = !isAdmin(u.uid); $("#ac-gp").hidden = !isAdmin(u.uid);
@@ -3536,10 +3585,10 @@ function renderLKC(){
   const bz = zhPick(d && d.z) || zhPick(r.zs), b = d ? {zh:bz || d.n, en:d.n, year:d.y, pmin:(d.p || [])[0], pmax:(d.p || [])[1], time:d.t, wt:d.w, cover:d.img, rank:d.k}
     : {zh:bz || r.en || "BGG #" + bid, en:r.en, year:r.year, rank:r.rank, cover:THUMB[bid] || ""};
   const card = (g, id) => `<div class="lkx">${coverHTML({id, zh:g.zh, cover:g.cover || ""}, "sm")}<span><b>${esc(g.zh)}</b><small>${esc([g.en && g.en !== g.zh ? g.en : "", g.year || "", players(g), g.time ? g.time + " 分鐘" : "", g.wt ? wl(g.wt) + " " + g.wt.toFixed(1) : "", rankTxt(g.rank)].filter(Boolean).join(" · ") || "沒有其他資料")}</small></span></div>`;
-  const canon = LEGACY[bid] || "bgg-" + bid, cn = recN(canon), other = Object.keys(C2B).filter(x => x !== cid && C2B[x] === bid);
-  const warns = [cn || shared[canon] ? `BGG 上的這款已經有人直接用 BGG 加過${cn ? `（${cn} 人有記錄）` : ""}。連過去後兩款的遊戲資料一樣，但評分和心得還是分開，各自留在原本那款。`
-      : CATI[canon] ? "這款是網站內建的遊戲：連過去後搜尋只會找到內建那款，但兩款的評分和心得還是分開算。" : "",
-    other.length ? `手動新增的「${other.map(cgName).join("」「")}」也連到這款。` : "",
+  const bv = LEGACY[bid] || "bgg-" + bid, cn = recN(bv), other = Object.keys(C2B).filter(x => x !== cid && C2B[x] === bid);
+  const warns = [cn || shared[bv] ? `BGG 上的這款已經有人直接用 BGG 加過${cn ? `（${cn} 人有記錄）` : ""}。連過去後會合成一款：大家的評分和心得一起算，每個人下次打開網站時，自己的記錄會自動搬過來；兩邊都有記錄的人會合成一筆（評分用最近改的那筆，心得和遊玩紀錄都留著）。搬過來的記錄之後取消連結也不會搬回去，請先確認是同一款。`
+      : CATI[bv] ? "這款是網站內建的遊戲：連過去後會併進內建那款，每個人下次打開網站時，自己的記錄會自動搬過去。" : "",
+    other.length ? `手動新增的「${other.map(cgName).join("」「")}」也連到這款，會一起合成一款。` : "",
     d === null ? "BGG 上這款的封面、人數這些資料還沒抓，連過去後會自動請 BGG 補，通常 1–2 小時內補上。" : ""].filter(Boolean);
   $("#lkT").textContent = "確認連到 BGG";
   $("#lkB").innerHTML = `<p class="lkl">${linkBid(cid) ? "現在連到的" : "朋友填的"}</p>${card(now, cid)}<p class="lkl">改用 BGG 的</p>${d === undefined ? '<p class="fine">讀取 BGG 資料中…</p>' : card(b, "bgg-" + bid)}

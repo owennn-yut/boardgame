@@ -454,6 +454,39 @@ with server() as url, sync_playwright() as p:
     ck("bggId" not in d and "fix" not in d and "3–6 人" in pg.inner_text("#intro") and pg.locator("#introLinkBtn").count() == 1, "取消連結：改回朋友填的資料", d)
     pg.context.close()
 
+    # BGG 版本也有人加過（使用者回報搜 got 出現兩款）：連到 BGG 後合成一款，每個人自己的記錄打開網站時自動搬過來
+    MERGE = """(() => { const s = window.BGB_MOCK._store, now = Date.now();
+      Object.assign(s['games/c-mgotfive'], {bggId: 453526, fix: ['bggId']});
+      s['games/bgg-453526'] = {zh: '五猜繽紛', en: 'Got Five!', by: 'u-ken'};
+      s['users/u-me/games/bgg-453526'] = {zh: '五猜繽紛', en: 'Got Five!', tags: ['燒腦'], played: true, plays: 1, log: [{d: '2026-12-01', w: 'shop', n: '桌遊店A', c: 1}], want: false, rating: 4, note: '另一筆心得', own: 'owned', price: 500, prio: 2, added: now - 999999, upd: now - 500000, cover: ''};
+      s['reviews/bgg-453526__u-me'] = {gameId: 'bgg-453526', uid: 'u-me', zh: '五猜繽紛', en: 'Got Five!', rating: 4, note: '另一筆心得', tags: ['燒腦'], played: true, want: false, upd: now - 500000, at: now - 900000, own: true};
+      s['users/u-ken/games/bgg-453526'] = {zh: '五猜繽紛', en: 'Got Five!', tags: [], played: true, plays: 3, want: false, rating: 5, note: '超好玩', prio: 2, added: 1, upd: now - 400000, cover: ''};
+      s['reviews/bgg-453526__u-ken'] = {gameId: 'bgg-453526', uid: 'u-ken', zh: '五猜繽紛', en: 'Got Five!', rating: 5, note: '超好玩', tags: [], played: true, want: false, upd: now - 400000, at: now - 800000};
+      s['users/u-me/games/__shelf'] = {played: ['bgg-453526', 'c-mgotfive', 'codenames'], want: [], upd: 1}; })()"""
+    pg = page(br, flags="window.__SEED=1;window.__CUSTOM=1", errors=errs)
+    pg.context.add_init_script(MERGE)
+    sign_in(pg, url); pg.wait_for_timeout(800)
+    gv = lambda *a: pg.evaluate("window.BGB_MOCK.get(" + json.dumps(list(a))[1:-1] + ")")
+    m, rv = gv("users", "u-me", "games", "c-mgotfive"), gv("reviews", "c-mgotfive__u-me")
+    ck(gv("users", "u-me", "games", "bgg-453526") is None and gv("reviews", "bgg-453526__u-me") is None, "我的兩筆記錄合成一筆，BGG 那筆拿掉")
+    ck(m["rating"] == 3.5 and "我的心得" in m["note"] and "另一筆心得" in m["note"] and m["plays"] == 2 and m["own"] == "owned" and m["price"] == 500 and "燒腦" in m["tags"], "合併：評分用最近改的、心得都留、場數和已購都在", m)
+    ck(rv and rv["rating"] == 3.5 and rv["at"] < rv["upd"] - 100000, "心得的時間用比較早的那則，不會跑到最新心得最上面", rv)
+    ck(gv("users", "u-me", "games", "__shelf")["played"] == ["c-mgotfive", "codenames"], "書櫃上的順序也換過去")
+    ck("合成一筆" in pg.inner_text("#tmsg"), "有提示說合併了", pg.inner_text("#tmsg"))
+    pg.click("#addBtn"); pg.fill("#a-q", "got"); pg.wait_for_timeout(1200)
+    ck(pg.locator("#a-res .have").count() == 1, "搜尋 got 只剩一款已在記錄裡")
+    pg.click("#add [data-close]"); pg.evaluate("location.hash='all'"); pg.wait_for_timeout(400)
+    pg.click("#grid [data-open='c-mgotfive']"); pg.wait_for_timeout(500)
+    ck("3 人評" in pg.inner_text("#ed .comm") and "超好玩" in pg.inner_text("#ed .comm"), "大家的評分合在一起（還沒搬的阿肯也算進來）", pg.inner_text("#ed .comm")[:80])
+    pg.context.close()
+    pg = page(br, flags="window.__CUSTOM=1;window.__UID='u-ken'", errors=errs)
+    pg.context.add_init_script(MERGE)
+    sign_in(pg, url, "all"); pg.wait_for_timeout(800)
+    k = gv("users", "u-ken", "games", "c-mgotfive")
+    ck(gv("users", "u-ken", "games", "bgg-453526") is None and k and k["rating"] == 5 and k["plays"] == 3 and gv("reviews", "c-mgotfive__u-ken")["note"] == "超好玩", "朋友只有 BGG 那筆：打開網站就搬過去，評分心得不變", k)
+    ck("3 人評" in pg.inner_text("#grid [data-open='c-mgotfive']"), "還沒打開網站的人兩邊都有記錄，也只算一個人", pg.inner_text("#grid [data-open='c-mgotfive']"))
+    pg.context.close()
+
     # 一般朋友：看到 BGG 的資料、可以改中文名，但看不到整理的入口、也改不了連結
     pg = page(br, flags="window.__CUSTOM=1;window.__UID='u-amy'", errors=errs)
     pg.context.add_init_script("""(() => { const s = window.BGB_MOCK._store; Object.assign(s['games/c-mgotfive'], {bggId: 453526, fix: ['bggId']});
