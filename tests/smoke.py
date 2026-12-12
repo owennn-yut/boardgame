@@ -1,5 +1,5 @@
 """主要功能的冒煙測試：python3 tests/smoke.py（需要 Python 的 playwright）。
-登入、記錄一款遊戲（評分區間、每場紀錄、還想再玩）、心得排序與分頁、遊戲幫手（起始玩家、計分板）、排名圖、書櫃開放給朋友看、使用說明。"""
+登入、記錄一款遊戲（評分區間、每場紀錄、還想再玩）、心得排序與分頁、遊戲幫手（起始玩家、計分板）、排名圖、書櫃開放給朋友看、管理者整理桌遊店、使用說明。"""
 import json, sys
 from playwright.sync_api import sync_playwright
 from helpers import server, launch, page, sign_in, Check, ROOT
@@ -497,6 +497,99 @@ with server() as url, sync_playwright() as p:
     sign_in(pg, url)
     pg.click("#addBtn"); pg.fill("#a-q", "喵喵咪呀"); pg.wait_for_timeout(1500)
     ck(pg.locator("#a-res [data-pick='bgg-262447']").count() == 1 and pg.locator("#a-res .gq").count() == 1 and "沒有你要的那款" in pg.inner_text("#a-res .gq"), "朋友存過之後，別人搜喵喵咪呀就找得到")
+    pg.context.close()
+
+    # 管理者整理桌遊店的名字（改名、合併、不顯示、拆開、復原）：只放對照，不改任何人的記錄
+    pg = page(br, flags="window.__SEED=1;window.__SHOPS=1", errors=errs)
+    pg.context.add_init_script("window.BGB_MOCK.admins = ['u-me']")
+    # my own record at 卡卡城
+    pg.context.add_init_script("""(() => { const s = window.BGB_MOCK._store; s['users/u-me/games/terraforming-mars'].log = [{d:'2026-12-01', w:'shop', n:'卡卡城', c:1}]; })()""")
+    sign_in(pg, url, "places")
+    pg.wait_for_timeout(500)
+    names = pg.locator(".pc h3").all_inner_texts()
+    ck(all(n in names for n in ["卡卡城", "卡卡城桌遊", "KKC", "asdf", "貓頭鷹桌遊"]), "五家店都在")
+    ck(pg.locator(".pc [data-ped]").count() == 5, "管理者每家桌遊店都有整理", pg.locator(".pc [data-ped]").count())
+    pg.screenshot(path="/tmp/v132-places.png", full_page=True)
+    pg.click(".pc:has(h3:text-is('卡卡城')) [data-ped]"); pg.wait_for_timeout(300)
+    pg.screenshot(path="/tmp/v132-tidy.png", full_page=False)
+    pg.click("#plB [data-plmg='shop|卡卡城桌遊']"); pg.wait_for_timeout(150)
+    ck(pg.locator("#plB [data-plmg='shop|卡卡城桌遊']").inner_text() == "確定合併", "第一下要確認")
+    pg.click("#plB [data-plmg='shop|卡卡城桌遊']"); pg.wait_for_timeout(400)
+    d = pg.evaluate("window.BGB_MOCK.get('places','s-卡卡城')")
+    ck(d and d["f"] == "卡卡城" and d["t"] == "卡卡城桌遊", "存了對照", d)
+    ck(pg.locator("#plB .plh b").inner_text() == "卡卡城桌遊", "視窗換成合併後那家", pg.locator("#plB .plh b").inner_text())
+    ck(pg.locator("#plB [data-plsp]").count() == 1, "列出合併進來的寫法")
+    pg.screenshot(path="/tmp/v132-merged.png")
+    # rename
+    pg.fill("#plN", "卡卡城桌遊店"); pg.click("#plRn"); pg.wait_for_timeout(400)
+    st = pg.evaluate("window.BGB_MOCK._store")
+    pls = {k: v for k, v in st.items() if k.startswith("places/")}
+    ck(len(pls) == 2 and all(v["t"] == "卡卡城桌遊店" for v in pls.values()), "改名後兩種寫法都對到新名字")
+    pg.click("#plD [data-close]"); pg.wait_for_timeout(300)
+    names = pg.locator(".pc h3").all_inner_texts()
+    ck("卡卡城桌遊店" in names and "卡卡城" not in names and "卡卡城桌遊" not in names, "地點頁只剩一家")
+    card = pg.locator(".pc:has(h3:text-is('卡卡城桌遊店'))")
+    ck(card.locator(".pg li").count() == 3, "合併後三款遊戲", card.locator(".pg li").count())
+    # merge KKC by typing existing name
+    pg.click(".pc:has(h3:text-is('KKC')) [data-ped]"); pg.wait_for_timeout(300)
+    pg.fill("#plN", "卡卡城桌遊店"); pg.click("#plRn"); pg.wait_for_timeout(400)
+    ck(pg.locator("#plB .plh b").inner_text() == "卡卡城桌遊店" and pg.locator("#plB [data-plsp]").count() == 3, "打另一家的名字就合併", pg.locator("#plB [data-plsp]").count())
+    pg.click("#plD [data-close]"); pg.wait_for_timeout(300)
+    # hide asdf
+    pg.click(".pc:has(h3:text-is('asdf')) [data-ped]"); pg.wait_for_timeout(300)
+    pg.click("#plB [data-plhd]"); pg.wait_for_timeout(100); pg.click("#plB [data-plhd]"); pg.wait_for_timeout(400)
+    ck(not pg.locator("#plD").evaluate("d => d.open"), "不顯示後關掉視窗")
+    names = pg.locator(".pc h3").all_inner_texts()
+    ck("asdf" not in names, "asdf 不見了")
+    ck(pg.locator("[data-plist]").count() == 1, "下面有整理過的店名")
+    pg.screenshot(path="/tmp/v132-hidden.png", full_page=True)
+    pg.click("[data-plist]"); pg.wait_for_timeout(300)
+    pg.screenshot(path="/tmp/v132-list.png")
+    pg.click("#plB [data-plsh]"); pg.wait_for_timeout(400)
+    ck(pg.evaluate("window.BGB_MOCK.get('places','s-asdf')") is None, "恢復顯示刪掉那筆")
+    pg.click("#plD [data-close]"); pg.wait_for_timeout(300)
+    ck("asdf" in pg.locator(".pc h3").all_inner_texts(), "asdf 回來了")
+    # split 卡卡城 back out
+    pg.click(".pc:has(h3:text-is('卡卡城桌遊店')) [data-ped]"); pg.wait_for_timeout(300)
+    rows = pg.locator("#plB .gtl").first.locator("li").all_inner_texts()
+    ck(len(rows) == 3 and any(r.startswith("KKC") for r in rows), "三種寫法都列出來，KKC 照原本的大小寫", rows)
+    pg.screenshot(path="/tmp/v132-names.png")
+    pg.click("#plB [data-plsp='卡卡城']"); pg.wait_for_timeout(400)
+    ck(pg.evaluate("window.BGB_MOCK.get('places','s-卡卡城')") is None, "拆開刪掉那筆")
+    pg.click("#plD [data-close]"); pg.wait_for_timeout(300)
+    names = pg.locator(".pc h3").all_inner_texts()
+    ck("卡卡城" in names and "卡卡城桌遊店" in names, "卡卡城變回自己一家")
+    # merge again for later checks
+    pg.click(".pc:has(h3:text-is('卡卡城')) [data-ped]"); pg.wait_for_timeout(300)
+    pg.click("#plB [data-plmg='shop|卡卡城桌遊店']"); pg.click("#plB [data-plmg='shop|卡卡城桌遊店']"); pg.wait_for_timeout(400)
+    pg.click("#plD [data-close]"); pg.wait_for_timeout(300)
+    # game page friend shops for azul
+    pg.goto(url + "#home"); pg.wait_for_timeout(300)
+    pg.evaluate("location.hash='#places'"); pg.wait_for_timeout(300)
+    pg.click(".pc:has(h3:text-is('卡卡城桌遊店')) [data-game='azul'], .pc:has(h3:text-is('卡卡城桌遊店')) [data-open='azul']"); pg.wait_for_timeout(500)
+    sh = pg.locator("#comm .shops").inner_text() if pg.locator("#comm .shops").count() else ""
+    ck("卡卡城桌遊店" in sh and "卡卡城（" not in sh, "遊戲頁朋友提到的桌遊店用新名字", sh)
+    pg.keyboard.press("Escape"); pg.wait_for_timeout(300)
+    # my own record editor shows canonical, save keeps raw
+    pg.goto(url + "#all"); pg.wait_for_timeout(500)
+    pg.click("#grid [data-open='terraforming-mars']"); pg.wait_for_timeout(500)
+    sel = pg.evaluate("[...document.querySelectorAll('#logList .lp, #firstList .lp')].map(s => s.selectedOptions[0] && s.selectedOptions[0].textContent)")
+    ck("卡卡城桌遊店" in sel, "編輯畫面地點顯示新名字", sel)
+    pg.click("#ed .df button[type=submit]")
+    pg.wait_for_timeout(500)
+    d = pg.evaluate("window.BGB_MOCK.get('users','u-me','games','terraforming-mars')")
+    ck(d["log"][0]["n"] == "卡卡城", "存檔後自己的記錄還是原本的寫法", d["log"])
+    store = pg.evaluate("Object.fromEntries(Object.entries(window.BGB_MOCK._store).filter(([k]) => k.startsWith('places/')))")
+    pg.context.close()
+    # friend (not admin) sees canonical names, no edit buttons, can't write
+    pg = page(br, flags="window.__SEED=1;window.__SHOPS=1;window.__UID='u-amy'", errors=errs)
+    pg.context.add_init_script("window.BGB_MOCK.admins = ['u-me']; (() => { const s = window.BGB_MOCK._store; Object.assign(s, " + json.dumps(store, ensure_ascii=False) + "); })()")
+    sign_in(pg, url, "places"); pg.wait_for_timeout(600)
+    names = pg.locator(".pc h3").all_inner_texts()
+    ck("卡卡城桌遊店" in names and "KKC" not in names and "卡卡城" not in names, "朋友看到整理過的名字", names)
+    ck(pg.locator("[data-ped], [data-plist]").count() == 0, "朋友沒有整理按鈕")
+    r = pg.evaluate("window.BGB_MOCK.commit([{t:'set', p:['places','s-x'], data:{f:'x', t:'y'}}]).then(() => 'ok', e => e.code)")
+    ck(r == "permission-denied", "朋友不能改", r)
     pg.context.close()
     br.close()
 

@@ -7,6 +7,7 @@
 //   window.__CUSTOM = 1    小美手動新增的「Got Five」（BGG 上有：五猜繽紛 453526，測管理者連到 BGG）和阿肯的「家庭自創卡牌」
 //   window.__FAIL = 'auth/xxx'  Google 登入失敗
 //   window.__FSHELF = 1    小美多玩過幾款、書櫃有自己排的順序（測朋友的書櫃）
+//   window.__SHOPS = 1     朋友把同一家店打成「卡卡城／卡卡城桌遊／KKC」，還有一家「asdf」（測管理者整理桌遊店）
 // 讀資料：await window.BGB_MOCK.get('users','u-me','games','orloj')
 window.BGB_MOCK = (() => {
   const store = {}, listeners = []; let authCb = null, user = null;
@@ -32,6 +33,11 @@ window.BGB_MOCK = (() => {
     store['games/c-nfamily'] = {zh: '家庭自創卡牌', en: '', year: null, pmin: 2, pmax: 4, time: 15, wt: null, by: 'u-ken'};
     store['users/u-me/games/c-mgotfive'] = {zh: 'Got Five', en: '', tags: [], played: true, plays: 2, last: '', want: false, rating: 3.5, note: '我的心得', own: '', price: null, bought: '', shop: '', budget: null, prio: 2, added: now, upd: now, cover: ''};
     store['reviews/c-mgotfive__u-me'] = {gameId: 'c-mgotfive', uid: 'u-me', zh: 'Got Five', en: '', rating: 3.5, note: '我的心得', tags: [], played: true, want: false, upd: now, at: now};
+  }
+  if (window.__SHOPS) {   // 朋友把同一家店打成不同名字（測管理者整理桌遊店）
+    store['reviews/azul__u-amy'] = {gameId: 'azul', uid: 'u-amy', zh: '花磚物語', en: 'Azul', rating: 4, note: '', tags: [], played: true, want: false, upd: now - 9000, shops: [{n: '卡卡城', c: 2}]};
+    store['reviews/codenames__u-ken'] = {gameId: 'codenames', uid: 'u-ken', zh: '機密代號', en: 'Codenames', rating: 3.5, note: '', tags: [], played: true, want: false, upd: now - 8000, shops: [{n: '卡卡城桌遊', c: 1}, {n: 'asdf', c: 1}], has: ['KKC']};
+    store['reviews/barrage__u-amy'].shops = [{n: '貓頭鷹桌遊', c: 3}];
   }
   if (window.__FSHELF) {
     const fr = (id, zh, o) => { store['reviews/' + id + '__u-amy'] = Object.assign({gameId: id, uid: 'u-amy', zh, en: '', rating: null, note: '', tags: [], played: true, want: false, upd: now - 50000}, o); };
@@ -69,6 +75,8 @@ window.BGB_MOCK = (() => {
         if (o.t === 'del' && p.startsWith('reviews/') && !p.endsWith('__' + user.uid)) throw Object.assign(new Error('perm'), {code: 'permission-denied'});
         const adm = (window.BGB_MOCK.admins || []).includes(user.uid), perm = () => { throw Object.assign(new Error('perm'), {code: 'permission-denied'}); };
         if (p.startsWith('config/') && !adm) perm();
+        // places（管理者整理過的桌遊店名字）：只有管理者能改，欄位要在規則的名單裡
+        if (p.startsWith('places/') && (!adm || (o.t === 'set' && (Object.keys(o.data).some(k => !['f', 't', 'h', 'by', 'upd'].includes(k)) || !o.data.f || o.data.f.length > 40 || (o.data.t || '').length > 40)))) perm();
         // games：欄位要在 validGame 的名單裡；fix（管理者固定的欄位，含連到 BGG 的 bggId）和 fix 裡的欄位只有管理者能改
         if (o.t === 'set' && p.startsWith('games/')) {
           const GK = ['zh', 'en', 'year', 'pmin', 'pmax', 'best', 'best2', 'time', 'wt', 'cats', 'mechs', 'cover', 'desc', 'bggId', 'fix', 'by', 'eby', 'eupd'], old = store[p];
