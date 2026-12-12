@@ -51,13 +51,17 @@ service cloud.firestore {
     }
 
     // 管理者整理過的桌遊店名字：f＝記錄裡的寫法，t＝大家看到的名字，h＝不顯示。
-    // 只改網站上顯示的名字，不會動到任何人的記錄；朋友讀得到，只有管理者能改
+    // 店家資訊（管理者手填）：map＝Google 地圖連結、addr 地址、hours 營業時間、fee 費用、tel 電話、memo 備註
+    // 只改網站上顯示的內容，不會動到任何人的記錄；朋友讀得到，只有管理者能改
     match /places/{pid} {
       allow read: if member();
       allow create, update: if isAdmin()
-        && request.resource.data.keys().hasOnly(['f', 't', 'h', 'by', 'upd'])
+        && request.resource.data.keys().hasOnly(['f', 't', 'h', 'by', 'upd', 'map', 'addr', 'hours', 'fee', 'tel', 'memo'])
         && request.resource.data.f is string && request.resource.data.f.size() > 0 && request.resource.data.f.size() <= 40
         && optStr(request.resource.data, 't', 40)
+        && optStr(request.resource.data, 'map', 1000) && optStr(request.resource.data, 'addr', 120)
+        && optStr(request.resource.data, 'hours', 300) && optStr(request.resource.data, 'fee', 300)
+        && optStr(request.resource.data, 'tel', 30) && optStr(request.resource.data, 'memo', 300)
         && (!('h' in request.resource.data) || request.resource.data.h is bool)
         && (!('upd' in request.resource.data) || request.resource.data.upd is number);
       allow delete: if isAdmin();
