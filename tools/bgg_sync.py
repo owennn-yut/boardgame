@@ -240,7 +240,11 @@ def run_versions(token):
     found = {}
     for i in range(0, len(need), 20):
         if i: time.sleep(5)
-        found.update(parse_versions(fetch(need[i:i + 20], token, VAPI)))
+        xml = fetch(need[i:i + 20], token, VAPI)
+        got = parse_versions(xml)
+        if len(got) < len(need[i:i + 20]):      # 有查不到的：把 BGG 回的開頭印在紀錄裡，方便看格式
+            print("BGG 版本回傳（開頭）：", xml[:1500].decode("utf-8", "replace"))
+        found.update(got)
     for v in need:                              # 查不到的也記下來（遊戲編號 0），網站就會說 BGG 查不到
         vers[str(v)] = found.get(str(v), [0, ""]) + [q[v]]
     dump("data/bgg-versions.json", dict(sorted(vers.items(), key=lambda kv: int(kv[0]))))
