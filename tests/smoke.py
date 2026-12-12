@@ -279,7 +279,7 @@ with server() as url, sync_playwright() as p:
     ck(shelf().get("played") == order() and order()[0] != "terraforming-mars", "整理完成馬上同步，朋友看到的順序跟著改", [order(), shelf().get("played")])
     pg.evaluate("location.hash='friends'"); pg.wait_for_timeout(400)
     ppl = pg.eval_on_selector_all(".fsh b", "e => e.map(x => x.textContent)")
-    ck(ppl == ["小美"] and "玩過 4・想玩 3" in pg.inner_text(".fsh") and "開放中" in pg.inner_text(".fshme"), "朋友分頁列出開放書櫃的朋友（阿肯沒開放）", ppl)
+    ck(ppl == ["小美"] and pg.inner_text(".fsh small >> nth=0") == "玩過 4" and pg.inner_text(".fsh small >> nth=1") == "想玩 3" and "開放中" in pg.inner_text(".fshme"), "朋友分頁列出開放書櫃的朋友（阿肯沒開放）", ppl)
     pg.click(".fsh"); pg.wait_for_timeout(600)
     rows = pg.evaluate("[...document.querySelectorAll('.fshv .rshelf')].map(r => [...r.children].map(b => b.dataset.game))")
     ck(pg.evaluate("location.hash") == "#fs/u-amy" and "小美的書櫃" in pg.inner_text(".fshh") and pg.locator("#tabs a[aria-current]").inner_text().startswith("朋友"), "點朋友打開他的書櫃，上面「朋友」亮著")

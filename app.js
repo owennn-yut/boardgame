@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "129";
+const APP_VERSION = "130";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -718,7 +718,7 @@ function shelfPeople(){
 function fshelfPanel(){
   if (!shelvesOK) return "";
   const L = shelfPeople(), on = me && shOpen(me.uid);
-  return `<section class="panel"><h2>朋友的書櫃</h2>${L.length ? `<div class="fshl">${L.map(e => `<a class="fsh" href="#fs/${encodeURIComponent(e.uid)}"><i class="av" style="${avStyle(e.uid)}">${esc(first(nameOf(e.uid)))}</i><span><b>${esc(nameOf(e.uid))}</b><small>玩過 ${e.p}${e.w ? `・想玩 ${e.w}` : ""}</small></span></a>`).join("")}</div>` : '<p class="hint">還沒有朋友開放書櫃。</p>'}<p class="hint fshme">${on ? '你的書櫃開放中，不想給人看可以到<a href="#home">總覽</a>書櫃下面取消打勾。' : '你的書櫃沒有開放，到<a href="#home">總覽</a>書櫃下面打勾，朋友就看得到。'}</p></section>`;
+  return `<section class="panel"><h2>朋友的書櫃</h2>${L.length ? `<div class="fshl">${L.map(e => `<a class="fsh" href="#fs/${encodeURIComponent(e.uid)}"><i class="av" style="${avStyle(e.uid)}">${esc(first(nameOf(e.uid)))}</i><b>${esc(nameOf(e.uid))}</b><small>玩過 ${e.p}</small>${e.w ? `<small>想玩 ${e.w}</small>` : ""}</a>`).join("")}</div>` : '<p class="hint">還沒有朋友開放書櫃。</p>'}<p class="hint fshme">${on ? '你的書櫃開放中，不想給人看可以到<a href="#home">總覽</a>書櫃下面取消打勾。' : '你的書櫃沒有開放，到<a href="#home">總覽</a>書櫃下面打勾，朋友就看得到。'}</p></section>`;
 }
 let FSU = "";
 function renderFShelf(){
