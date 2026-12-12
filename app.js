@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "142";
+const APP_VERSION = "143";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -1197,7 +1197,7 @@ function plNames(k){
   return out;
 }
 const plName = k => (PLC.get(k) && PLC.get(k).name) || shopCanon((plNames(k).values().next().value) || k.slice(5));
-function openPL(k){ PLM = k; plArm = ""; plD.showModal(); paintPL(); plD.querySelector(".db").scrollTop = 0; }
+function openPL(k){ PLM = k; plArm = ""; PLG = null; plD.showModal(); paintPL(); plD.querySelector(".db").scrollTop = 0; }
 function plInfo(p){ return p ? [p.rows.size ? p.rows.size + " 款" : "", p.been ? "我去過" : "", p.fusers && p.fusers.size ? `朋友 ${p.fusers.size} 人提到` : ""].filter(Boolean).join("・") : ""; }
 function paintPL(){
   if (!plD.open || !amAdmin()) return;
@@ -1228,6 +1228,7 @@ function paintPL(){
      <label>電話<input id="plI-tel" maxlength="${INF.tel}" value="${esc(inf.tel || "")}" inputmode="tel" autocomplete="off" placeholder="例如：02-1234-5678"></label>
      <label>備註<textarea id="plI-memo" rows="2" maxlength="${INF.memo}" placeholder="例如：要先訂位、有低消、可以帶外食">${esc(inf.memo || "")}</textarea></label>
     </div>
+    <div class="row"><button type="button" class="btn ghost" id="plG">用 Google 帶入</button></div><div id="plGR">${plgHTML()}</div>
     <div class="row"><button type="button" class="btn" id="plIs">儲存店家資訊</button><a class="lnk" href="${esc(mapHref(name, inf))}" target="_blank" rel="noopener">在 Google 地圖看 ↗</a></div>
     ${alias.length ? `<h4>這些寫法都算這家</h4><p class="fine">大家記錄裡的寫法。拆開後會變回自己一家。</p><ul class="gtl">${S.has(c) ? `<li><span><b>${esc(S.get(c))}</b><small>${S.get(c) === name ? "現在用的名字" : "現在顯示成「" + esc(name) + "」"}</small></span></li>` : ""}${alias.map(([ak, f]) => `<li><span><b>${esc(f)}</b></span><button type="button" class="btn ghost" data-plsp="${esc(ak)}">${S.has(c) || alias.length > 1 ? "拆開" : "改回這個名字"}</button></li>`).join("")}</ul>` : ""}
     <h4>改名</h4>
@@ -1263,8 +1264,57 @@ async function plRun(ops, ok){
   try { await waitCloud(api.commit(ops)); if (ok) toast(ok); return true; }
   catch (x) { console.error(x); toast(gateWhy(x) + "，沒有存到，請再按一次"); paintPL(); return false; }
 }
+/* 用 Google 帶入：管理者用自己設定的 Places API (New) 金鑰（config/gplaces，只有管理者讀得到）查店家。
+   每按一次搜尋才查一次（Text Search 帶電話和營業時間算 Enterprise，每月前 1,000 次免費），結果先填進表單，管理者確認後才存 */
+let GKEY = "", PLG = null;
+const GFIELDS = "places.displayName,places.formattedAddress,places.googleMapsUri,places.nationalPhoneNumber,places.regularOpeningHours.weekdayDescriptions";
+// Google 的「星期一: 14:00 – 23:00」×7 → 連續一樣的併起來：「週一至週五 14:00–23:00」
+function hoursText(L){
+  const out = [];
+  for (const s of L || []) {
+    const m = String(s).match(/^([^:：]{1,6})[:：]\s*(.*)$/), d = m ? m[1].replace(/^星期/, "週") : String(s), t = m ? m[2].replace(/\s*[–-]\s*/g, "–").replace(/\u2009|\u202f/g, " ").trim() : "";
+    const last = out[out.length - 1]; if (last && last.t === t) last.d.push(d); else out.push({d:[d], t});
+  }
+  return out.map(g => (g.d.length > 2 ? g.d[0] + "至" + g.d[g.d.length - 1] : g.d.join("、")) + (g.t ? " " + g.t : "")).join("\n").slice(0, INF.hours);
+}
+const gAddr = a => String(a || "").replace(/^\d{3,6}/, "").replace(/^台灣/, "").trim().slice(0, INF.addr);
+async function gSearch(q){
+  const r = await fetch("https://places.googleapis.com/v1/places:searchText", {method:"POST", headers:{"Content-Type":"application/json", "X-Goog-Api-Key":GKEY, "X-Goog-FieldMask":GFIELDS},
+    body:JSON.stringify({textQuery:q, languageCode:"zh-TW", regionCode:"TW", pageSize:5})});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error("google"), {status:r.status, msg:(j.error && j.error.message) || ""});
+  return (j.places || []).map(p => ({n:(p.displayName && p.displayName.text) || "", addr:gAddr(p.formattedAddress), map:mapUrl(p.googleMapsUri || ""), tel:s0(p.nationalPhoneNumber, INF.tel), hours:hoursText(p.regularOpeningHours && p.regularOpeningHours.weekdayDescriptions)}));
+}
+const gWhy = x => x.status === 429 ? "今天的查詢次數用完了（Google Cloud 設的每日上限），明天再試。"
+  : x.status === 403 || x.status === 400 ? "Google 拒絕了：金鑰不對、Places API (New) 沒有開，或金鑰沒有允許這個網站。" + (x.msg ? "（" + x.msg + "）" : "")
+  : x.status ? "Google 回應錯誤（" + x.status + "）" + (x.msg ? "：" + x.msg : "") : "連不到 Google，請再試一次。";
+function plgHTML(){
+  if (!PLG) return "";
+  const {q, list, err, busy} = PLG;
+  return `<div class="plg"><div class="row"><input id="plGQ" value="${esc(q)}" maxlength="80" autocomplete="off" enterkeyhint="search" aria-label="在 Google 地圖搜尋" style="flex:1 1 160px"><button type="button" class="btn ghost" id="plGS"${busy ? " disabled" : ""}>${busy ? "搜尋中…" : "搜尋"}</button></div>
+    ${err ? `<p class="err">${esc(err)}</p>` : ""}
+    ${list ? `<ul class="gtl">${list.map((g, i) => `<li><span><b>${esc(g.n)}</b><small>${esc([g.addr, g.tel].filter(Boolean).join("・") || "Google 上沒有地址")}</small></span><button type="button" class="btn" data-plgi="${i}">帶入</button></li>`).join("") || '<li class="none">Google 地圖找不到，換個關鍵字試試（例如加上地區）。</li>'}</ul>` : ""}
+    <p class="fine">每按一次搜尋算一次查詢。帶入會填地址、電話、營業時間和地圖連結，費用和備註還是手填。</p></div>`;
+}
+const paintPLG = () => { const b = $("#plGR"); if (b) b.innerHTML = plgHTML(); };
+async function runPLG(){
+  if (!PLG || PLG.busy) return;
+  const q = (($("#plGQ") && $("#plGQ").value) || PLG.q).trim(); if (!q) return;
+  PLG = {q, busy:true}; paintPLG();
+  try { PLG = {q, list:await gSearch(q)}; } catch (x) { console.warn(x); PLG = {q, err:gWhy(x)}; }
+  paintPLG();
+}
 plD.addEventListener("click", async e => {
   const t = e.target;
+  if (t.closest("#plG")) {
+    if (!GKEY) { toast("先到「我的帳號」設定 Google 地點 API 金鑰"); return; }
+    const name = plName(PLM); PLG = {q:/桌遊|board/i.test(name) ? name : name + " 桌遊"}; paintPLG(); runPLG(); return; }
+  if (t.closest("#plGS")) { runPLG(); return; }
+  const gi = t.closest("[data-plgi]");
+  if (gi && PLG && PLG.list) { const g = PLG.list[+gi.dataset.plgi]; if (!g) return;
+    for (const [f, v] of [["map", g.map], ["addr", g.addr], ["tel", g.tel], ["hours", g.hours]]) if (v) $("#plI-" + f).value = v;
+    PLG = null; paintPLG(); $("#plI-map").closest(".plf").scrollIntoView({block:"nearest"});
+    toast(`帶入「${g.n}」的資料了，看過沒問題再按「儲存店家資訊」`); return; }
   const is = t.closest("#plIs");
   if (is) { const k = PLM, c = k.slice(5), a = PL.get(c), name = plName(k), info = {};
     for (const [f, n] of Object.entries(INF)) { const v = $("#plI-" + f).value.trim().slice(0, n); if (v) info[f] = v; }
@@ -1307,7 +1357,7 @@ plD.addEventListener("click", async e => {
     plWrite(ops, ak, {f:a.f, h:a.h, info:a.info}); un.disabled = true;
     await plRun(ops, `「${a.f}」復原了`); paintPL(); return; }
 });
-plD.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "plN") { e.preventDefault(); $("#plRn").click(); } });
+plD.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "plN") { e.preventDefault(); $("#plRn").click(); } if (e.key === "Enter" && e.target.id === "plGQ") { e.preventDefault(); runPLG(); } });
 // 我自己的記錄裡有沒有這家（設成不顯示後，自己的地點頁還看得到）
 const rawMine = c => Object.values(mine).some(g => [...(g.log || []), ...(g.avail || [])].some(x => x.w === "shop" && shk(shopCanon(x.n)) === c));
 function renderFriends(){
@@ -3198,7 +3248,7 @@ function signedOut(){
   setMp(MP0); $("#mpBtn").disabled = true;
   me = null; madeProfile = false; mine = {}; SHELF = {played:[], want:[]}; arr = null; SHELVES = {}; shelvesOK = shelvesErr = false; clearTimeout(shSyncT); reviews = {}; profiles = {}; shared = {}; COMM = {}; C2B = {}; B2C = {}; ready = {mine:false, rev:false}; online = false;
   document.querySelectorAll(".in-only").forEach(x => { x.hidden = true; });
-  $("#gateBand").hidden = true; REQS = {}; MEMBERS = {}; INVITE = ""; PL = new Map(); $("#meBtn").classList.remove("dot"); $("#ac-gate").hidden = true; $("#ac-cg").hidden = true;
+  $("#gateBand").hidden = true; REQS = {}; MEMBERS = {}; INVITE = ""; PL = new Map(); GKEY = ""; $("#meBtn").classList.remove("dot"); $("#ac-gate").hidden = true; $("#ac-cg").hidden = true; $("#ac-gp").hidden = true;
   $("#authBand").hidden = false; $("#shelfBand").hidden = true; $("#view").innerHTML = ""; warn(""); setMode();
   renderDemo();
 }
@@ -3267,11 +3317,12 @@ function startApp(u){
   subs.push(api.watchGames(o => { const n = {}; for (const k in o) if (okId(k)) n[k] = normMeta(o[k]); shared = n; if (relink()) { refresh(); paintCG(); } }, err));
   $("#meN").textContent = myName(); $("#meI").textContent = first(myName()); setMp(myColor()); $("#mpBtn").disabled = false;
   if (isAdmin(u.uid)) watchGate(err);
-  $("#ac-cg").hidden = !isAdmin(u.uid);
+  $("#ac-cg").hidden = !isAdmin(u.uid); $("#ac-gp").hidden = !isAdmin(u.uid);
   route();
 }
 // 管理者：看申請和朋友名單（我的帳號裡），有人申請時頭像上出現紅點
 function watchGate(err){
+  api.get("config", "gplaces").then(v => { GKEY = s0(v && v.key, 100); paintGP(); }).catch(e => console.error(e));
   api.get("config", "gate").then(g => { GATE = {on:!!(g && g.on)}; paintGate(); }).catch(e => console.error(e));
   api.get("config", "invite").then(v => { INVITE = (v && v.code) || ""; paintGate(); }).catch(e => console.error(e));
   api.get("config", "removed").then(v => { REMOVED = new Set((v && v.uids) || []); paintGate(); }).catch(e => console.error(e));
@@ -3407,6 +3458,22 @@ function paintCG(){
   $("#cgL").innerHTML = h;
 }
 $("#cg-open").addEventListener("click", openCG);
+// 管理者：Google 地點 API 金鑰（config/gplaces，只有管理者讀得到）
+function paintGP(){
+  if (!me || !amAdmin()) return;
+  $("#gp-st").textContent = GKEY ? `已設定（結尾 ${GKEY.slice(-4)}），整理桌遊店時可以「用 Google 帶入」。` : "還沒設定。";
+  $("#gp-del").hidden = !GKEY;
+}
+async function saveGP(key){
+  try { await waitCloud(api.commit([{t:"set", p:["config", "gplaces"], data:{key, upd:Date.now()}}])); GKEY = key; $("#gp-key").value = ""; paintGP(); toast(key ? "金鑰存好了，只有管理者讀得到" : "已拿掉金鑰"); }
+  catch (x) { console.error(x); toast(gateWhy(x) + "，沒有存到，請再按一次"); }
+}
+$("#gp-save").addEventListener("click", () => {
+  const k = $("#gp-key").value.trim();
+  if (!/^[A-Za-z0-9_-]{20,100}$/.test(k)) { toast("金鑰看起來不對：通常是 AIza 開頭、39 個英數字"); return; }
+  saveGP(k);
+});
+$("#gp-del").addEventListener("click", () => saveGP(""));
 cgD.addEventListener("click", async e => {
   const tb = e.target.closest("[data-cgtab]"); if (tb) { CGTAB = tb.dataset.cgtab; cgArm = ""; paintCG(); return; }
   const pk = e.target.closest("[data-cgpick]"); if (pk) { openLink(pk.dataset.cgpick, +pk.dataset.bid); return; }

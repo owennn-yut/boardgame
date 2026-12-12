@@ -1,5 +1,5 @@
 """檢查每個分頁在常見手機寬度下，有沒有東西超出畫面、或多出可以左右滑的區塊：python3 tests/overflow.py"""
-import sys
+import json, sys
 from playwright.sync_api import sync_playwright
 from helpers import server, launch, page, sign_in, Check
 
@@ -69,6 +69,9 @@ with server() as url, sync_playwright() as p:
         # 管理者整理手動新增的遊戲：我的帳號、清單（待整理／已連到 BGG）、連到 BGG 的搜尋和確認、遊戲頁的按鈕
         pg = page(br, width=w, flags="window.__SEED=1;window.__CUSTOM=1;window.__SHOPS=1", errors=errs)
         pg.context.add_init_script("window.BGB_MOCK.admins = ['u-me']; window.BGB_MOCK._store['reviews/codenames__u-ken'].shops.push({n: '超級長的桌遊店名字台北信義區分店二樓靠窗那一家BoardGameCafe', c: 1})")
+        pg.context.add_init_script("window.BGB_MOCK._store['config/gplaces'] = {key: 'AIzaSyTestKey1234567890abcdefghijklmn'}")
+        pg.context.route("https://places.googleapis.com/**", lambda r: r.fulfill(status=200, content_type="application/json", headers={"Access-Control-Allow-Origin": "*"}, body=json.dumps({"places": [
+            {"displayName": {"text": "超級長的桌遊店名字台北信義區分店二樓靠窗那一家BoardGameCafe"}, "formattedAddress": "110台灣台北市信義區松仁路一百二十三巷四十五弄六十七號八樓之九", "googleMapsUri": "https://maps.google.com/?cid=1", "nationalPhoneNumber": "02 2345 6789"}]}, ensure_ascii=False)))
         sign_in(pg, url)
         pg.click("#meBtn"); pg.wait_for_timeout(1200)
         scan = lambda sel, nm: (lambda r: ck(not r["out"] and not r["tracks"], f"{w} {nm}", "" if not r["out"] and not r["tracks"] else r))(pg.evaluate(SCAN + f"('{sel}')"))
@@ -100,6 +103,8 @@ with server() as url, sync_playwright() as p:
         pg.fill("#plI-addr", "台北市大安區復興南路一段一百二十三巷四十五弄六十七號八樓之九"); pg.fill("#plI-hours", "週一至週五 14:00–23:00（最後入場 22:00）週末與國定假日 12:00–24:00"); pg.fill("#plI-fee", "平日 100 元／人，假日 150 元／人，計時 50 元／小時，包場另計 VeryLongEnglishWordWithoutSpaces"); pg.fill("#plI-tel", "(02) 2345-6789 #123")
         pg.click("#plIs"); pg.wait_for_timeout(400)
         scan("#plD *", "整理桌遊店（填了店家資訊）")
+        pg.click("#plG"); pg.wait_for_timeout(500)
+        scan("#plD *", "整理桌遊店（Google 帶入的搜尋結果）")
         pg.click("#plD [data-close]"); pg.wait_for_timeout(200)
         scan("body *", "地點（有店家資訊的卡片）")
         pg.click(".pc:has(h3:text-is('卡卡城')) [data-ped]"); pg.wait_for_timeout(300)

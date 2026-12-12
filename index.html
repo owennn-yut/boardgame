@@ -379,7 +379,7 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area
 .pfx{margin:16px 0 0;color:var(--mute);font-size:13px;line-height:1.6}.pfx .lnk{display:block;min-height:40px;padding:6px 0;font-size:14px}
 .plh{display:flex;gap:12px;align-items:center;margin:8px 0 4px;padding:10px 12px;border-radius:12px;background:var(--soft)}.plh>div{min-width:0}.plh b{display:block;font-size:18px;overflow-wrap:anywhere}.plh small{display:block;color:var(--mute);font-size:13px}
 .pinf{padding:8px 0 6px;border-bottom:1px solid var(--line);font-size:13px}.pinf dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 10px;margin:0 0 2px}.pinf dt{color:var(--mute);font-weight:700}.pinf dd{margin:0;white-space:pre-line;overflow-wrap:anywhere}.pinf a{color:var(--red);font-weight:700}.pmap{display:inline-flex;align-items:center;min-height:36px;text-decoration:none}
-.plf{display:grid;gap:10px;margin-top:10px}.plf textarea{min-height:64px}#plD .row .lnk{text-decoration:none}
+.plf{display:grid;gap:10px;margin-top:10px}.plg{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--soft)}.plg .gtl li{background:var(--card)}.plg .err{margin-top:6px}.plg .row{margin-top:0}.plf textarea{min-height:64px}#plD .row .lnk{text-decoration:none}
 #plD h4{margin:18px 0 0;font-size:15px}#plD h4 small{color:var(--mute);font-weight:400;margin-left:4px}#plD .fine{margin:4px 0 0}#plD .row{margin-top:8px}#plD .gtl{margin-top:8px}#plD .gtl li span{flex:1 1 140px}#plD .gtl b{overflow-wrap:anywhere}
 .fl .fine{font-size:13px;color:var(--mute)}
 .pg{list-style:none;margin:4px 0 0;padding:0}
@@ -978,6 +978,7 @@ body[data-view=tools] .srch{display:none}
    <p>評分、心得和桌遊店是公開給朋友的；日期、誰家、價格這類個人資料只有你看得到。</p>
    <p><b>只讓朋友使用：</b>管理者可以在「我的帳號」打開這個設定。打開後，不在朋友名單裡的人登入，只會看到加入畫面：輸入朋友給的邀請碼就能馬上加入，或按「請管理者核准」等管理者同意。打開之前就在用的人會自動加進名單，不受影響。管理者也可以在那裡換邀請碼、按「分享邀請連結」直接傳到 LINE 或其他 App（朋友點連結登入就會自動加入）、核准或拒絕申請、把人移出名單。被移出的人之後關掉再打開限制也不會被自動加回來，要用邀請碼或等核准；有人申請時，右上角頭像會出現紅點。</p>
    <p><b>桌遊店資訊：</b>地點頁每家桌遊店都有「在 Google 地圖看」，點了會打開 Google 地圖（管理者沒貼連結時，用店名搜尋）。管理者在桌遊店右上角按「整理」，可以貼上 Google 地圖的分享連結，手填地址、營業時間、費用、電話和備註，大家在地點頁都看得到；費用和營業時間照店家公告填，有變動請告訴管理者。改名或合併時，店家資訊會跟著搬過去。</p>
+   <p><b>用 Google 帶入：</b>管理者在「我的帳號」設定 Google 地點 API 金鑰後，整理視窗的店家資訊會多一個「用 Google 帶入」：用店名搜尋 Google 地圖，選對那一家按「帶入」，地址、電話、營業時間和地圖連結就會填好（費用和備註還是手填），看過沒問題再按「儲存店家資訊」。每按一次搜尋算一次查詢，只有管理者能用；金鑰只有管理者讀得到，並在 Google Cloud 設了每日上限。</p>
    <p><b>整理桌遊店：</b>桌遊店的名字是每個人自己打的，同一家店常被打成不同名字（錯字、簡稱、英文名）。管理者在「地點」分頁每家桌遊店右上角按「整理」：可以改名、合併到另一家（名字用那家的），或設成不顯示（不是桌遊店、或打錯又沒有正確的店可以併）。只改大家在網站上看到的店名，每個人自己的記錄不會被改；之後有人再打同樣的錯字，也會自動算進正確的那家。合併錯了，在那家店的「整理」裡按「拆開」；地點頁最下面的「整理過的店名」可以看全部整理過的名字，按「復原」或「恢復顯示」就變回原樣。設成不顯示的店，朋友的地點頁、遊戲頁和輸入店名的建議都不會出現，記過的人自己的地點頁還看得到。</p>
    <table class="ht"><thead><tr><th>資料</th><th>誰看得到</th></tr></thead><tbody>
     <tr><td>暱稱、米寶顏色</td><td>朋友</td></tr>
@@ -1048,6 +1049,13 @@ body[data-view=tools] .srch{display:none}
    <p class="fine" id="cg-st"></p>
    <div class="row"><button type="button" class="btn ghost" id="cg-open">整理手動新增的遊戲</button></div>
   </section>
+  <section class="fs" id="ac-gp" hidden>
+   <h3>Google 地點 API 金鑰<small>管理者才看得到這一區</small></h3>
+   <p class="fine">整理桌遊店時按「用 Google 帶入」，會用這把金鑰查地址、電話、營業時間和地圖連結。只有管理者讀得到。請在 Google Cloud 把金鑰限定只能從這個網站使用、只能呼叫 Places API (New)，並設每日上限，用量就不會失控。</p>
+   <p class="fine" id="gp-st"></p>
+   <div class="row"><input id="gp-key" type="password" maxlength="100" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="貼上金鑰（AIza 開頭）" aria-label="Google 地點 API 金鑰" style="flex:1 1 180px"><button type="button" class="btn" id="gp-save">儲存</button></div>
+   <button type="button" class="lnk" id="gp-del" hidden>拿掉金鑰</button>
+  </section>
   <section class="fs"><h3>使用者 ID<small>設定管理者時用得到</small></h3><div class="row"><code class="uid" id="ac-uid"></code><button type="button" class="lnk" id="ac-uidcp">複製</button></div></section>
   <section class="fs"><div class="row"><button type="button" class="btn ghost" data-help>使用說明</button><button type="button" class="btn ghost" id="ac-out">登出</button></div></section>
  </div>
@@ -1101,6 +1109,6 @@ body[data-view=tools] .srch{display:none}
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
-<script type="module" src="app.js?v=142"></script>
+<script type="module" src="app.js?v=143"></script>
 </body>
 </html>

@@ -769,6 +769,55 @@ with server() as url, sync_playwright() as p:
     r = pg.evaluate("window.BGB_MOCK.saveProfile('u-me', {name:'x', created:1, upd:1, bga:'a', bgaId:'12ab'}).then(() => 'ok', e => e.code)")
     ck(r == "permission-denied", "個人頁編號不是數字存不進去（跟規則一樣）", r)
     pg.context.close()
+
+    # 用 Google 帶入（管理者自己的 Places API 金鑰，存在只有管理者讀得到的 config/gplaces）：測試環境模擬 Google 的回應
+    pg = page(br, flags="window.__SEED=1;window.__SHOPS=1", errors=errs)
+    pg.context.add_init_script("window.BGB_MOCK.admins = ['u-me']")
+    greq, gmode = [], {"s": 200}
+    WD = ["星期一: 14:00 – 23:00", "星期二: 14:00 – 23:00", "星期三: 14:00 – 23:00", "星期四: 14:00 – 23:00", "星期五: 14:00 – 24:00", "星期六: 12:00 – 24:00", "星期日: 12:00 – 24:00"]
+    def gplace(route):
+        greq.append({"h": route.request.headers, "b": route.request.post_data_json})
+        if gmode["s"] != 200:
+            return route.fulfill(status=gmode["s"], content_type="application/json", headers={"Access-Control-Allow-Origin": "*"}, body=json.dumps({"error": {"code": gmode["s"], "message": "Quota exceeded", "status": "RESOURCE_EXHAUSTED"}}))
+        route.fulfill(status=200, content_type="application/json", headers={"Access-Control-Allow-Origin": "*"}, body=json.dumps({"places": [
+            {"displayName": {"text": "卡卡城桌遊"}, "formattedAddress": "106台灣台北市大安區復興南路一段 1 號", "googleMapsUri": "https://maps.google.com/?cid=123456789", "nationalPhoneNumber": "02 1234 5678", "regularOpeningHours": {"weekdayDescriptions": WD}},
+            {"displayName": {"text": "卡卡城（台中店）"}, "formattedAddress": "403台灣台中市西區", "googleMapsUri": "https://maps.google.com/?cid=987"}]}, ensure_ascii=False))
+    pg.context.route("https://places.googleapis.com/**", gplace)
+    sign_in(pg, url)
+    pg.click("#meBtn"); pg.wait_for_timeout(800)
+    ck(pg.locator("#ac-gp").is_visible() and "還沒設定" in pg.inner_text("#gp-st"), "管理者的帳號裡有 Google 金鑰設定")
+    pg.fill("#gp-key", "abc"); pg.click("#gp-save"); pg.wait_for_timeout(300)
+    ck(pg.evaluate("window.BGB_MOCK.get('config','gplaces')") is None, "格式不對的金鑰不存")
+    pg.fill("#gp-key", "AIzaSyTestKey1234567890abcdefghijklmn"); pg.click("#gp-save"); pg.wait_for_timeout(400)
+    ck((pg.evaluate("window.BGB_MOCK.get('config','gplaces')") or {}).get("key") == "AIzaSyTestKey1234567890abcdefghijklmn" and "結尾 klmn" in pg.inner_text("#gp-st"), "金鑰存在 config/gplaces")
+    pg.locator("#ac-gp").screenshot(path="/tmp/v143-key.png")
+    pg.click("#acct [data-close]"); pg.wait_for_timeout(200)
+    pg.evaluate("location.hash='places'"); pg.wait_for_timeout(500)
+    pg.click(".pc:has(h3:text-is('卡卡城')) [data-ped]"); pg.wait_for_timeout(300)
+    pg.fill("#plI-fee", "平日 100 元／人")
+    pg.click("#plG"); pg.wait_for_timeout(500)
+    ck(len(greq) == 1 and greq[0]["h"].get("x-goog-api-key") == "AIzaSyTestKey1234567890abcdefghijklmn" and "regularOpeningHours" in greq[0]["h"].get("x-goog-fieldmask", "")
+       and greq[0]["b"]["textQuery"] == "卡卡城 桌遊" and greq[0]["b"]["languageCode"] == "zh-TW", "按「用 Google 帶入」才查一次，用店名加桌遊搜尋", greq[0]["b"] if greq else "")
+    ck(pg.locator("#plGR [data-plgi]").count() == 2, "列出 Google 找到的店")
+    pg.screenshot(path="/tmp/v143-google.png")
+    pg.click("#plGR [data-plgi='0']"); pg.wait_for_timeout(300)
+    ck(pg.input_value("#plI-addr") == "台北市大安區復興南路一段 1 號" and pg.input_value("#plI-tel") == "02 1234 5678" and pg.input_value("#plI-map") == "https://maps.google.com/?cid=123456789"
+       and pg.input_value("#plI-hours") == "週一至週四 14:00–23:00\n週五 14:00–24:00\n週六、週日 12:00–24:00" and pg.input_value("#plI-fee") == "平日 100 元／人" and pg.evaluate("window.BGB_MOCK.get('places','s-卡卡城')") is None,
+       "帶入地址、電話、營業時間（連續一樣的併起來）和地圖，費用不動，還沒存", pg.input_value("#plI-hours"))
+    pg.click("#plIs"); pg.wait_for_timeout(400)
+    d = pg.evaluate("window.BGB_MOCK.get('places','s-卡卡城')") or {}
+    ck(d.get("addr", "").startswith("台北市") and d.get("fee") == "平日 100 元／人" and "週六、週日" in d.get("hours", ""), "按儲存才存進去", d)
+    gmode["s"] = 429
+    pg.click("#plG"); pg.wait_for_timeout(500)
+    ck("每日上限" in pg.inner_text("#plGR"), "超過每日上限時說清楚", pg.inner_text("#plGR"))
+    pg.context.close()
+    pg = page(br, flags="window.__SEED=1;window.__UID='u-amy'", errors=errs)
+    pg.context.add_init_script("window.BGB_MOCK.admins = ['u-me']")
+    sign_in(pg, url); pg.click("#meBtn"); pg.wait_for_timeout(600)
+    ck(pg.locator("#ac-gp").is_hidden(), "朋友看不到金鑰設定")
+    r = pg.evaluate("window.BGB_MOCK.commit([{t:'set', p:['config','gplaces'], data:{key:'x'}}]).then(() => 'ok', e => e.code)")
+    ck(r == "permission-denied", "朋友不能改金鑰", r)
+    pg.context.close()
     br.close()
 
 sys.exit(ck.done(errs))
