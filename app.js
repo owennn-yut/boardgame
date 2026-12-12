@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "124";
+const APP_VERSION = "125";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -1952,7 +1952,7 @@ function renderIntro(){
     + (shared[id] && admin ? '<button type="button" class="lnk" id="introDelBtn">刪除這款遊戲</button>' : "");
   const qa = t.src === "bgg" ? ASKED.get(t.bggId) : 0;    // 負的＝那次登記已經處理過了，還是沒資料
   const asked = !qa ? "" : qa < 0 ? `<span class="askd">已在 ${hhmm(-qa)} 請 BGG 補資料，但 BGG 上沒有這款的詳細資料。管理者可以按「從 BGG 重新抓資料」再試一次。</span>`
-    : `<span class="askd">已在 ${hhmm(qa)} 請 BGG ${FORCED.has(t.bggId) ? "重新抓資料" : "補資料"}，還在排隊。通常 10–20 分鐘內會補上，補好會自動換上</span>`;
+    : `<span class="askd">已在 ${hhmm(qa)} 請 BGG ${FORCED.has(t.bggId) ? "重新抓資料" : "補資料"}，還在排隊。通常 1–2 小時內會補上，補好會自動換上${admin ? `<a class="ghq" href="${QURL}" target="_blank" rel="noopener">到 GitHub 立刻補 ↗</a>` : ""}</span>`;
   // 來源：BGG 的遊戲看上面的 BGG 那格；自己新增的寫出是哪個帳號新增的
   const act = t.src === "bgg" && !btns && !asked ? "" : `<p class="iact">${t.src === "custom" && byLine ? `<span>${byLine}</span>` : ""}${asked}${btns}</p>`;
   // 簡介只有自己新增的遊戲才有（大家填的）；BGG 的英文介紹不放
@@ -2248,7 +2248,7 @@ $("#intro").addEventListener("click", async e => {
     if (r === "ok" || r === "slow") {
       FORCED.add(bid); PENDING.set(curIntro.id, bid); if (!pollT) pollT = setTimeout(pollPending, 60000);   // 重新抓好也會自動換上
       if (cur === curIntro.id) renderIntro();
-      toast(r === "ok" ? "已登記，大約 10–20 分鐘後會換上 BGG 的最新資料和封面" : "網路比較慢，連上網路後會自動登記");
+      toast(r === "ok" ? "已登記，通常 1–2 小時內會換上；要馬上換可以按「到 GitHub 立刻補」" : "網路比較慢，連上網路後會自動登記");
     } else {
       console.error(r); ASKED.delete(bid); rb.disabled = false; rb.textContent = "登記失敗，再按一次";
       toast("登記失敗：" + ((r && r.code) || "請再試一次"));
@@ -2342,7 +2342,9 @@ function loadShard(bid){
   SHARD[n] = SHARD[n] || fetch(`data/bgg-d/${n}.json`, {cache:"no-cache"}).then(r => r.ok ? r.json() : null).catch(() => null);
   return SHARD[n].then(d => (d && d.games && d.games[String(bid)]) || null);
 }
-// 請 BGG 補資料：登記到 Firestore 的 bggq，GitHub Actions 每 10 分鐘抓一次（瀏覽器不能直接跟 BGG 拿資料）
+// 請 BGG 補資料：登記到 Firestore 的 bggq，GitHub Actions 排程每 10 分鐘抓一次（瀏覽器不能直接跟 BGG 拿資料）
+// 但 GitHub 的排程常常被延後，實際上大約 1–2 小時才跑一次，所以畫面上寫 1–2 小時；管理者可以用 QURL 到 GitHub 按 Run workflow 立刻跑
+const QURL = "https://github.com/owennn-yut/boardgame/actions/workflows/bgg-queue.yml";
 // 已經有人登記過、還在排隊的就不再登記，時間維持第一次登記的那一刻；管理者按「從 BGG 重新抓資料」才會用新的時間再登記一次
 const ASKED = new Map(), FORCED = new Set();       // BGG 編號 → 登記時間；FORCED＝管理者這次按了重新抓
 async function askBGG(bid, force){
@@ -2460,7 +2462,7 @@ function renderLink(lk){
   $("#addCustom").innerHTML = "<b>不是這款？</b>自己新增一款遊戲";
   $("#a-res").innerHTML = mine[id]
     ? `<li><button type="button" data-open="${esc(id)}">${coverHTML(all().find(g => g.id === id) || {id, zh:it.zh}, "sm")}<span><b>${esc(mine[id].zh)}</b><small>${esc(it.en)}</small></span><em class="have">已在記錄裡</em></button></li>`
-    : libRow(it, "") + (known ? "" : '<li class="none">搜尋找不到這款（通常是太新、BGG 上還沒排名）。選了就會加進遊戲庫，同時請 BGG 補資料，大約 10–20 分鐘後重新打開網站就會看到封面和人數這些資料。</li>');
+    : libRow(it, "") + (known ? "" : '<li class="none">搜尋找不到這款（通常是太新、BGG 上還沒排名）。選了就會加進遊戲庫，同時請 BGG 補資料，通常 1–2 小時內就會補上封面和人數這些資料。</li>');
 }
 function renderAdd(){
   const lk = bggLink($("#a-q").value); if (lk) return renderLink(lk);

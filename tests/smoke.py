@@ -299,6 +299,37 @@ with server() as url, sync_playwright() as p:
     ck("沒有開放" in pg.inner_text(".fshme"), "朋友分頁寫出我的書櫃沒有開放")
     pg.evaluate("location.hash='home'"); pg.wait_for_timeout(300); pg.click("#shPub"); pg.wait_for_timeout(400)
     ck(shelf().get("open") is True and shelf().get("played") == order(), "再打勾就重新開放")
+    pg.context.close()
+
+    # BGG 補資料排隊中：寫實際的 1–2 小時（GitHub 排程常延後）；管理者多一個「到 GitHub 立刻補」，一般人沒有；四種手機寬都不超出
+    for w in (375, 390, 402, 430):
+        for adm in (True, False):
+            pg = page(br, width=w, flags="window.__SEED=1", errors=errs)
+            if adm:
+                pg.context.add_init_script("window.BGB_MOCK.admins = ['u-me']")
+            sign_in(pg, url)
+            pg.evaluate("""async () => { const s = window.BGB_MOCK._store;
+              s['reviews/bgg-999999937__u-amy'] = {gameId:'bgg-999999937', uid:'u-amy', zh:'排隊中的新遊戲', en:'Queued Game', rating:3, note:'', tags:[], played:true, want:false, has:['她的遊戲'], upd:Date.now()};
+              s['games/bgg-999999937'] = {zh:'排隊中的新遊戲', en:'Queued Game', cover:'', by:'u-amy'};
+              s['bggq/999999937'] = {at: Date.now() - 1800000};
+              await window.BGB_MOCK.commit([]); }""")
+            pg.evaluate("location.hash='places'"); pg.wait_for_timeout(1200)
+            pg.click(".pc li button[data-game='bgg-999999937']"); pg.wait_for_timeout(1500)
+            box = pg.locator("#intro .askd")
+            txt = box.inner_text() if box.count() else ""
+            link = pg.locator("#intro .askd a.ghq")
+            fits = pg.evaluate("""() => { const a = document.querySelector('#intro .askd'), d = document.getElementById('ed');
+              if (!a) return false; const r = a.getBoundingClientRect(), l = a.querySelector('a');
+              return r.right <= innerWidth && (!l || l.getBoundingClientRect().right <= r.right + 1) && d.scrollWidth <= d.clientWidth + 1; }""")
+            ok = "還在排隊" in txt and "1–2 小時" in txt and "10–20" not in txt and fits
+            if adm:
+                ok = ok and link.count() == 1 and link.get_attribute("href").endswith("/actions/workflows/bgg-queue.yml") and link.get_attribute("target") == "_blank"
+            else:
+                ok = ok and link.count() == 0
+            ck(ok, f"{w} 寬{'管理者' if adm else '一般人'}：排隊說明寫 1–2 小時{'、有到 GitHub 立刻補' if adm else '、沒有 GitHub 連結'}、沒超出畫面", txt)
+            if adm and w == 390:
+                pg.locator("#intro").screenshot(path="/tmp/v124-queue.png")
+            pg.context.close()
     br.close()
 
 sys.exit(ck.done(errs))

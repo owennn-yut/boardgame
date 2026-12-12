@@ -511,7 +511,7 @@ body[data-view=tools] .srch{display:none}
 .facts{display:flex;flex-wrap:wrap;gap:6px;font-size:14px}
 .facts span,.facts a{padding:3px 10px;border-radius:8px;background:var(--soft);white-space:nowrap}
 .facts a{color:inherit;text-decoration:none}.facts a::after{content:" ↗";color:var(--mute)}
-.foot a{color:inherit}.iact{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin:4px 0 0;grid-column:1/-1;font-size:13px;color:var(--mute)}.iact .lnk{min-height:32px;padding:0;font-size:14px}.iact .lnk.ok{color:light-dark(#2f7d4e,#7fd39b);cursor:default}.iact .askd{flex-basis:100%;padding:8px 10px;border-radius:8px;background:light-dark(#eef6ee,#1f2f22);color:light-dark(#2f5d3c,#a6dcb4)}.iact:empty{display:none}#errbar{position:fixed;left:8px;right:8px;bottom:8px;z-index:99;padding:10px 12px;border-radius:10px;background:#b3261e;color:#fff;font-size:12px;line-height:1.4;white-space:pre-wrap;max-height:40vh;overflow:auto}.bggsrc{display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap}.pbgg{display:inline-flex}.pbgg img{display:block;height:38px;width:auto}
+.foot a{color:inherit}.iact{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin:4px 0 0;grid-column:1/-1;font-size:13px;color:var(--mute)}.iact .lnk{min-height:32px;padding:0;font-size:14px}.iact .lnk.ok{color:light-dark(#2f7d4e,#7fd39b);cursor:default}.iact .askd{flex-basis:100%;padding:8px 10px;border-radius:8px;background:light-dark(#eef6ee,#1f2f22);color:light-dark(#2f5d3c,#a6dcb4)}.iact .ghq{display:inline-block;margin-left:6px;padding:6px 0 2px;color:inherit;font-weight:700;white-space:nowrap}.iact:empty{display:none}#errbar{position:fixed;left:8px;right:8px;bottom:8px;z-index:99;padding:10px 12px;border-radius:10px;background:#b3261e;color:#fff;font-size:12px;line-height:1.4;white-space:pre-wrap;max-height:40vh;overflow:auto}.bggsrc{display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap}.pbgg{display:inline-flex}.pbgg img{display:block;height:38px;width:auto}
 .facts .bg{background:light-dark(#fde7d9,#3a2418)}
 .chips{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0;font-size:13px}
 .chips b{color:var(--mute);margin-right:4px}
@@ -716,7 +716,7 @@ body[data-view=tools] .srch{display:none}
     <li><b>遊戲庫：</b>BGG 上的遊戲，加上大家自己新增的遊戲。沒打字時只列朋友評過分的遊戲，評的人多的排前面；其他遊戲用搜尋找。每款右邊標出來源：BGG 上的遊戲標「BGG」，大家自己新增的（BGG 上找不到的）標新增者的帳號暱稱（改暱稱會跟著變）。</li>
     <li><b>搜尋：</b>打字可以找 BGG 排名前 10000 名和大家新增的遊戲，中文、英文、簡體中文名都能找，先列最符合的 50 款。BGG 的遊戲除了中文名可以自己改，其他資料都從 BGG 來；存檔後朋友也找得到你取的中文名。</li>
     <li><b>搜尋：</b>輸入中文或原文名都可以。已經在你記錄裡的遊戲會標「已在記錄裡」。</li>
-    <li><b>貼 BGG 連結：</b>搜尋找不到的遊戲（通常是太新、BGG 上還沒排名），把 BGG 網頁的網址（例如 boardgamegeek.com/boardgame/482386/…）貼到搜尋框，就會列出那一款，選了就加進遊戲庫。封面、人數這些資料大約 10–20 分鐘後補上。</li>
+    <li><b>貼 BGG 連結：</b>搜尋找不到的遊戲（通常是太新、BGG 上還沒排名），把 BGG 網頁的網址（例如 boardgamegeek.com/boardgame/482386/…）貼到搜尋框，就會列出那一款，選了就加進遊戲庫。封面、人數這些資料通常 1–2 小時內補上。</li>
     <li><b>自己新增：</b>找不到時按最下面的「自己新增這款遊戲」，填中文、原文、簡介、封面、人數、最佳人數、時間、重度、類型和機制，都可以之後再補。遊戲庫裡會標上你的帳號暱稱。</li>
    </ul>
    <p>自己新增的遊戲大家都能補充和修改，遊戲頁上會寫是誰新增、誰最後修改。管理者可以刪除重複或錯誤的遊戲。</p>
@@ -727,7 +727,7 @@ body[data-view=tools] .srch{display:none}
    <h4>遊戲介紹</h4>
    <ul>
     <li><b>基本資料：</b>人數、最佳人數、時間、重度、類型和機制，都是 BGG 上的資料，不能改。機制太多時按「還有幾個」看其餘的。自己新增的遊戲會寫出是哪個帳號新增的，資料由大家填。</li>
-    <li><b>BGG 資料：</b>每週一從 BGG 自動更新，最佳人數是 BGG 玩家投票的結果。排名 2000 名以後的遊戲，第一次被加進來或打開時會自動請 BGG 補資料，大約 10–20 分鐘後補上封面、人數、時間這些資料，網站開著的話補好會自動換上，不用重開；管理者也可以在遊戲頁按「從 BGG 重新抓資料」，馬上換上 BGG 最新的資料和封面。類型和機制的名稱翻成了中文，每款有哪些照 BGG。點 BGG 那格會打開這款的 BGG 頁面。</li>
+    <li><b>BGG 資料：</b>每週一從 BGG 自動更新，最佳人數是 BGG 玩家投票的結果。排名 2000 名以後的遊戲，第一次被加進來或打開時會自動請 BGG 補資料，通常 1–2 小時內補上封面、人數、時間這些資料（補資料由 GitHub 的排程負責，GitHub 常常延後，所以沒辦法更快），網站開著的話補好會自動換上，不用重開。管理者可以在遊戲頁按「從 BGG 重新抓資料」換上 BGG 最新的資料和封面；排隊中的遊戲會多一個「到 GitHub 立刻補」，打開後按 Run workflow 就會馬上補，大約 1 分鐘後換上。類型和機制的名稱翻成了中文，每款有哪些照 BGG。點 BGG 那格會打開這款的 BGG 頁面。</li>
     <li><b>大家的評分：</b>朋友的平均分數、幾人玩過、幾人想玩，以及大家的心得。心得超過 10 則會分頁，可以選每頁 10、25、50 或 100 則。心得照第一次寫下評分或心得的時間排，之後修改分數或內容不會跑到最上面；原本只有評分、後來第一次補上心得，才會算新的一則。</li>
     <li><b>朋友提到的桌遊店：</b>朋友說店裡有這款、或在那裡玩過的桌遊店，分開標示。在那裡玩過不代表店裡有，可能是朋友自己帶去的。</li>
    </ul>
@@ -957,6 +957,6 @@ body[data-view=tools] .srch{display:none}
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
-<script type="module" src="app.js?v=124"></script>
+<script type="module" src="app.js?v=125"></script>
 </body>
 </html>
