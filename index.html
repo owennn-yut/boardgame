@@ -50,12 +50,17 @@ button,input,select,textarea{font:inherit;color:inherit}
 .wall{background:radial-gradient(120% 90% at 75% 0%,#3d2a1f,var(--wall) 62%);color:#f6efe8}
 header.band{padding-top:max(clamp(18px,3vw,40px),env(safe-area-inset-top,0px));padding-bottom:10px}
 body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--wall);z-index:40}
-.top{display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"logo add me" "srch srch srch";align-items:center;gap:12px}
+.top{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;grid-template-areas:"logo br add me" "srch srch srch srch";align-items:center;gap:12px}
 .logo{grid-area:logo;display:flex;align-items:center;gap:10px}
 .srch{grid-area:srch}
 #addBtn{grid-area:add}
+.brb{grid-area:br;display:inline-flex;align-items:center;gap:6px;height:44px;padding:0 15px 0 12px;border-radius:22px;border:1px solid #5d4537;background:#1b120d;color:#f6efe8;font-weight:700;text-decoration:none;white-space:nowrap}
+.brb[hidden]{display:none}.brb svg{flex:none}
+.brb[aria-current]{background:#f6efe8;border-color:#f6efe8;color:#2a1c15}
+@media(hover:hover){.brb:hover{border-color:#8a6a55}}
+@media(max-width:380px){.brb svg{display:none}.brb{padding:0 12px!important}.logo h1{white-space:nowrap}}
 #meBtn{grid-area:me}
-@media(min-width:900px){.top{grid-template-columns:auto minmax(0,1fr) auto auto;grid-template-areas:"logo srch add me";gap:16px}.srch{justify-self:end;width:min(100%,420px)}}
+@media(min-width:900px){.top{grid-template-columns:auto minmax(0,1fr) auto auto auto;grid-template-areas:"logo srch br add me";gap:16px}.srch{justify-self:end;width:min(100%,420px)}}
 .mpbtn{flex:none;display:grid;place-items:center;width:48px;height:48px;margin:-3px;border:0;border-radius:12px;background:none;padding:0;cursor:pointer}
 .mpbtn:hover{background:rgba(255,255,255,.07)}
 .mpbtn:disabled{cursor:default;background:none}
@@ -83,7 +88,7 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area
 .tabs a[aria-current=page]{background:#f6efe8;color:#1d130e}
 .tabs a[aria-current=page] b{color:var(--red)}
 .warn{margin:16px 0 0;padding:10px 14px;border-radius:10px;background:var(--yel);color:#1a1a1a;font-weight:700;font-size:15px}
-@media(max-width:600px){.tabs{gap:0;margin:0 -6px;overflow-x:hidden;justify-content:space-between;touch-action:pan-y}.tabs a{padding:0 clamp(5px,1.9vw,9px);font-size:clamp(14px,4.1vw,16px)}.tabs a b{margin-left:3px;font-size:.85em}.logo small{display:none}.logo h1{font-size:28px}#addBtn .t{display:none}#addBtn{width:44px;padding:0;font-size:24px;line-height:1}.me span{display:none}.me{padding:0 3px}}
+@media(max-width:600px){.tabs{gap:0;margin:0 -6px;overflow-x:hidden;justify-content:space-between;touch-action:pan-y}.tabs a{padding:0 clamp(5px,1.9vw,9px);font-size:clamp(14px,4.1vw,16px)}.tabs a b{margin-left:3px;font-size:.85em}.logo small{display:none}.logo h1{font-size:28px}.top{column-gap:8px}.brb{padding:0 12px 0 10px;gap:5px}#addBtn .t{display:none}#addBtn{width:44px;padding:0;font-size:24px;line-height:1}.me span{display:none}.me{padding:0 3px}}
 </style>
 </head>
 <body>
@@ -95,6 +100,7 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area
     <h1>桌遊吧<small>評分玩過什麼、想玩什麼；記錄買了什麼、想買什麼</small></h1>
    </div>
    <label class="srch in-only" hidden><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="#b49a85" stroke-width="2.4"/><path d="m15.5 15.5 5 5" stroke="#b49a85" stroke-width="2.4" stroke-linecap="round"/></svg><input id="q" type="search" placeholder="搜尋名稱、心得、地點" aria-label="搜尋遊戲" autocomplete="off"></label>
+   <a class="brb in-only" id="brBtn" href="#browse" hidden><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="m15.8 8.2-2.3 5.3-5.3 2.3 2.3-5.3z" fill="currentColor"/></svg><span>逛遊戲</span></a>
    <button class="btn in-only" id="addBtn" type="button" hidden aria-label="新增遊戲"><span aria-hidden="true">＋</span><span class="t"> 新增遊戲</span></button>
    <button class="me in-only" id="meBtn" type="button" hidden aria-label="我的帳號"><i id="meI">我</i><span id="meN"></span></button>
   </div>
@@ -626,6 +632,23 @@ body[data-view=tools] .srch{display:none}
 .demo .lnk+.lnk{margin-left:10px}
 #edDel.armed{background:var(--red);border-color:var(--red);color:#fff}
 .res{list-style:none;margin:4px 0 0;padding:0}
+.brgo{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;margin-top:10px;padding:11px 14px;border-radius:12px;background:var(--soft);color:var(--mute);font-size:14px;text-decoration:none}.brgo[hidden]{display:none}.brgo b{color:var(--red);font-size:15px}
+/* 逛遊戲：BGG 前 2000 名，一款一行（排名、封面、名字、人數時間重度、朋友的評分；記錄過的右邊標出來） */
+.brl{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));gap:0 24px}
+.brl>li{border-top:1px solid var(--line);min-width:0}
+.brl .none{grid-column:1/-1;border:0;padding:24px 0;color:var(--mute);display:grid;gap:12px;justify-items:start}
+.brr{display:grid;grid-template-columns:auto 52px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;padding:10px 0;border:0;background:none;color:inherit;text-align:left;cursor:pointer;font:inherit}
+@media(hover:hover){.brr:hover .brt b{text-decoration:underline}}
+.brk{min-width:2.4em;text-align:right;font:600 14px/1 Rubik,sans-serif;color:var(--mute);font-variant-numeric:tabular-nums}
+.brr .cover{width:52px;font-size:22px}
+.brt{display:flex;flex-direction:column;gap:1px;min-width:0}
+.brt b{font:700 16px/1.35 "Noto Sans TC",sans-serif;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.brt small{font-size:13px;line-height:1.45;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brt .brf{color:var(--ink);white-space:normal}.brf i{font-style:normal;white-space:nowrap}
+.brt .cm{white-space:normal}
+.brr .sc b{font-size:16px;padding:5px 6px}
+.brs{font-size:12px;font-weight:700;line-height:22px;padding:0 8px;border-radius:11px;background:var(--soft);color:var(--ink);white-space:nowrap}
+.brm{display:grid;justify-items:center;padding:18px 0 8px}.brm:empty{display:none}.brm .hint{margin:0}
 .res button{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:8px 10px;border:0;background:none;border-radius:10px;cursor:pointer;min-height:58px}
 .res button:hover{background:var(--soft)}
 .res b{display:block;font:700 16px "Noto Sans TC",sans-serif}
@@ -737,6 +760,7 @@ body[data-view=tools] .srch{display:none}
  <div class="dh"><h2 id="adT">新增遊戲</h2><button type="button" class="x" data-close aria-label="關閉">×</button></div>
  <div class="db">
   <label>搜尋遊戲<input id="a-q" type="search" placeholder="中文、英文，或貼 BGG 連結" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label>
+  <a class="brgo" id="addBr" href="#browse" data-close><span>不知道要找什麼？</span><b>逛逛 BGG 前 2000 名 ›</b></a>
   <button type="button" class="mk" id="addCustom"><b>BGG 上找不到？</b>自己新增一款遊戲</button>
   <p id="a-hd">遊戲庫</p>
   <ul class="res" id="a-res"></ul>
@@ -747,7 +771,7 @@ body[data-view=tools] .srch{display:none}
  <div class="dh"><h2 id="hpT">使用說明</h2><button type="button" class="x" data-close aria-label="關閉">×</button></div>
  <div class="db help">
   <p class="hl">桌遊吧是朋友間共用的桌遊記錄：每個人記自己玩過、想玩、買了哪些遊戲，也能看到大家的平均分數和心得。</p>
-  <nav class="htoc" aria-label="章節"><button type="button" data-goto="h-start">開始使用</button><button type="button" data-goto="h-add">加入遊戲</button><button type="button" data-goto="h-rec">記錄一款遊戲</button><button type="button" data-goto="h-rate">評分標準</button><button type="button" data-goto="h-tabs">各個分頁</button><button type="button" data-goto="h-shelf">看懂書櫃</button><button type="button" data-goto="h-tools">遊戲幫手</button><button type="button" data-goto="h-tier">排名圖</button><button type="button" data-goto="h-find">搜尋與篩選</button><button type="button" data-goto="h-priv">誰看得到什麼</button><button type="button" data-goto="h-help">遇到問題時</button></nav>
+  <nav class="htoc" aria-label="章節"><button type="button" data-goto="h-start">開始使用</button><button type="button" data-goto="h-add">加入遊戲</button><button type="button" data-goto="h-browse">逛遊戲</button><button type="button" data-goto="h-rec">記錄一款遊戲</button><button type="button" data-goto="h-rate">評分標準</button><button type="button" data-goto="h-tabs">各個分頁</button><button type="button" data-goto="h-shelf">看懂書櫃</button><button type="button" data-goto="h-tools">遊戲幫手</button><button type="button" data-goto="h-tier">排名圖</button><button type="button" data-goto="h-find">搜尋與篩選</button><button type="button" data-goto="h-priv">誰看得到什麼</button><button type="button" data-goto="h-help">遇到問題時</button></nav>
 
   <section class="fs" id="h-start"><h3>開始使用</h3>
    <ol>
@@ -760,7 +784,7 @@ body[data-view=tools] .srch{display:none}
   </section>
 
   <section class="fs" id="h-add"><h3>加入遊戲</h3>
-   <p>按上方的「＋ 新增遊戲」，從遊戲庫挑一款，或自己新增 BGG 上沒有的遊戲。</p>
+   <p>按上方的「＋ 新增遊戲」，從遊戲庫挑一款，或自己新增 BGG 上沒有的遊戲。還不知道要找哪款、只是想看看有什麼好玩的，按旁邊的「逛遊戲」（見下一段）。</p>
    <ul>
     <li><b>遊戲庫：</b>BGG 上的遊戲，加上大家自己新增的遊戲。沒打字時只列朋友評過分的遊戲，評的人多的排前面；其他遊戲用搜尋找。每款右邊標出來源：BGG 上的遊戲標「BGG」，大家自己新增的（BGG 上找不到的）標新增者的帳號暱稱（改暱稱會跟著變）。</li>
     <li><b>搜尋：</b>打字可以找 BGG 排名前 10000 名和大家新增的遊戲，中文、英文、簡體中文名都能找，先列最符合的 50 款。BGG 的遊戲除了中文名可以自己改，其他資料都從 BGG 來；存檔後朋友也找得到你取的中文名。</li>
@@ -775,6 +799,18 @@ body[data-view=tools] .srch{display:none}
    <p><b>連到 BGG：</b>朋友自己新增的遊戲，BGG 上其實有的（例如自己新增了「Got Five」，遊戲庫裡也有 BGG 的「五猜繽紛」），管理者可以在「我的帳號 → 手動新增的遊戲」整理：名字一樣的會直接建議 BGG 那款，也可以自己搜尋或貼 BGG 連結。連過去後，封面、人數、時間、重度、類型和機制都改用 BGG 的，搜尋時只會出現一款；大家的評分、心得和遊玩記錄都不會動，中文名可以留著或改用 BGG 的。連錯了在遊戲頁按「取消連結 BGG」，就恢復朋友原本填的資料。BGG 那款如果已經有人直接加過，兩款的評分還是分開算。搜尋和 Google 都找過、BGG 上真的沒有的，按「BGG 上找不到」，會移到「找不到」那一欄，其他管理者也看得到這款找過了，不用重找；之後想再找，按「再找找看」或「移回待整理」。</p>
   </section>
 
+  <section class="fs" id="h-browse"><h3>逛遊戲</h3>
+   <p>按上方的「逛遊戲」，可以單純逛 BGG 排名前 2000 名的遊戲，不會加進你的記錄。預設照 BGG 排名排，每款寫出排名、中文和原文名、出版年份、BGG 評分、人數、最佳人數、時間和重度；朋友評過分或想玩的也會寫出來。已經在你記錄裡的，右邊標出你的評分，或「想玩」「想再玩」「玩過」「已購」「想買」。</p>
+   <ul>
+    <li><b>篩選：</b>按「篩選」可以挑人數（可以只看最佳人數）、時間、重度、出版年份、類型和機制。同一類選好幾個，符合其中一個就會列出來；不同類要都符合。按篩選視窗下面的按鈕會寫出現在有幾款。</li>
+    <li><b>隱藏記錄過的：</b>打開後只列你還沒記錄的遊戲，方便找新遊戲。</li>
+    <li><b>排序：</b>BGG 排名、BGG 最多人評（越多人玩過的越前面）、最新出版、朋友的評分、輕到重、重到輕、時間短到長。</li>
+    <li><b>搜尋：</b>在逛遊戲頁，上方的搜尋框會在這 2000 款裡找，中文、英文、簡體中文名都可以。</li>
+    <li><b>點進去：</b>跟新增遊戲一樣打開「加入我的記錄」：玩過的可以評分、寫心得、記錄遊玩，還沒玩過的可以勾想玩，按「儲存」才會加進記錄。已經記錄過的就打開那款遊戲。</li>
+    <li>一次先列 40 款，往下捲會自動再列下一批。篩選、排序和「隱藏記錄過的」會記在這台裝置，下次打開還是一樣。</li>
+    <li>新增遊戲視窗裡沒打字時，也有「逛逛 BGG 前 2000 名」可以直接過來。</li>
+   </ul>
+  </section>
   <section class="fs" id="h-rec"><h3>記錄一款遊戲</h3>
    <p>點任何一款遊戲會打開遊戲頁：上半部是遊戲介紹，下半部「我的記錄」是你自己填的，填完按「儲存」。</p>
    <h4>遊戲介紹</h4>
@@ -1037,6 +1073,6 @@ body[data-view=tools] .srch{display:none}
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
-<script type="module" src="app.js?v=137"></script>
+<script type="module" src="app.js?v=138"></script>
 </body>
 </html>

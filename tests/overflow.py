@@ -25,6 +25,18 @@ with server() as url, sync_playwright() as p:
             pg.evaluate(f"location.hash='{v}'"); pg.wait_for_timeout(300)
             r = pg.evaluate(SCAN + "('body *')")
             ck(r["page"] <= 0 and not r["out"] and not r["tracks"], f"{w} {v}", "" if r["page"] <= 0 and not r["out"] and not r["tracks"] else r)
+        # 逛遊戲：上方多一顆按鈕、清單、篩選視窗（篩選後的標籤）
+        pg.evaluate("location.hash='browse'"); pg.wait_for_timeout(1500)
+        r = pg.evaluate(SCAN + "('body *')")
+        ck(r["page"] <= 0 and not r["out"] and not r["tracks"], f"{w} 逛遊戲", "" if r["page"] <= 0 and not r["out"] and not r["tracks"] else r)
+        pg.click("#fltBtn"); pg.wait_for_timeout(200)
+        for sel in ["[data-fp='4']", "[data-ftm='l']", "[data-fw='mh']", "[data-fy='a']", "[data-fc] >> nth=0", "[data-fm] >> nth=0"]: pg.click("#fltBody " + sel)
+        r = pg.evaluate(SCAN + "('#flt *')")
+        ck(not r["out"] and not r["tracks"], f"{w} 逛遊戲篩選", "" if not r["out"] and not r["tracks"] else r)
+        pg.click("#fltGo"); pg.wait_for_timeout(300)
+        r = pg.evaluate(SCAN + "('body *')")
+        ck(r["page"] <= 0 and not r["out"] and not r["tracks"], f"{w} 逛遊戲（篩選後）", "" if r["page"] <= 0 and not r["out"] and not r["tracks"] else r)
+        pg.evaluate("localStorage.removeItem('brF')")
         # 計分板：設定、計分中（長名字、大分數）、數字鍵、結束
         pg.evaluate("location.hash='tools'"); pg.wait_for_timeout(300)
         pg.click("[data-tool='sc']"); pg.wait_for_timeout(200)

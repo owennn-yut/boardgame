@@ -1,5 +1,5 @@
 """主要功能的冒煙測試：python3 tests/smoke.py（需要 Python 的 playwright）。
-登入、記錄一款遊戲（評分區間、每場紀錄、想再玩）、想玩和想再玩分開、心得排序與分頁、遊戲幫手（起始玩家、計分板）、排名圖、書櫃開放給朋友看、管理者整理桌遊店、使用說明。"""
+登入、記錄一款遊戲（評分區間、每場紀錄、想再玩）、想玩和想再玩分開、心得排序與分頁、遊戲幫手（起始玩家、計分板）、排名圖、書櫃開放給朋友看、管理者整理桌遊店、逛遊戲、使用說明。"""
 import json, sys
 from playwright.sync_api import sync_playwright
 from helpers import server, launch, page, sign_in, Check, ROOT
@@ -25,6 +25,7 @@ with server() as url, sync_playwright() as p:
     ck(pg.locator("#h-rate .rz li").count() == 5, "說明裡的評分標準有 5 區")
     ck(pg.locator("#h-tools").count() == 1, "說明裡有遊戲幫手")
     ck(pg.locator("#h-tier").count() == 1, "說明裡有排名圖")
+    ck(pg.locator("#h-browse").count() == 1, "說明裡有逛遊戲")
     pg.context.close()
 
     pg = page(br, flags="window.__SEED=1;window.__MANYREV=1", errors=errs)
@@ -663,6 +664,51 @@ with server() as url, sync_playwright() as p:
     ck(pg.locator("[data-ped], [data-plist]").count() == 0, "朋友沒有整理按鈕")
     r = pg.evaluate("window.BGB_MOCK.commit([{t:'set', p:['places','s-x'], data:{f:'x', t:'y'}}]).then(() => 'ok', e => e.code)")
     ck(r == "permission-denied", "朋友不能改", r)
+    pg.context.close()
+
+    # 逛遊戲：上方按鈕進去、先列 BGG 前 40 名、往下捲再列、篩選（人數、時間）、隱藏記錄過的、搜尋、點進去跟新增遊戲一樣、記錄過的打開遊戲頁、記住篩選
+    pg = page(br, flags="window.__SEED=1", errors=errs)
+    sign_in(pg, url)
+    pg.click("#brBtn"); pg.wait_for_timeout(2500)
+    ck(pg.locator("#brL .brr").count() == 40 and pg.inner_text("#brL .brr >> nth=0 >> .brk") == "1", "逛遊戲先列 BGG 前 40 名", pg.locator("#brL .brr").count())
+    ck(pg.get_attribute("#brBtn", "aria-current") == "page", "逛遊戲按鈕亮起")
+    pg.evaluate("window.scrollTo(0, document.body.scrollHeight)"); pg.wait_for_timeout(600)
+    ck(pg.locator("#brL .brr").count() > 40, "往下捲自動再列下一批")
+    pg.evaluate("window.scrollTo(0, 0)")
+    pg.click("#fltBtn"); pg.wait_for_timeout(300)
+    ck(pg.locator("#fltBody [data-ftm]").count() == 4 and pg.locator("#fltBody [data-fy]").count() == 4 and pg.locator("#fltBody [data-ft]").count() == 0, "逛遊戲的篩選有時間、出版年份，沒有我的標籤")
+    pg.click("#fltBody [data-fp='2']"); pg.click("#fltBody [data-ftm='s']"); pg.wait_for_timeout(200)
+    n = int("".join(c for c in pg.inner_text("#fltGo") if c.isdigit()))
+    pg.click("#fltGo"); pg.wait_for_timeout(300)
+    facts = pg.locator("#brL .brf").all_inner_texts()
+    ck(0 < n < 2000 and f"符合 {n:,} 款" in pg.inner_text("#brS") and all(int(f.split(" 分鐘")[0].split(" · ")[-1]) <= 30 for f in facts), "篩選 2 人、30 分鐘內", (n, facts[:3]))
+    pg.click("#fltChips [data-rm='all']"); pg.wait_for_timeout(200)
+    mine0 = pg.locator("#brL .brr:has(.sc), #brL .brr:has(.brs)").count()
+    pg.click("label.tog:has(#brHide)"); pg.wait_for_timeout(300)
+    ck(mine0 > 0 and pg.locator("#brL .brr:has(.sc), #brL .brr:has(.brs)").count() == 0, "隱藏記錄過的", mine0)
+    pg.click("label.tog:has(#brHide)"); pg.wait_for_timeout(300)
+    pg.fill("#q", "沙丘"); pg.wait_for_timeout(1500)
+    names = pg.locator("#brL .brt b").all_inner_texts()
+    ck(names and all("沙丘" in x for x in names) and "沙丘：帝國" in names, "搜尋中文名（索引裡的簡體名也轉成繁體）", names[:5])
+    pg.fill("#q", ""); pg.wait_for_timeout(400)
+    row = pg.locator("#brL .brr:not(:has(.sc)):not(:has(.brs)) >> nth=0")
+    bid, nm = row.get_attribute("data-br"), row.locator(".brt b").inner_text()
+    row.click(); pg.wait_for_timeout(800)
+    ck(pg.inner_text("#edT") == "加入我的記錄" and pg.input_value("#f-zh") == nm, "還沒記錄的遊戲打開「加入我的記錄」", nm)
+    pg.check("#f-want"); pg.click("#edF button[type=submit]"); pg.wait_for_timeout(800)
+    d = pg.evaluate(f"window.BGB_MOCK.get('users','u-me','games','bgg-{bid}')")
+    ck(d and d["want"] and not d["played"], "存成想玩", d and {k: d.get(k) for k in ("zh", "want", "played")})
+    ck(pg.evaluate("location.hash") == "#browse" and pg.locator(f"#brL [data-br='{bid}'] .brs").inner_text() == "想玩", "存好還在逛遊戲，那款標出想玩")
+    pg.click("#brL .brr:has(.sc) >> nth=0"); pg.wait_for_timeout(600)
+    ck(pg.inner_text("#edT") == "遊戲", "記錄過的遊戲打開遊戲頁")
+    pg.click("#ed .dh [data-close]"); pg.wait_for_timeout(200)
+    pg.click("#addBtn"); pg.wait_for_timeout(300)
+    ck(pg.is_visible("#addBr"), "新增遊戲視窗沒打字時有逛遊戲的連結")
+    pg.fill("#a-q", "cat"); pg.wait_for_timeout(200)
+    ck(not pg.is_visible("#addBr"), "打字後連結收起來")
+    pg.click("#add [data-close]"); pg.wait_for_timeout(200)
+    pg.click("#fltBtn"); pg.wait_for_timeout(200); pg.click("#fltBody [data-fw='h']"); pg.click("#fltGo"); pg.wait_for_timeout(200)
+    ck(json.loads(pg.evaluate("localStorage.getItem('brF')"))["w"] == ["h"], "篩選記在這台裝置")
     pg.context.close()
     br.close()
 
