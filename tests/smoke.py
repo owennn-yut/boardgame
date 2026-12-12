@@ -2,7 +2,7 @@
 登入、記錄一款遊戲（評分區間、每場紀錄、還想再玩）、心得排序與分頁、遊戲幫手（起始玩家、計分板）、排名圖、書櫃開放給朋友看、使用說明。"""
 import json, sys
 from playwright.sync_api import sync_playwright
-from helpers import server, launch, page, sign_in, Check
+from helpers import server, launch, page, sign_in, Check, ROOT
 
 ck, errs = Check(), []
 
@@ -464,7 +464,7 @@ with server() as url, sync_playwright() as p:
        "貼上 BGG 網址（Google 轉址的也可以）：直接列出那一款，說中文名會先填喵喵咪呀")
     pg.locator("#add").screenshot(path="/tmp/v129-paste.png")
     pg.click("#a-res [data-pick='bgg-262447']"); pg.wait_for_timeout(900)
-    ck(pg.input_value("#f-zh") == "喵喵咪呀" and pg.evaluate("window.BGB_MOCK.get('bggq','262447')") is not None and pg.evaluate("localStorage.getItem('addGQ')") is None, "加入：中文名先填喵喵咪呀，同時排隊補 BGG 資料，等貼網址的畫面結束", pg.input_value("#f-zh"))
+    ck(pg.input_value("#f-zh") == "喵喵咪呀" and (pg.evaluate("window.BGB_MOCK.get('bggq','262447')") is not None or "262447" in json.load(open(ROOT / "data/bgg-d/47.json"))["games"]) and pg.evaluate("localStorage.getItem('addGQ')") is None, "加入：中文名先填喵喵咪呀（BGG 上沒有中文名），還沒資料的同時排隊補，等貼網址的畫面結束", pg.input_value("#f-zh"))
     pg.click("label.tog:has(input[name=pl][value=no]) span"); pg.click("#edF button[type=submit]"); pg.wait_for_timeout(700)
     d = pg.evaluate("window.BGB_MOCK.get('games','bgg-262447')") or {}
     ck(d.get("zh") == "喵喵咪呀" and pg.evaluate("localStorage.getItem('addMiss')") is None, "存檔：共用資料的中文名是喵喵咪呀，記下的名字用完就清掉", d)
