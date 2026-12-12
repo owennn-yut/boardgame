@@ -26,7 +26,7 @@ window.bgbIcon = function (c) {
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&family=Noto+Serif+TC:wght@900&family=Cinzel:wght@700&family=Rubik:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&family=Noto+Serif+TC:wght@900&family=Cinzel:wght@700&family=Cinzel+Decorative:wght@700&family=Almendra:wght@700&family=Uncial+Antiqua&family=LXGW+WenKai+TC:wght@700&family=Rubik:wght@500;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE everyday hobby tool shared by a group of friends: a board-game 逃脫吧
    IDEA a walnut game cabinet; every record is a box standing on the shelf, friends' scores pinned beside them
@@ -216,9 +216,9 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area
 .bk .cv0{background:color-mix(in srgb,var(--c) 38%,#0d0704);mix-blend-mode:normal;filter:none}.bk.wp .cv0{background:color-mix(in srgb,var(--c) 22%,#0d0704)}
 /* 書名：每本同一個字型，在色帶和評分中間置中（沒評分也留評分的位置 .r0）。字級照現實書背：書越厚越大、名字越長越小，在程式裡算好（spineTitle），放不下才「…」。
    中文直排；一兩位數橫著併一格（.tcy）；四個以內的大寫縮寫直疊（.up）；其他英文、長數字躺著（text-orientation:mixed）；全英文整行躺著 */
-.bk .t{flex:1 1 auto;align-self:center;min-height:0;writing-mode:vertical-rl;text-orientation:mixed;text-align:center;white-space:nowrap;overflow:hidden;font:900 12px/1 "Noto Serif TC",serif;letter-spacing:1px;background:linear-gradient(90deg,#b8862b,#f7e7a6 45%,#d9ad45 60%,#9c7023);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 1px 1px rgba(0,0,0,.8))}
+.bk .t{flex:1 1 auto;align-self:center;min-height:0;writing-mode:vertical-rl;text-orientation:mixed;text-align:center;white-space:nowrap;overflow:hidden;font:var(--spw,900) 12px/1 var(--spf,"Noto Serif TC",serif);font-synthesis:none;letter-spacing:1px;background:linear-gradient(90deg,#b8862b,#f7e7a6 45%,#d9ad45 60%,#9c7023);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 1px 1px rgba(0,0,0,.8))}
 .bk .r0{visibility:hidden;height:17px}.shrule{border:0;padding:0;background:none;color:#7cc0ff;font-size:14px;font-weight:700;cursor:pointer}.shrule:active{color:#b5dcff}
-.bk .t{text-autospace:no-autospace}.bk .t .up{text-orientation:upright}.bk .t .tcy{text-combine-upright:all;-webkit-text-combine:horizontal}
+.bk .t{text-autospace:no-autospace}.bk .t .up,.bk .t .tcy{text-combine-upright:all;-webkit-text-combine:horizontal}
 .bk .r{flex:none;min-width:22px;padding:0 3px;border-radius:3px;background:#f1e2b8;color:#3a2611;box-shadow:inset 0 0 0 1px #c9a24a;font:700 11px/17px Rubik,sans-serif;font-style:normal;text-align:center}
 .lgd{display:flex;flex-wrap:wrap;gap:4px 14px;margin:-6px 0 16px;padding:0 10px;font-size:12px;color:#cdb9a6}.lgd span{display:inline-flex;align-items:center;gap:5px}.lgd i{width:9px;height:14px;border-radius:1px;background:color-mix(in srgb,var(--c) 55%,#140b06);box-shadow:inset 0 0 0 1px rgba(201,162,74,.6)}
 .sha{display:flex;align-items:baseline;gap:18px}.lnk2{border:0;padding:0;background:none;color:#e9c766;font-size:14px;font-weight:700;cursor:pointer}
@@ -236,6 +236,12 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area
 .shpub{display:inline-flex;align-items:center;gap:8px;min-height:40px;color:#f3e7da;font-size:14px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .shpub input{flex:none;width:20px;height:20px;margin:0;accent-color:#e9c766;cursor:pointer}
 .shpubh{width:100%;margin:-4px 0 0;text-align:center;color:#b49a85;font-size:12px}
+.spf{width:100%;display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:4px}.spfh{color:#b49a85;font-size:12px;font-weight:700}
+.spfs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;width:100%;max-width:360px}
+.spfs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:54px;padding:6px 2px;border:1px solid rgba(201,162,74,.3);border-radius:8px;background:rgba(0,0,0,.2);color:#f3e7da;cursor:pointer;font-family:inherit;-webkit-tap-highlight-color:transparent}
+.spfs button b{font-size:17px;line-height:1.1;font-synthesis:none;white-space:nowrap;background:linear-gradient(90deg,#b8862b,#f7e7a6 45%,#d9ad45 60%,#9c7023);-webkit-background-clip:text;background-clip:text;color:transparent}
+.spfs button small{font-size:11px;font-weight:700;color:#b49a85}
+.spfs button[aria-checked="true"]{border-color:#e9c766;background:rgba(233,199,102,.14);box-shadow:inset 0 0 0 1px #e9c766}.spfs button[aria-checked="true"] small{color:#f3e7da}
 /* 朋友的書櫃名單：一樣大的格子（手機 3 欄），名字太長就「…」 */
 .fshl{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;margin-top:12px}
 .fsh{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;padding:12px 6px 10px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:inherit;text-decoration:none;text-align:center}
@@ -838,6 +844,7 @@ body[data-view=tools] .srch{display:none}
     <li><b>想玩那排：</b>書背顏色比較暗淡，像還沒翻開的書。</li>
     <li><b>書背上方的色帶：</b>每本都在同一個位置、一樣高。有封面就放封面中間的一段（有上傳自己的封面照就用你的），沒有封面就是一條深色的色帶。</li>
     <li><b>書背上的名字：</b>每本都用同一個字體，在色帶和評分中間置中。字的大小跟現實的書一樣：書越厚字越大，名字太長就縮小一點，還是放不下才用「…」。中文直著寫；一兩位數的數字橫著併成一格（例如 7、12）；四個字母以內的英文縮寫一個一個直著疊（例如 SETI）；其他英文和比較長的數字整段躺著寫（例如 221b）；全英文的名字整行躺著寫。存成圖片也一樣。</li>
+    <li><b>書背字體：</b>總覽的書櫃下面可以換四種字體：宋體、金字（預設）、魔法書、古抄本。換了之後你看到的書櫃（自己的和朋友的）、存成的圖片都用這個字體；只改這台手機或電腦，朋友看到的是他自己選的字體。</li>
     <li><b>BGG 沒有資料時：</b>沒有重度或遊戲時間的，厚度、高度用中間值；沒有類型的是棕色（其他）。</li>
     <li><b>多層：</b>一層放不下就換到下一層。總覽每個書櫃最多放 4 層，其他的按「還有幾款」看全部。</li>
     <li><b>整理：</b>按「整理」可以按住書背拖到想放的位置，也可以拖到別層；或一鍵照最近玩、評分、名稱、重度、類型排好。</li>
@@ -1028,6 +1035,6 @@ body[data-view=tools] .srch{display:none}
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
-<script type="module" src="app.js?v=133"></script>
+<script type="module" src="app.js?v=134"></script>
 </body>
 </html>

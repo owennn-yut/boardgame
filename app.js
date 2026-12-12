@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "133";
+const APP_VERSION = "134";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -596,7 +596,7 @@ function renderTabs(){
 const lastPlay = g => (g.log && g.log.find(x => x.d)) || (g.last ? {d:g.last} : null);
 // 書背：名字直排在書背上；越重的遊戲書背越厚，高度依遊戲微調，看起來像一排真的書。
 // 書背上方固定一條色帶（有封面就放封面的一段），評分像圖書館的標籤貼在書背下面。
-// 書名：每本同一個字型（Noto Serif TC），在色帶和評分中間置中。字的大小照現實的書背（v132 使用者說「大小也跟著現實世界走」）：
+// 書名：每本同一個字型（SPF，可以切換），在色帶和評分中間置中。字的大小照現實的書背（v132 使用者說「大小也跟著現實世界走」）：
 // 書越厚字越大（spineFsMax，28px 的書 12px、64px 的書 18px），名字太長就縮小（最小 SP_FS_MIN），還放不下才用「…」。
 // 照現實的直排書背（v132 使用者選的）：中文直著寫；一兩位數的數字橫著併成一格（例如 7、12）；四個字母以內的大寫縮寫一個一個直著疊（例如 SETI）；
 // 其他英文、三位數以上的數字整段向右轉躺著寫（例如 221b、Harry Potter）；全英文的書名整行躺著寫。網頁和存成圖片用同一套切法，兩邊斷在同一個字
@@ -604,8 +604,33 @@ const CJK_CH = /[\u3000-\u303f\u3400-\u9fff\uff00-\uffef]/;
 const SP_FS_MIN = 10, SP_TOP = 37, SP_BOT = 10, SP_RATE = 22;
 const spineFsMax = w => Math.max(12, Math.min(18, Math.round(12 + (w - 28) / 6)));
 const spineLs = fs => fs >= 12 ? 1 : 0;       // 12px 以上每個字多 1px 字距，更小就不加
-// 躺著寫的英文每個字大約多寬（Noto Serif TC Black 量的，取寬一點，確保放得下）
-const sideU = ch => /[MW]/.test(ch) ? 1.1 : /[A-Z]/.test(ch) ? .8 : /[mw]/.test(ch) ? 1 : /[ijlftr]/.test(ch) ? .45 : /[a-z0-9]/.test(ch) ? .62 : ch === " " ? .26 : CJK_CH.test(ch) ? 1 : .5;
+// 書背字體（v133 使用者要「哈利波特風格」，看了樣張說「都做，讓使用者可以自己切換」）：四種可以選，存在這台裝置（localStorage spFont），
+// 總覽、朋友的書櫃、存成圖片都用同一個。不照抄哈利波特招牌字（那是品牌字），只取同一種感覺。
+// 中文字型一定要有直排的字高（vmtx）：Google 給的昭源宋體沒有，直排每個字會變高、被切掉，所以不用（Noto Serif TC、霞鶩文楷 TC 有）。
+// lat＝躺著寫的英文每個字多寬（用 fontTools 量字型檔的 hmtx，往上進位到 0.05 字寬；表裡沒有的字當一整格）；沒有 lat 的照 Noto Serif TC 估。
+// lw＝英文字型真的有的粗細：畫圖時英文用這個粗細（網頁用 font-synthesis:none，不會假粗體；iPhone 的假粗體會讓字變寬）。換字型要重量 lat
+const latW = rows => { const m = {}; rows.forEach(([w, t]) => { for (const ch of t) m[ch] = w; }); return m; };
+const SP_FONTS = [
+  {k:"song", n:"宋體", css:'"Noto Serif TC",serif', wt:900, lw:900, lat:null},
+  {k:"gold", n:"金字", css:'"Cinzel Decorative","Noto Serif TC",serif', wt:900, lw:700,
+    lat:latW([[.2, "'"], [.25, " ,.:;’"], [.3, "!|"], [.35, "]"], [.4, "\"*-1Jij"], [.45, "()/L[\\{}"], [.5, "+<=>?I_~"], [.55, "7`"], [.6, "#$35^fs"], [.65, "24689SZel"], [.7, "0BEFTYbptz…"], [.75, "%APRVXarvxy"], [.8, "Kck"], [.85, "CUdgu"], [.9, "&DGHNhnoq"], [.95, "OQ"], [1, "@MWmw"]])},
+  {k:"book", n:"魔法書", css:'"Almendra","LXGW WenKai TC","Noto Serif TC",serif', wt:700, lw:700,
+    lat:latW([[.2, " "], [.25, "|"], [.3, "!'(),-.:;`{}’"], [.35, "1[]ijl"], [.4, "*/7?IJ\\ft"], [.45, "\"crsz"], [.5, "$235689FLSex"], [.55, "#04CEZ^abdgopqv"], [.6, "+<=>GPTYhknuy"], [.65, "ABOQVX~"], [.7, "&DKR_"], [.75, "%HNU…"], [.85, "Mw"], [.9, "@m"], [.95, "W"]])},
+  {k:"uncial", n:"古抄本", css:'"Uncial Antiqua","LXGW WenKai TC","Noto Serif TC",serif', wt:700, lw:400,
+    lat:latW([[.25, " ',`’"], [.3, "!.:;"], [.35, "\"()ijl|"], [.4, "1J[]^{}"], [.45, "$*I"], [.5, "#/<>\\"], [.55, "+fz~"], [.6, "7cs"], [.65, "-=?Lgrtvx"], [.7, "24F_behkopqy"], [.75, "359CESTYZadnu"], [.8, "&068ABRVX…"], [.85, "%@GKNPQ"], [.9, "DHOU"], [1, "mw"], [1.15, "W"], [1.3, "M"]])},
+];
+const SPF0 = "gold";        // 預設：金字（使用者一開始最推薦的）
+let SPF = (() => { let k = null; try { k = localStorage.getItem("spFont"); } catch {} return SP_FONTS.find(f => f.k === k) || SP_FONTS.find(f => f.k === SPF0); })();
+function applySpf(){ const st = document.documentElement.style; st.setProperty("--spf", SPF.css); st.setProperty("--spw", SPF.wt); }
+applySpf();
+// 宋體的英文（Noto Serif TC Black）每個字大約多寬，取寬一點
+const sideU0 = ch => /[MW]/.test(ch) ? 1.1 : /[A-Z]/.test(ch) ? .8 : /[mw]/.test(ch) ? 1 : /[ijlftr]/.test(ch) ? .45 : /[a-z0-9]/.test(ch) ? .62 : ch === " " ? .26 : CJK_CH.test(ch) ? 1 : .5;
+const sideU = ch => SPF.lat ? SPF.lat[ch] || 1 : sideU0(ch);
+// 書背字體的切換按鈕（書櫃下面）：每顆用自己的字型寫「書 Ab」，看得出長什麼樣子
+const spfHTML = () => `<div class="spf"><span class="spfh">書背字體</span><div class="spfs" role="radiogroup" aria-label="書背字體">${SP_FONTS.map(f => `<button type="button" role="radio" aria-checked="${f === SPF}" data-spf="${f.k}"><b style="font-family:${esc(f.css)};font-weight:${f.wt}">書 Ab</b><small>${f.n}</small></button>`).join("")}</div></div>`;
+document.addEventListener("click", e => { const b = e.target.closest("[data-spf]"); if (!b) return;
+  const f = SP_FONTS.find(x => x.k === b.dataset.spf); if (!f || f === SPF) return;
+  SPF = f; try { localStorage.setItem("spFont", f.k); } catch {} applySpf(); renderShelf(); });
 // 切成一段一段：c＝中文（直的）、tcy＝一兩位數（橫著併一格）、up＝大寫縮寫的一個字母（直的）、s＝躺著寫的一個字（英文、長數字）
 function spineSegs(name){
   const t = String(name || "").trim(), out = [];
@@ -691,7 +716,7 @@ function renderShelf(){
   el.innerHTML = shelfBlock("played", `總共玩過 ${played.length} 款`, played, "played")
     + (played.length ? "" : '<p class="empty-sh">還沒有玩過的記錄。按「＋」新增遊戲，評分或記一次遊玩就會出現在這裡。</p>')
     + (want.length ? shelfBlock("want", `想玩<span class="cnt0">${want.length}</span>`, want, "wantplay") : "")
-    + (arr ? "" : `<div class="shfoot">${played.length || want.length ? '<button type="button" class="shimg" id="shImg">把書櫃存成圖片</button>' : ""}${pubHTML()}</div>`);
+    + (arr ? "" : `<div class="shfoot">${played.length || want.length ? '<button type="button" class="shimg" id="shImg">把書櫃存成圖片</button>' : ""}${pubHTML()}${played.length || want.length ? spfHTML() : ""}</div>`);
   el.querySelectorAll(".rshelf:not(.arr)").forEach(capTiers);
 }
 /* ---------- 書櫃開放給朋友看 ----------
@@ -862,7 +887,7 @@ async function shelfImage(){
   const all2 = [...P, ...Wt];
   // 字型和封面先載好（中文字型是分片載入的，要把用到的字告訴瀏覽器）
   const text = all2.map(g => g.zh).join("") + myName() + "的桌遊書櫃玩過想玩款0123456789.・" + CAT_GROUPS.map(c => c[0]).join("") + NO_GROUP[0] + "桌遊吧";
-  try { await Promise.race([Promise.all([document.fonts.load('900 40px "Noto Serif TC"', text), document.fonts.load('700 40px "Noto Sans TC"', text), document.fonts.load('400 40px "Noto Sans TC"', text), document.fonts.load("700 20px Rubik", "0123456789.")]), new Promise(r => setTimeout(r, 6000))]); } catch (_) {}
+  try { await Promise.race([Promise.all([document.fonts.load('900 40px "Noto Serif TC"', text), document.fonts.load(`${SPF.wt} 40px ${SPF.css}`, text), document.fonts.load(`${SPF.lw} 40px ${SPF.css}`, text), document.fonts.load('700 40px "Noto Sans TC"', text), document.fonts.load('400 40px "Noto Sans TC"', text), document.fonts.load("700 20px Rubik", "0123456789.")]), new Promise(r => setTimeout(r, 6000))]); } catch (_) {}
   const imgs = new Map(await Promise.all(all2.map(async g => [g.id, await loadImg(g.cover)])));
   const tiers = list => { const T = []; let row = [], x = 0;
     for (const g of list) { const w = spineSize(g).w * k + 3 * k; if (row.length && x + w > inner) { T.push(row); row = []; x = 0; } row.push(g); x += w; }
@@ -932,13 +957,15 @@ function drawSpine(ctx, g, x, base, k, dim, img){
   const tt = spineTitle(g.zh, spineRoom(g, h), w), fs = tt.fs * k, ls = tt.ls * k, cx = x + W / 2;
   const gold = ctx.createLinearGradient(x, 0, x + W, 0); [[0, "#b8862b"], [.45, "#f7e7a6"], [.6, "#d9ad45"], [1, "#9c7023"]].forEach(([o, col]) => gold.addColorStop(o, col));
   ctx.fillStyle = gold; ctx.globalAlpha = dim ? .75 : 1; ctx.shadowColor = "rgba(0,0,0,.8)"; ctx.shadowOffsetY = k; ctx.shadowBlur = k;
-  ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.font = `900 ${fs}px "Noto Serif TC", serif`;
+  ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.font = `${SPF.wt} ${fs}px ${SPF.css}`; const latF = `${SPF.lw} ${fs}px ${SPF.css}`, cjkF = ctx.font;
   // 跟網頁一樣在書名範圍裡置中：先量整段多高
-  const room = spineRoom(g, h) * k, segPx = sg => sg.k === "s" ? (sg.t === "…" ? fs : ctx.measureText(sg.t).width) + ls : (sg.t === " " ? .3 : 1) * fs + ls;
+  // 英文、數字（躺著的、直疊的、併一格的）用英文字型真的有的粗細（lw），中文用 wt
+  const fontFor = sg => sg.k === "c" ? cjkF : latF;
+  const room = spineRoom(g, h) * k, segPx = sg => sg.k === "s" ? (sg.t === "…" ? fs : (ctx.font = latF, ctx.measureText(sg.t).width)) + ls : (sg.t === " " ? .3 : 1) * fs + ls;
   let cy = ty + Math.max(0, (room - tt.segs.reduce((n, sg) => n + segPx(sg), 0)) / 2);
   const g2 = ctx.createLinearGradient(0, -W / 2, 0, W / 2); [[0, "#9c7023"], [.4, "#d9ad45"], [.55, "#f7e7a6"], [1, "#b8862b"]].forEach(([o, col]) => g2.addColorStop(o, col));
   for (const sg of tt.segs) {
-    const a = segPx(sg);
+    const a = segPx(sg); ctx.font = fontFor(sg);
     if (sg.k === "s") {
       // 躺著的字：向右轉 90 度，從上往下一個字接一個字（每個字後面多 1px 字距，跟網頁一樣）
       ctx.save(); ctx.translate(cx, cy); ctx.rotate(Math.PI / 2); ctx.textAlign = sg.t === "…" ? "center" : "left"; ctx.fillStyle = g2;

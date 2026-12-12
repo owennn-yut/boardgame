@@ -293,6 +293,12 @@ with server() as url, sync_playwright() as p:
     pg.click("#shImg"); pg.wait_for_timeout(2500)
     ck(pg.evaluate("document.getElementById('shPic').naturalWidth") == 1080, "書櫃存成圖片還是正常")
     pg.click("#imgD [data-close]"); pg.wait_for_timeout(200)
+    # 書背字體可以切換（四種，記在這台裝置）
+    ck(pg.locator("#shelf .spfs [data-spf]").count() == 4 and pg.get_attribute("[data-spf=gold]", "aria-checked") == "true", "書背字體有四種可以選，預設是金字")
+    pg.click("[data-spf=book]"); pg.wait_for_timeout(200)
+    ff = pg.evaluate("getComputedStyle(document.querySelector('#shelf .bk .t')).fontFamily")
+    ck(pg.get_attribute("[data-spf=book]", "aria-checked") == "true" and "Almendra" in ff and pg.evaluate("localStorage.getItem('spFont')") == "book", "換成魔法書：書背改用那個字體，記在這台裝置", ff)
+    pg.click("[data-spf=gold]"); pg.wait_for_timeout(200)
     pg.click("[data-arr=played]"); pg.click("[data-sort=name]"); pg.click("[data-arrok]"); pg.wait_for_timeout(300)
     ck(shelf().get("played") == order() and order()[0] != "terraforming-mars", "整理完成馬上同步，朋友看到的順序跟著改", [order(), shelf().get("played")])
     pg.evaluate("location.hash='friends'"); pg.wait_for_timeout(400)
