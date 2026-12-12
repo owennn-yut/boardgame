@@ -2469,8 +2469,9 @@ async function pickBGG(bid){
   if (d) { const {d:_, ...x} = d; BX[id] = x; }
   else { BX[id] = {n:row.en || hint || "BGG #" + bid, y:row.year, k:row.rank}; askBGG(bid).catch(() => {}); watchPending(id, bid); }   // 排名 2000 名以後的先只有名字、年份、排名，同時請 BGG 補資料
   // 貼連結或編號加進來的：剛剛搜不到的中文名就是大家叫它的名字，先填進中文名（存檔後朋友搜這個名字就找得到）
-  const mq = LINK && LINK.bid === bid ? missQ() : "";
+  const viaLink = !!(LINK && LINK.bid === bid), mq = viaLink ? missQ() : "";
   if (mq) setMiss("");
+  if (viaLink) setGQW("");
   const zh = mq || (d && d.z) || zhPick(row.zs) || (d && d.n) || row.en || hint || "";
   openEd(id, {zh, en:(d && d.n) || row.en || hint || "", tags:[]});
 }
@@ -2528,22 +2529,36 @@ function renderLink(lk){
   $("#addCustom").innerHTML = "<b>不是這款？</b>自己新增一款遊戲";
   $("#a-res").innerHTML = linkRows(lk);
 }
-// 搜不到時的「用 Google 找」：開 Google 搜尋分頁；回來按「貼上連結」讀剪貼簿（iPhone 會跳出「貼上」讓你按）
+// 搜不到時的「用 Google 找」：開 Google 搜尋分頁，回來把 BGG 網址貼在搜尋框
 function gqCard(raw, none){
-  return `<li class="gq">${none ? "<p>沒有符合的遊戲。搜尋只找得到 BGG 前 10000 名和大家加過的遊戲，其他的用 Google 找 BGG 網頁。</p>" : "<p>沒有你要的那款？</p>"}<div class="gqb"><a href="${esc(gURL(raw))}" target="_blank" rel="noopener" data-gq="${esc(raw)}"><i class="gg" aria-hidden="true">G</i><span>用 Google 找 ↗</span></a><button type="button" data-paste>貼上連結</button></div><small>在 Google 點進 BGG 的遊戲網頁、複製網址，回來按「貼上連結」就會列出那一款。</small>${none ? `<button type="button" class="mk" data-custom><b>BGG 上也沒有？</b>自己新增「${esc(raw)}」</button>` : ""}</li>`;
+  return `<li class="gq">${none ? "<p>沒有符合的遊戲。搜尋只找得到 BGG 前 10000 名和大家加過的遊戲，其他的用 Google 找 BGG 網頁。</p>" : "<p>沒有你要的那款？</p>"}<div class="gqb"><a href="${esc(gURL(raw))}" target="_blank" rel="noopener" data-gq="${esc(raw)}"><i class="gg" aria-hidden="true">G</i><span>用 Google 找 ↗</span></a></div><small>在 Google 點進 BGG 的遊戲網頁、複製網址，回來長按搜尋框貼上，就會列出那一款。</small>${none ? `<button type="button" class="mk" data-custom><b>BGG 上也沒有？</b>自己新增「${esc(raw)}」</button>` : ""}</li>`;
 }
-async function pasteLink(){
-  const q = $("#a-q"); let t = "";
-  try { if (navigator.clipboard && navigator.clipboard.readText) t = await navigator.clipboard.readText(); } catch (_) {}
-  const lk = bggLink(t), n = lk ? 0 : bggNum(t);
-  if (lk || n) { q.value = lk ? lk.url : String(n); renderAdd(); return; }
-  q.focus(); q.select();
-  toast(t ? "剪貼簿裡不是 BGG 遊戲網頁的網址，請在 BGG 那頁複製網址" : "長按上面的搜尋框，選「貼上」");
+// 按了「用 Google 找」之後：搜尋框清空，提示字改成「在這裡貼上 BGG 網址」，用 iPhone 平常的長按貼上，貼了就列出那一款
+// 不用 navigator.clipboard.readText：iPhone 的網頁一定會多跳一個「貼上」泡泡（網站跳不過），使用者覺得多此一舉，剪貼簿不是 BGG 網址時也像沒反應（v129 拿掉）
+// 等貼網址的狀態記 30 分鐘（iPhone 切回來網站可能重新載入，重開「新增遊戲」還是這個畫面）；貼好加入、或按「回到搜尋」就結束
+const QPH = "中文、英文，或貼 BGG 連結", GQK = "addGQ";
+let GQW = "";
+function setGQW(q){
+  GQW = q; $("#a-q").placeholder = q ? "在這裡貼上 BGG 網址" : QPH; add.classList.toggle("gqw", !!q);
+  try { if (q) localStorage.setItem(GQK, JSON.stringify({q, t:Date.now()})); else localStorage.removeItem(GQK); } catch (_) {}
+}
+function gqStored(){ try { const m = JSON.parse(localStorage.getItem(GQK) || "null"); return m && m.q && Date.now() - m.t < 1800000 ? m.q : ""; } catch (_) { return ""; } }
+const BADURL = '<li class="none bad">這不是 BGG 遊戲網頁的網址。請點進 BGG 的遊戲網頁，複製最上面的網址（裡面有 boardgamegeek.com/boardgame/ 和一串數字）。</li>';
+function gqWait(q){
+  return `<li class="gq gqw"><p><b>從 Google 回來後</b></p><ol><li>在 BGG 的遊戲網頁複製網址</li><li>長按上面的搜尋框，選「貼上」</li></ol><small>貼上就會列出那一款。也可以打網址裡 /boardgame/ 後面的數字（BGG 編號）。</small><div class="gqa"><a href="${esc(gURL(q))}" target="_blank" rel="noopener" data-gq="${esc(q)}">再開一次 Google ↗</a><button type="button" data-gqback>回到「${esc(q)}」的搜尋</button></div></li>`;
 }
 function renderAdd(){
   const lk = bggLink($("#a-q").value); if (lk) return renderLink(lk);
   LINK = null;
-  const raw = $("#a-q").value.trim(), q = normQ(raw), L = libMatches(), show = raw ? L.slice(0, LIB_N) : L;
+  const raw = $("#a-q").value.trim();
+  // 等貼 BGG 網址：搜尋框空的、或貼了不是 BGG 遊戲頁的網址
+  const badUrl = /^https?:\/\/|^www\./i.test(raw);
+  if (badUrl || (GQW && !raw)) {
+    $("#addCustom").hidden = true; $("#a-hd").textContent = "貼上 BGG 網址";
+    $("#a-res").innerHTML = (badUrl ? BADURL : "") + (GQW ? gqWait(GQW) : "");
+    return;
+  }
+  const q = normQ(raw), L = libMatches(), show = raw ? L.slice(0, LIB_N) : L;
   const mineHit = raw ? all().filter(g => [g.zh, g.en].some(x => normQ(x).includes(q))).slice(0, 5) : [];
   let h = mineHit.map(g => `<li><button type="button" data-open="${esc(g.id)}">${coverHTML(g, "sm")}<span><b>${esc(g.zh)}</b><small>${esc(sub(g))}</small></span><em class="have">已在記錄裡</em></button></li>`).join("");
   h += show.map(it => libRow(it, q)).join("");
@@ -2558,11 +2573,12 @@ function renderAdd(){
   $("#a-res").innerHTML = h || `<li class="none">${raw ? "沒有符合的遊戲。" : Object.values(COMM).some(c => c.n) ? "朋友評過的遊戲你都加過了，用上面的搜尋找其他遊戲。" : "朋友還沒評過遊戲，用上面的搜尋找 BGG 上的遊戲。"}</li>`;
   $("#a-hd").textContent = raw ? `符合的遊戲 ${L.length.toLocaleString("en-US")} 款` + (L.length > LIB_N ? `，先列前 ${LIB_N} 款` : "") : L.length ? `朋友評過分的遊戲 ${L.length} 款，其他用上面的搜尋找` : "朋友評過分的遊戲";
 }
-function openAdd(t){ $("#a-q").value = t || ""; renderAdd(); add.showModal(); $("#a-q").focus(); loadIndex(); }
+function openAdd(t){ setGQW(t ? "" : gqStored()); $("#a-q").value = t || ""; renderAdd(); add.showModal(); $("#a-q").focus(); loadIndex(); }
 $("#a-q").addEventListener("input", renderAdd);
 $("#a-res").addEventListener("click", e => {
-  const g = e.target.closest("[data-gq]"); if (g) { if (isCJK(g.dataset.gq)) setMiss(g.dataset.gq); return; }
-  if (e.target.closest("[data-paste]")) pasteLink();
+  // Google 分頁打開後（新分頁已經開了才換畫面），這邊換成等貼網址
+  const g = e.target.closest("[data-gq]"); if (g) { const q = g.dataset.gq; if (isCJK(q)) setMiss(q); setTimeout(() => { setGQW(q); $("#a-q").value = ""; renderAdd(); }, 400); return; }
+  if (e.target.closest("[data-gqback]")) { const q = GQW; setGQW(""); $("#a-q").value = q; renderAdd(); $("#a-q").focus(); return; }
   if (e.target.closest("[data-custom]")) $("#addCustom").click();
 });
 $("#addCustom").addEventListener("click", () => { const raw = $("#a-q").value.trim(); add.close(); openEd("c-" + Date.now().toString(36) + Math.random().toString(36).slice(2,5), {zh:raw}); if (!raw) $("#f-zh").focus(); });
