@@ -19,14 +19,16 @@ service cloud.firestore {
         && optList(d, 'cats') && optList(d, 'mechs') && optList(d, 'fix') && optNum(d, 'eupd');
     }
 
-    // 暱稱：登入的人都看得到，只能改自己的
+    // 暱稱、米寶顏色、BGA 帳號（bga＝BGA 上的名稱，bgaId＝個人頁網址 player?id= 後面的數字）：登入的人都看得到，只能改自己的
     match /profiles/{uid} {
       allow read: if member() || (signedIn() && uid == me());
       allow create, update: if signedIn() && uid == me()
-        && request.resource.data.keys().hasOnly(['name', 'created', 'upd', 'color'])
+        && request.resource.data.keys().hasOnly(['name', 'created', 'upd', 'color', 'bga', 'bgaId'])
         && request.resource.data.name is string
         && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 20
-        && (!('color' in request.resource.data) || (request.resource.data.color is string && request.resource.data.color.matches('^#[0-9a-fA-F]{6}$')));
+        && (!('color' in request.resource.data) || (request.resource.data.color is string && request.resource.data.color.matches('^#[0-9a-fA-F]{6}$')))
+        && (!('bga' in request.resource.data) || (request.resource.data.bga is string && request.resource.data.bga.size() > 0 && request.resource.data.bga.size() <= 40))
+        && (!('bgaId' in request.resource.data) || (request.resource.data.bgaId is string && request.resource.data.bgaId.matches('^[0-9]{1,12}$')));
       allow delete: if false;
     }
 
