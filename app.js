@@ -584,7 +584,7 @@ function renderTabs(){
 const lastPlay = g => (g.log && g.log.find(x => x.d)) || (g.last ? {d:g.last} : null);
 // 書背：名字直排在書背上；越重的遊戲書背越厚，高度依遊戲微調，看起來像一排真的書。
 // 書背上方固定一條色帶（有封面就放封面的一段），評分像圖書館的標籤貼在書背下面。
-// 書名：每本同一個字型（Noto Serif TC），在色帶和評分中間置中。字的大小照現實的書背（v132 使用者說「大小也跟著現實世界走」）：
+// 書名：每本同一個字型（SP_FONT），在色帶和評分中間置中。字的大小照現實的書背（v132 使用者說「大小也跟著現實世界走」）：
 // 書越厚字越大（spineFsMax，28px 的書 12px、64px 的書 18px），名字太長就縮小（最小 SP_FS_MIN），還放不下才用「…」。
 // 照現實的直排書背（v132 使用者選的）：中文直著寫；一兩位數的數字橫著併成一格（例如 7、12）；四個字母以內的大寫縮寫一個一個直著疊（例如 SETI）；
 // 其他英文、三位數以上的數字整段向右轉躺著寫（例如 221b、Harry Potter）；全英文的書名整行躺著寫。網頁和存成圖片用同一套切法，兩邊斷在同一個字
@@ -592,8 +592,17 @@ const CJK_CH = /[\u3000-\u303f\u3400-\u9fff\uff00-\uffef]/;
 const SP_FS_MIN = 10, SP_TOP = 37, SP_BOT = 10, SP_RATE = 22;
 const spineFsMax = w => Math.max(12, Math.min(18, Math.round(12 + (w - 28) / 6)));
 const spineLs = fs => fs >= 12 ? 1 : 0;       // 12px 以上每個字多 1px 字距，更小就不加
-// 躺著寫的英文每個字大約多寬（Noto Serif TC Black 量的，取寬一點，確保放得下）
-const sideU = ch => /[MW]/.test(ch) ? 1.1 : /[A-Z]/.test(ch) ? .8 : /[mw]/.test(ch) ? 1 : /[ijlftr]/.test(ch) ? .45 : /[a-z0-9]/.test(ch) ? .62 : ch === " " ? .26 : CJK_CH.test(ch) ? 1 : .5;
+// 書背字型（v133 使用者要「哈利波特風格」）：英文 Cinzel Decorative（金字雕刻感），中文思源宋體 Noto Serif TC 900。
+// 不照抄哈利波特招牌字（那是品牌字），只取同一種感覺。中文字型一定要有直排的字高（vmtx）：Google 給的昭源宋體沒有，直排每個字會變高、被切掉。
+// 換字型的話 SP_LATW 要重量
+const SP_FONT = '"Cinzel Decorative","Noto Serif TC",serif';
+// 躺著寫的英文每個字多寬（從 Cinzel Decorative 700 的字型檔量的，往上進位到 0.05 字寬，確保放得下）；表裡沒有的字當一整格
+const SP_LATW = (() => { const m = {};
+  [[.2, "'’"], [.25, " ,.:;"], [.3, "!|"], [.35, "]"], [.4, '"*-1Jij'], [.45, "()/L[\\{}"], [.5, "+<=>?I_~"], [.55, "7`"], [.6, "#$35^fs"],
+   [.65, "24689SZel"], [.7, "0BEFTYbptz…"], [.75, "%APRVXarvxy"], [.8, "Kck"], [.85, "CUdgu"], [.9, "&DGHNhnoq"], [.95, "OQ"], [1, "@MWmw"]]
+    .forEach(([w, t]) => { for (const ch of t) m[ch] = w; });
+  return m; })();
+const sideU = ch => SP_LATW[ch] || 1;
 // 切成一段一段：c＝中文（直的）、tcy＝一兩位數（橫著併一格）、up＝大寫縮寫的一個字母（直的）、s＝躺著寫的一個字（英文、長數字）
 function spineSegs(name){
   const t = String(name || "").trim(), out = [];
@@ -850,7 +859,7 @@ async function shelfImage(){
   const all2 = [...P, ...Wt];
   // 字型和封面先載好（中文字型是分片載入的，要把用到的字告訴瀏覽器）
   const text = all2.map(g => g.zh).join("") + myName() + "的桌遊書櫃玩過想玩款0123456789.・" + CAT_GROUPS.map(c => c[0]).join("") + NO_GROUP[0] + "桌遊吧";
-  try { await Promise.race([Promise.all([document.fonts.load('900 40px "Noto Serif TC"', text), document.fonts.load('700 40px "Noto Sans TC"', text), document.fonts.load('400 40px "Noto Sans TC"', text), document.fonts.load("700 20px Rubik", "0123456789.")]), new Promise(r => setTimeout(r, 6000))]); } catch (_) {}
+  try { await Promise.race([Promise.all([document.fonts.load('900 40px "Noto Serif TC"', text), document.fonts.load(`900 40px ${SP_FONT}`, text), document.fonts.load('700 40px "Noto Sans TC"', text), document.fonts.load('400 40px "Noto Sans TC"', text), document.fonts.load("700 20px Rubik", "0123456789.")]), new Promise(r => setTimeout(r, 6000))]); } catch (_) {}
   const imgs = new Map(await Promise.all(all2.map(async g => [g.id, await loadImg(g.cover)])));
   const tiers = list => { const T = []; let row = [], x = 0;
     for (const g of list) { const w = spineSize(g).w * k + 3 * k; if (row.length && x + w > inner) { T.push(row); row = []; x = 0; } row.push(g); x += w; }
@@ -920,7 +929,7 @@ function drawSpine(ctx, g, x, base, k, dim, img){
   const tt = spineTitle(g.zh, spineRoom(g, h), w), fs = tt.fs * k, ls = tt.ls * k, cx = x + W / 2;
   const gold = ctx.createLinearGradient(x, 0, x + W, 0); [[0, "#b8862b"], [.45, "#f7e7a6"], [.6, "#d9ad45"], [1, "#9c7023"]].forEach(([o, col]) => gold.addColorStop(o, col));
   ctx.fillStyle = gold; ctx.globalAlpha = dim ? .75 : 1; ctx.shadowColor = "rgba(0,0,0,.8)"; ctx.shadowOffsetY = k; ctx.shadowBlur = k;
-  ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.font = `900 ${fs}px "Noto Serif TC", serif`;
+  ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.font = `900 ${fs}px ${SP_FONT}`;
   // 跟網頁一樣在書名範圍裡置中：先量整段多高
   const room = spineRoom(g, h) * k, segPx = sg => sg.k === "s" ? (sg.t === "…" ? fs : ctx.measureText(sg.t).width) + ls : (sg.t === " " ? .3 : 1) * fs + ls;
   let cy = ty + Math.max(0, (room - tt.segs.reduce((n, sg) => n + segPx(sg), 0)) / 2);
