@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "134";
+const APP_VERSION = "135";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -604,8 +604,10 @@ const CJK_CH = /[\u3000-\u303f\u3400-\u9fff\uff00-\uffef]/;
 const SP_FS_MIN = 10, SP_TOP = 37, SP_BOT = 10, SP_RATE = 22;
 const spineFsMax = w => Math.max(12, Math.min(18, Math.round(12 + (w - 28) / 6)));
 const spineLs = fs => fs >= 12 ? 1 : 0;       // 12px 以上每個字多 1px 字距，更小就不加
-// 書背字體（v133 使用者要「哈利波特風格」，看了樣張說「都做，讓使用者可以自己切換」）：四種可以選，存在這台裝置（localStorage spFont），
-// 總覽、朋友的書櫃、存成圖片都用同一個。不照抄哈利波特招牌字（那是品牌字），只取同一種感覺。
+// 書背字體（v134 使用者要「哈利波特風格」，看了樣張說「都做，讓使用者可以自己切換」）：四種可以選。
+// v135 使用者說「把字體綁在帳號上 朋友用什麼我看到就是什麼」：選的字體存在 shelves/{uid}.font（朋友讀得到），所有裝置一樣；
+// 看朋友的書櫃用朋友選的字體（沒選過的是預設金字）。localStorage spFont 只是這台裝置的暫存，讓打開網站時不用等資料就先用對的字體。
+// 不照抄哈利波特招牌字（那是品牌字），只取同一種感覺。
 // 中文字型一定要有直排的字高（vmtx）：Google 給的昭源宋體沒有，直排每個字會變高、被切掉，所以不用（Noto Serif TC、霞鶩文楷 TC 有）。
 // lat＝躺著寫的英文每個字多寬（用 fontTools 量字型檔的 hmtx，往上進位到 0.05 字寬；表裡沒有的字當一整格）；沒有 lat 的照 Noto Serif TC 估。
 // lw＝英文字型真的有的粗細：畫圖時英文用這個粗細（網頁用 font-synthesis:none，不會假粗體；iPhone 的假粗體會讓字變寬）。換字型要重量 lat
@@ -625,12 +627,14 @@ function applySpf(){ const st = document.documentElement.style; st.setProperty("
 applySpf();
 // 宋體的英文（Noto Serif TC Black）每個字大約多寬，取寬一點
 const sideU0 = ch => /[MW]/.test(ch) ? 1.1 : /[A-Z]/.test(ch) ? .8 : /[mw]/.test(ch) ? 1 : /[ijlftr]/.test(ch) ? .45 : /[a-z0-9]/.test(ch) ? .62 : ch === " " ? .26 : CJK_CH.test(ch) ? 1 : .5;
-const sideU = ch => SPF.lat ? SPF.lat[ch] || 1 : sideU0(ch);
+const sideU = (ch, F) => F.lat ? F.lat[ch] || 1 : sideU0(ch);
+const spfByKey = k => SP_FONTS.find(f => f.k === k) || null;
+const spfVars = F => `--spf:${esc(F.css)};--spw:${F.wt}`;
 // 書背字體的切換按鈕（書櫃下面）：每顆用自己的字型寫「書 Ab」，看得出長什麼樣子
 const spfHTML = () => `<div class="spf"><span class="spfh">書背字體</span><div class="spfs" role="radiogroup" aria-label="書背字體">${SP_FONTS.map(f => `<button type="button" role="radio" aria-checked="${f === SPF}" data-spf="${f.k}"><b style="font-family:${esc(f.css)};font-weight:${f.wt}">書 Ab</b><small>${f.n}</small></button>`).join("")}</div></div>`;
 document.addEventListener("click", e => { const b = e.target.closest("[data-spf]"); if (!b) return;
   const f = SP_FONTS.find(x => x.k === b.dataset.spf); if (!f || f === SPF) return;
-  SPF = f; try { localStorage.setItem("spFont", f.k); } catch {} applySpf(); renderShelf(); });
+  setMyFont(f); renderShelf(); saveMyFont(); });
 // 切成一段一段：c＝中文（直的）、tcy＝一兩位數（橫著併一格）、up＝大寫縮寫的一個字母（直的）、s＝躺著寫的一個字（英文、長數字）
 function spineSegs(name){
   const t = String(name || "").trim(), out = [];
@@ -643,10 +647,10 @@ function spineSegs(name){
   return out;
 }
 // 每段佔多高（px）；中文、直疊的字母、併成一格的數字都是一格，空白三分之一格；躺著的字照字寬
-const segH = (sg, fs) => (sg.k === "s" ? sideU(sg.t) : sg.t === " " ? .3 : 1) * fs + spineLs(fs);
-function spineTitle(name, room, w){
+const segH = (sg, fs, F) => (sg.k === "s" ? sideU(sg.t, F) : sg.t === " " ? .3 : 1) * fs + spineLs(fs);
+function spineTitle(name, room, w, F = SPF){
   let segs = spineSegs(name), fs = spineFsMax(w || 28);
-  const total = L => L.reduce((n, sg) => n + segH(sg, fs), 0);
+  const total = L => L.reduce((n, sg) => n + segH(sg, fs, F), 0);
   while (fs > SP_FS_MIN && total(segs) > room) fs--;
   const ell = fs + spineLs(fs);
   if (total(segs) > room) {
@@ -665,9 +669,9 @@ const spineRoom = (g, h) => h - SP_TOP - SP_BOT - SP_RATE;
 // 高度一定要照遊戲時間（使用者說過，不要改成一樣高）
 const spineSize = g => ({w:g.wt ? Math.round(28 + (Math.min(5, Math.max(1, g.wt)) - 1) * 9) : 40,
   h:g.time > 0 ? Math.round(150 + (Math.log(Math.min(180, Math.max(15, g.time))) - Math.log(15)) / (Math.log(180) - Math.log(15)) * 44) : 172});
-function boxHTML(g, cls, arranging, demo, link){
+function boxHTML(g, cls, arranging, demo, link, F){
   const {w, h} = spineSize(g);
-  const tt = spineTitle(g.zh, spineRoom(g, h), w);
+  const tt = spineTitle(g.zh, spineRoom(g, h), w, F || SPF);
   return `<button type="button" class="bk ${cls}" style="--c:${bookColor(g.id)};--w:${w}px;--h:${h}px" ${demo ? 'tabindex="-1"' : arranging ? `data-sid="${esc(g.id)}"` : `data-${link ? "game" : "open"}="${esc(g.id)}"`} aria-label="${esc(g.zh)}${g.rating ? "，" + g.rating + " 分" : ""}">${g.cover ? `<img class="cv" src="${esc(g.cover)}" alt="" loading="lazy" draggable="false" onerror="this.outerHTML='<i class=&quot;cv cv0&quot;></i>'">` : '<i class="cv cv0"></i>'}<span class="t" style="font-size:${tt.fs}px;letter-spacing:${tt.ls}px">${tt.html}</span>${g.rating ? `<i class="r">${g.rating}</i>` : '<i class="r r0" aria-hidden="true"></i>'}</button>`;
 }
 // 書櫃自己排：順序存在 users/{uid}/games/__shelf，只有自己看得到（id 有「__」，不會被當成一款遊戲）。
@@ -724,7 +728,18 @@ function renderShelf(){
    書櫃上有哪些遊戲、評分，朋友那邊是用公開的評分資料（reviews）畫的；這裡只多存「開不開放」和整理好的順序 */
 let SHELVES = {}, shelvesOK = false, shelvesErr = false, shSyncT = 0;
 const shOpen = uid => !(SHELVES[uid] && SHELVES[uid].open === false);
-const normShelf = v => ({open:!(v && v.open === false), played:ids0(v && v.played), want:ids0(v && v.want), upd:numv(v && v.upd) || 0});
+const normShelf = v => ({open:!(v && v.open === false), played:ids0(v && v.played), want:ids0(v && v.want), upd:numv(v && v.upd) || 0, font:v && spfByKey(v.font) ? v.font : ""});
+// 書背字體跟著帳號（shelves/{uid}.font）：別人的用他選的，沒選過的用預設
+const fontOf = uid => spfByKey(SHELVES[uid] && SHELVES[uid].font) || spfByKey(SPF0);
+function setMyFont(f){ SPF = f; try { localStorage.setItem("spFont", f.k); } catch {} applySpf(); }
+// 存到帳號：開放中連書和順序一起寫（跟同步一樣），沒開放就只寫 open:false 和字體
+function shelfDoc(){ return shOpen(me.uid) ? {open:true, ...myShelfIds(), upd:Date.now(), font:SPF.k} : {open:false, upd:Date.now(), font:SPF.k}; }
+function saveMyFont(){
+  if (!me || !shelvesOK || loading()) return;     // 還讀不到書櫃資料：先記在這台裝置，之後同步時一起寫
+  clearTimeout(shSyncT); shSyncT = 0;
+  const data = shelfDoc(), was = SHELVES[me.uid]; SHELVES = Object.assign({}, SHELVES, {[me.uid]:normShelf(data)});
+  api.commit([{t:"set", p:["shelves", me.uid], data}]).catch(err => { console.error(err); SHELVES = Object.assign({}, SHELVES); if (was) SHELVES[me.uid] = was; else delete SHELVES[me.uid]; toast(dbWhy(err) || "字體沒有存到帳號，請再試一次"); });
+}
 function myShelfIds(){ const {played, want} = shelfLists(); return {played:applyOrder(played, SHELF.played).map(g => g.id).slice(0, 1000), want:applyOrder(want, SHELF.want).map(g => g.id).slice(0, 1000)}; }
 const sameIds = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
 function pubHTML(){
@@ -738,8 +753,8 @@ const canSync = () => me && shelvesOK && !loading() && ready.rev && !arr && shOp
 function pushShelf(){
   shSyncT = 0; if (!canSync()) return;
   const ids = myShelfIds(), c = SHELVES[me.uid];
-  if (c && c.upd && c.open && sameIds(c.played, ids.played) && sameIds(c.want, ids.want)) return;
-  api.commit([{t:"set", p:["shelves", me.uid], data:{open:true, played:ids.played, want:ids.want, upd:Date.now()}}]).catch(e => console.error(e));
+  if (c && c.upd && c.open && sameIds(c.played, ids.played) && sameIds(c.want, ids.want) && c.font === SPF.k) return;
+  api.commit([{t:"set", p:["shelves", me.uid], data:{open:true, played:ids.played, want:ids.want, upd:Date.now(), font:SPF.k}}]).catch(e => console.error(e));
 }
 function syncShelf(now){
   if (!canSync()) return;
@@ -751,7 +766,7 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 window.addEventListener("pagehide", flushShelf);
 $("#shelf").addEventListener("change", e => {
   if (e.target.id !== "shPub") return;
-  const on = e.target.checked, data = on ? {open:true, ...myShelfIds(), upd:Date.now()} : {open:false, upd:Date.now()};
+  const on = e.target.checked, data = on ? {open:true, ...myShelfIds(), upd:Date.now(), font:SPF.k} : {open:false, upd:Date.now(), font:SPF.k};
   const was = SHELVES[me.uid]; SHELVES = Object.assign({}, SHELVES, {[me.uid]:normShelf(data)}); renderShelf();
   api.commit([{t:"set", p:["shelves", me.uid], data}]).then(() => toast(on ? "書櫃開放給朋友看了" : "書櫃只有你看得到了"))
     .catch(err => { console.error(err); SHELVES = Object.assign({}, SHELVES); if (was) SHELVES[me.uid] = was; else delete SHELVES[me.uid]; renderShelf(); toast(dbWhy(err) || "沒有存到，請再試一次"); });
@@ -796,8 +811,9 @@ function renderFShelf(){
   const {played, want, exact} = friendShelf(uid);
   needBX([...played, ...want].map(g => g.id), true);
   const note = exact ? "" : `<p class="fshn">順序先照公開的記錄排：${esc(nm)}用新版打開網站後，就會跟他自己看到的一樣。</p>`;
-  const blk = (title, L, cls, rule) => `<div class="shead"><h2>${title}</h2>${rule ? '<span class="sha"><button type="button" class="shrule" data-help="h-shelf">書櫃規則</button></span>' : ""}</div><div class="rshelf">${L.map(g => boxHTML(g, cls, false, false, true)).join("")}</div>${legendHTML(L)}`;
-  v.innerHTML = `<section class="wall band shelfband fshv"><div class="in">${head}${note}`
+  const F = fontOf(uid);        // 書背用朋友自己選的字體
+  const blk = (title, L, cls, rule) => `<div class="shead"><h2>${title}</h2>${rule ? '<span class="sha"><button type="button" class="shrule" data-help="h-shelf">書櫃規則</button></span>' : ""}</div><div class="rshelf">${L.map(g => boxHTML(g, cls, false, false, true, F)).join("")}</div>${legendHTML(L)}`;
+  v.innerHTML = `<section class="wall band shelfband fshv" style="${spfVars(F)}"><div class="in">${head}${note}`
     + (played.length ? blk(`總共玩過 ${played.length} 款`, played, "own", true) : '<div class="shead"><h2>總共玩過 0 款</h2></div><p class="empty-sh">還沒有玩過的記錄。</p>')
     + (want.length ? blk(`想玩<span class="cnt0">${want.length}</span>`, want, "wp") : "")
     + `</div></section>`;
@@ -954,7 +970,7 @@ function drawSpine(ctx, g, x, base, k, dim, img){
     ctx.fillStyle = "#3a2611"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(t, x + W / 2, by + bh / 2 + k * .5);
   }
   // 書名：跟網頁同一套切法和字級（spineTitle），在書名範圍裡置中
-  const tt = spineTitle(g.zh, spineRoom(g, h), w), fs = tt.fs * k, ls = tt.ls * k, cx = x + W / 2;
+  const tt = spineTitle(g.zh, spineRoom(g, h), w, SPF), fs = tt.fs * k, ls = tt.ls * k, cx = x + W / 2;
   const gold = ctx.createLinearGradient(x, 0, x + W, 0); [[0, "#b8862b"], [.45, "#f7e7a6"], [.6, "#d9ad45"], [1, "#9c7023"]].forEach(([o, col]) => gold.addColorStop(o, col));
   ctx.fillStyle = gold; ctx.globalAlpha = dim ? .75 : 1; ctx.shadowColor = "rgba(0,0,0,.8)"; ctx.shadowOffsetY = k; ctx.shadowBlur = k;
   ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.font = `${SPF.wt} ${fs}px ${SPF.css}`; const latF = `${SPF.lw} ${fs}px ${SPF.css}`, cjkF = ctx.font;
@@ -2949,7 +2965,9 @@ function startApp(u){
   subs.push(api.watchReviews(o => { const n = {}; for (const k in o) n[k] = normRev(o[k]); reviews = n; ready.rev = true; buildComm(); refresh(); }, err));
   subs.push(api.watchProfiles(o => { const n = {}; for (const k in o) n[k] = {name:s0(o[k] && o[k].name, 20), created:numv(o[k] && o[k].created) || 0, color:okColor(o[k] && o[k].color)}; profiles = n; ensureProfile(); { const mc = me && profiles[me.uid] && profiles[me.uid].color; if (mc) try { localStorage.setItem(MPKEY, mc); } catch (e) {} } $("#meN").textContent = myName(); $("#meI").textContent = first(myName()); setMp(myColor()); refresh(); }, err));
   subs.push(api.watchColl("places", o => { setPL(o); buildComm(); refresh(); paintPL(); }, e => console.error(e)));
-  subs.push(api.watchColl("shelves", o => { const n = {}; for (const k in o) n[k] = normShelf(o[k]); SHELVES = n; shelvesOK = true; shelvesErr = false; refresh(); }, e => { console.error(e); shelvesOK = false; shelvesErr = true; refresh(); }));
+  subs.push(api.watchColl("shelves", o => { const n = {}; for (const k in o) n[k] = normShelf(o[k]); SHELVES = n; shelvesOK = true; shelvesErr = false;
+    const mf = spfByKey(n[u.uid] && n[u.uid].font); if (mf && mf !== SPF) setMyFont(mf);   // 帳號上存的字體（別的裝置選的）優先
+    refresh(); }, e => { console.error(e); shelvesOK = false; shelvesErr = true; refresh(); }));
   subs.push(api.watchGames(o => { const n = {}; for (const k in o) if (okId(k)) n[k] = normMeta(o[k]); shared = n; if (relink()) { refresh(); paintCG(); } }, err));
   $("#meN").textContent = myName(); $("#meI").textContent = first(myName()); setMp(myColor()); $("#mpBtn").disabled = false;
   if (isAdmin(u.uid)) watchGate(err);
