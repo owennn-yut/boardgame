@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "122";
+const APP_VERSION = "123";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -34,12 +34,12 @@ const CAT = [
 ["奧拉帕宇宙","Orapa Space"],["奧拉帕221b","Orapa 221b"]];
 const TAGS = ["美術精美","機制創新","主題感強","燒腦","互動激烈","重開率高","兩人好玩","派對歡樂","規則簡單","適合新手","運氣成分高","收納麻煩"];
 const PAL = ["#c8402f","#2f5d8c","#3f7d4e","#cf8a1c","#6b4a8f","#1f7a7a","#a3432f","#2f6a5a","#b5662a","#24446b","#8a2f4f","#5b6b2a"];
-const VIEWS = {home:"總覽",all:"全部",played:"玩過",wantplay:"想玩",owned:"已購",wish:"想買",places:"地點",friends:"朋友",tools:"幫手",tier:"排名圖"};
+const VIEWS = {home:"總覽",all:"全部",played:"玩過",wantplay:"想玩",owned:"已購",wish:"想買",places:"地點",friends:"朋友",tools:"幫手",tier:"排名圖",fshelf:"書櫃"};
 // 上方分類：遊玩（玩過／想玩）和收藏（已購／想買）各合成一個，點進去再分
 const TOP = [["home","總覽"],["all","全部"],["play","遊玩",["played","wantplay"]],["coll","收藏",["owned","wish"]],["places","地點"],["friends","朋友"],["tools","幫手"]];
 const GROUP = {played:"play", wantplay:"play", owned:"coll", wish:"coll"};
 // 不在上方分類列的頁面：亮起哪個分類
-const PARENT = {tier:"tools"};
+const PARENT = {tier:"tools", fshelf:"friends"};
 const lastSub = {play:"played", coll:"owned"};
 const SORTS = {rate:"評分高到低",upd:"最近更新",name:"名稱",wt:"重度",price:"價格／預算",comm:"大家的評分"};
 const EXTRA = {played:{last:"最近遊玩"},owned:{bought:"購買日期"},wish:{prio:"優先度"}};
@@ -572,10 +572,10 @@ function spineTitle(name, room){
 // 厚度＝重度（1～5 分 → 28～64px，重度差 1 分就差 9px），高度＝遊戲時間（15 分鐘以下最矮、180 分鐘以上最高，中間照比例取對數，短遊戲之間也分得出來）；沒有資料的用中間值
 const spineSize = g => ({w:g.wt ? Math.round(28 + (Math.min(5, Math.max(1, g.wt)) - 1) * 9) : 40,
   h:g.time > 0 ? Math.round(150 + (Math.log(Math.min(180, Math.max(15, g.time))) - Math.log(15)) / (Math.log(180) - Math.log(15)) * 44) : 172});
-function boxHTML(g, cls, arranging, demo){
+function boxHTML(g, cls, arranging, demo, link){
   const {w, h} = spineSize(g);
   const tt = spineTitle(g.zh, h - 23 - (g.cover ? w - 2 : 0) - (g.rating ? 23 : 0));
-  return `<button type="button" class="bk ${cls}" style="--c:${bookColor(g.id)};--w:${w}px;--h:${h}px" ${demo ? 'tabindex="-1"' : arranging ? `data-sid="${esc(g.id)}"` : `data-open="${esc(g.id)}"`} aria-label="${esc(g.zh)}${g.rating ? "，" + g.rating + " 分" : ""}">${g.cover ? `<img class="cv" src="${esc(g.cover)}" alt="" loading="lazy" draggable="false" onerror="this.remove()">` : ""}<span class="t" style="font-size:${tt.fs}px${tt.fs < 13 ? ";letter-spacing:0" : ""}">${tt.html}</span>${g.rating ? `<i class="r">${g.rating}</i>` : ""}</button>`;
+  return `<button type="button" class="bk ${cls}" style="--c:${bookColor(g.id)};--w:${w}px;--h:${h}px" ${demo ? 'tabindex="-1"' : arranging ? `data-sid="${esc(g.id)}"` : `data-${link ? "game" : "open"}="${esc(g.id)}"`} aria-label="${esc(g.zh)}${g.rating ? "，" + g.rating + " 分" : ""}">${g.cover ? `<img class="cv" src="${esc(g.cover)}" alt="" loading="lazy" draggable="false" onerror="this.remove()">` : ""}<span class="t" style="font-size:${tt.fs}px${tt.fs < 13 ? ";letter-spacing:0" : ""}">${tt.html}</span>${g.rating ? `<i class="r">${g.rating}</i>` : ""}</button>`;
 }
 // 書櫃自己排：順序存在 users/{uid}/games/__shelf，只有自己看得到（id 有「__」，不會被當成一款遊戲）。
 // 沒排過就照預設（玩過照最近玩、想玩照大家評分）；排過之後新加的書放最左邊
@@ -623,8 +623,78 @@ function renderShelf(){
   el.innerHTML = shelfBlock("played", `總共玩過 ${played.length} 款`, played, "played")
     + (played.length ? "" : '<p class="empty-sh">還沒有玩過的記錄。按「＋」新增遊戲，評分或記一次遊玩就會出現在這裡。</p>')
     + (want.length ? shelfBlock("want", `想玩<span class="cnt0">${want.length}</span>`, want, "wantplay") : "")
-    + (!arr && (played.length || want.length) ? '<button type="button" class="shimg" id="shImg">把書櫃存成圖片</button>' : "");
+    + (arr ? "" : `<div class="shfoot">${played.length || want.length ? '<button type="button" class="shimg" id="shImg">把書櫃存成圖片</button>' : ""}${pubHTML()}</div>`);
   el.querySelectorAll(".rshelf:not(.arr)").forEach(capTiers);
+}
+/* ---------- 書櫃開放給朋友看 ----------
+   shelves/{uid}：open（false＝不開放，沒有這份文件或沒寫＝開放，預設開放）、played／want＝書櫃上的順序（遊戲 id）。
+   書櫃上有哪些遊戲、評分，朋友那邊是用公開的評分資料（reviews）畫的；這裡只多存「開不開放」和整理好的順序 */
+let SHELVES = {}, shelvesOK = false, shelvesErr = false, shSyncT = 0;
+const shOpen = uid => !(SHELVES[uid] && SHELVES[uid].open === false);
+const normShelf = v => ({open:!(v && v.open === false), played:ids0(v && v.played), want:ids0(v && v.want), upd:numv(v && v.upd) || 0});
+function myShelfIds(){ const {played, want} = shelfLists(); return {played:applyOrder(played, SHELF.played).map(g => g.id).slice(0, 1000), want:applyOrder(want, SHELF.want).map(g => g.id).slice(0, 1000)}; }
+const sameIds = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+function pubHTML(){
+  if (!shelvesOK) return "";        // 讀不到（規則還沒發布）就先不顯示
+  const on = shOpen(me.uid);
+  return `<label class="shpub"><input type="checkbox" id="shPub"${on ? " checked" : ""}><span>開放給朋友看</span></label><p class="shpubh">${on ? "朋友在「朋友」分頁看得到你的書櫃" : "只有你看得到這個書櫃"}</p>`;
+}
+// 開放中：書櫃有變（新玩過、整理過）就把順序同步上去，2 秒內的變動合成一次，跟上次一樣就不寫
+function syncShelf(){
+  if (!me || !shelvesOK || loading() || !ready.rev || arr || !shOpen(me.uid)) return;
+  clearTimeout(shSyncT);
+  shSyncT = setTimeout(() => {
+    if (!me || !shelvesOK || arr || !shOpen(me.uid)) return;
+    const ids = myShelfIds(), c = SHELVES[me.uid];
+    if (c && c.upd && c.open && sameIds(c.played, ids.played) && sameIds(c.want, ids.want)) return;
+    api.commit([{t:"set", p:["shelves", me.uid], data:{open:true, played:ids.played, want:ids.want, upd:Date.now()}}]).catch(e => console.error(e));
+  }, 2000);
+}
+$("#shelf").addEventListener("change", e => {
+  if (e.target.id !== "shPub") return;
+  const on = e.target.checked, data = on ? {open:true, ...myShelfIds(), upd:Date.now()} : {open:false, upd:Date.now()};
+  const was = SHELVES[me.uid]; SHELVES = Object.assign({}, SHELVES, {[me.uid]:normShelf(data)}); renderShelf();
+  api.commit([{t:"set", p:["shelves", me.uid], data}]).then(() => toast(on ? "書櫃開放給朋友看了" : "書櫃只有你看得到了"))
+    .catch(err => { console.error(err); SHELVES = Object.assign({}, SHELVES); if (was) SHELVES[me.uid] = was; else delete SHELVES[me.uid]; renderShelf(); toast(dbWhy(err) || "沒有存到，請再試一次"); });
+});
+// 朋友的書櫃：這個人公開的評分資料裡玩過、想玩的遊戲；書背照我自己的書櫃一樣畫（厚度、高度、顏色、封面），評分是他給的
+function friendShelf(uid){
+  const R = Object.values(reviews).filter(r => r.uid === uid && r.gameId && okId(r.gameId) && (r.played || r.want));
+  const mk = r => Object.assign({id:r.gameId, zh:r.zh}, core(r.gameId), {cover:libCover(r.gameId), rating:r.rating, upd:r.upd});
+  const nm = (a, b) => a.zh.localeCompare(b.zh, "zh-Hant"), ca = g => (COMM[g.id] && COMM[g.id].avg) || 0, sh = SHELVES[uid] || {};
+  const played = R.filter(r => r.played).map(mk).sort((a, b) => b.upd - a.upd || nm(a, b));
+  const want = R.filter(r => r.want).map(mk).sort((a, b) => ca(b) - ca(a) || nm(a, b));
+  return {played:applyOrder(played, sh.played), want:applyOrder(want, sh.want)};
+}
+// 朋友分頁上面列出有開放書櫃的朋友（玩過的多的先）
+function shelfPeople(){
+  const n = new Map();
+  for (const r of Object.values(reviews)) {
+    if (!r.uid || (me && r.uid === me.uid) || !(r.played || r.want) || !shOpen(r.uid)) continue;
+    const e = n.get(r.uid) || {uid:r.uid, p:0, w:0}; if (r.played) e.p++; if (r.want) e.w++; n.set(r.uid, e);
+  }
+  return [...n.values()].sort((a, b) => b.p - a.p || b.w - a.w || nameOf(a.uid).localeCompare(nameOf(b.uid), "zh-Hant"));
+}
+function fshelfPanel(){
+  if (!shelvesOK) return "";
+  const L = shelfPeople(), on = me && shOpen(me.uid);
+  return `<section class="panel"><h2>朋友的書櫃</h2>${L.length ? `<div class="fshl">${L.map(e => `<a class="fsh" href="#fs/${encodeURIComponent(e.uid)}"><i class="av" style="${avStyle(e.uid)}">${esc(first(nameOf(e.uid)))}</i><span><b>${esc(nameOf(e.uid))}</b><small>玩過 ${e.p}${e.w ? `・想玩 ${e.w}` : ""}</small></span></a>`).join("")}</div>` : '<p class="hint">還沒有朋友開放書櫃。</p>'}<p class="hint fshme">${on ? '你的書櫃開放中，不想給人看可以到<a href="#home">總覽</a>書櫃下面取消打勾。' : '你的書櫃沒有開放，到<a href="#home">總覽</a>書櫃下面打勾，朋友就看得到。'}</p></section>`;
+}
+let FSU = "";
+function renderFShelf(){
+  const v = $("#view"), uid = FSU, nm = nameOf(uid);
+  const back = '<a class="fsback" href="#friends">‹ 朋友</a>';
+  if (!ready.rev || !shelvesOK) { v.innerHTML = `<section class="wall band shelfband fshv"><div class="in">${back}<p class="empty-sh">${shelvesErr ? "現在讀不到朋友的書櫃，請稍後再試。" : "載入中…"}</p></div></section>`; return; }
+  const head = `${back}<div class="fshh"><i class="av" style="${avStyle(uid)}">${esc(first(nm))}</i><h2>${esc(nm)}的書櫃</h2></div>`;
+  if (me && uid === me.uid) { location.replace("#home"); return; }
+  if (!shOpen(uid)) { v.innerHTML = `<section class="wall band shelfband fshv"><div class="in">${head}<p class="empty-sh">${esc(nm)}沒有開放書櫃。</p></div></section>`; return; }
+  const {played, want} = friendShelf(uid);
+  needBX([...played, ...want].map(g => g.id), true);
+  const blk = (title, L, cls) => `<div class="shead"><h2>${title}</h2></div><div class="rshelf">${L.map(g => boxHTML(g, cls, false, false, true)).join("")}</div>${legendHTML(L)}`;
+  v.innerHTML = `<section class="wall band shelfband fshv"><div class="in">${head}`
+    + (played.length ? blk(`總共玩過 ${played.length} 款`, played, "own") : '<div class="shead"><h2>總共玩過 0 款</h2></div><p class="empty-sh">還沒有玩過的記錄。</p>')
+    + (want.length ? blk(`想玩<span class="cnt0">${want.length}</span>`, want, "wp") : "")
+    + `</div></section>`;
 }
 // 總覽每個書櫃最多放 SHELF_TIERS 層，其餘收起來，給一個「還有幾款」的連結（整理時全部都會出現）
 const SHELF_TIERS = 4;
@@ -927,6 +997,7 @@ function renderFriends(){
   v.innerHTML = `<section class="band"><div class="in">
  <div class="lh"><h2>朋友</h2><p class="ls">${people} 位玩家 · ${R.filter(r=>r.rating).length} 則評分 · ${R.filter(r=>r.note).length} 則心得${t ? ` · 搜尋「${esc($("#q").value.trim())}」` : ""}</p></div>
  <div class="home" style="margin-top:20px"><div>
+  ${fshelfPanel()}
   <section class="panel"><h2>最新心得</h2><ul class="feed">${feed.length ? pgSlice("feed", feed).map(r => feedItem(r, true)).join("") : '<li class="none">還沒有人寫心得。</li>'}</ul>${pgBar("feed", feed.length)}</section>
  </div><div>
   <section class="panel"><h2>大家的排行榜</h2><p class="hint">${min > 1 ? "至少 2 人評分的遊戲" : "評分人數還不多，先列出所有評過的遊戲"}</p>
@@ -1821,22 +1892,26 @@ function refresh0(){
   renderTabs(); setMode();
   if (view === "home") { renderShelf(); renderHome(); }
   else if (view === "friends") renderFriends();
+  else if (view === "fshelf") renderFShelf();
   else if (view === "places") renderPlaces();
   else if (view === "tools") renderTools();
   else if (view === "tier") renderTier();
   else renderList();
   if (ed.open && cur) renderCommBox(cur);
+  syncShelf();
 }
 function route(){
   const h = location.hash.slice(1), was = view;
-  view = h === "play" || h === "coll" ? lastSub[h] : VIEWS[h] ? h : "home";
+  if (h.startsWith("fs/")) { view = "fshelf"; try { FSU = decodeURIComponent(h.slice(3)); } catch (_) { FSU = ""; } }
+  else view = h === "play" || h === "coll" ? lastSub[h] : VIEWS[h] && h !== "fshelf" ? h : "home";
   if (GROUP[view]) lastSub[GROUP[view]] = view;
   if (view === "friends" && was !== "friends") PG.feed = 0;   // 從別的分頁回到朋友，心得從第一頁開始
-  $("#q").placeholder = view === "places" ? "搜尋地點或遊戲" : view === "friends" ? "搜尋大家評過的遊戲" : "搜尋名稱、心得、地點";
+  $("#q").placeholder = view === "places" ? "搜尋地點或遊戲" : view === "friends" || view === "fshelf" ? "搜尋大家評過的遊戲" : "搜尋名稱、心得、地點";
   $("#shelfBand").hidden = !me || view !== "home";
   document.body.dataset.view = view;
   if (me && (view === "tools" || view === "tier")) $("#view").innerHTML = "";
-  if (me && view !== "home" && view !== "friends" && view !== "places" && view !== "tools" && view !== "tier") buildList();
+  if (me && view === "fshelf" && was !== "fshelf") window.scrollTo(0, 0);
+  if (me && view !== "home" && view !== "friends" && view !== "places" && view !== "tools" && view !== "tier" && view !== "fshelf") buildList();
   refresh();
 }
 
@@ -2424,7 +2499,7 @@ document.addEventListener("click", e => {
   const x = el.closest("[data-close]"); if (x) { x.closest("dialog").close(); return; }
   if (el.tagName === "DIALOG") el.close();
 });
-$("#q").addEventListener("input", () => { if (view === "home") { if ($("#q").value.trim()) location.hash = "all"; } else if (view === "friends") { PG.feed = 0; renderFriends(); } else if (view === "places") renderPlaces(); else renderList(); });
+$("#q").addEventListener("input", () => { if (view === "home") { if ($("#q").value.trim()) location.hash = "all"; } else if (view === "fshelf") { if ($("#q").value.trim()) location.hash = "friends"; } else if (view === "friends") { PG.feed = 0; renderFriends(); } else if (view === "places") renderPlaces(); else renderList(); });
 
 /* ---------- account ---------- */
 $("#meBtn").addEventListener("click", () => { $("#ac-name").value = myName(); $("#ac-email").textContent = me.email + (isAdmin(me.uid) ? "・管理者" : ""); $("#ac-uid").textContent = me.uid; acct.showModal(); });
@@ -2491,7 +2566,7 @@ function ensureProfile(){
 function signedOut(){
   subs.forEach(u => { try { u(); } catch (e) {} }); subs = [];
   setMp(MP0); $("#mpBtn").disabled = true;
-  me = null; madeProfile = false; mine = {}; SHELF = {played:[], want:[]}; arr = null; reviews = {}; profiles = {}; shared = {}; COMM = {}; ready = {mine:false, rev:false}; online = false;
+  me = null; madeProfile = false; mine = {}; SHELF = {played:[], want:[]}; arr = null; SHELVES = {}; shelvesOK = shelvesErr = false; clearTimeout(shSyncT); reviews = {}; profiles = {}; shared = {}; COMM = {}; ready = {mine:false, rev:false}; online = false;
   document.querySelectorAll(".in-only").forEach(x => { x.hidden = true; });
   $("#gateBand").hidden = true; REQS = {}; MEMBERS = {}; INVITE = ""; $("#meBtn").classList.remove("dot"); $("#ac-gate").hidden = true;
   $("#authBand").hidden = false; $("#shelfBand").hidden = true; $("#view").innerHTML = ""; warn(""); setMode();
@@ -2555,6 +2630,7 @@ function startApp(u){
   subs.push(api.watchMine(u.uid, (o, cache) => { const n = {}; for (const k in o) if (okId(k)) n[k] = norm(o[k]); mine = n; const sh = o.__shelf || {}; SHELF = {played:ids0(sh.played), want:ids0(sh.want)}; tierFromCloud(o.__tier); ready.mine = true; online = !cache; refresh(); }, err));
   subs.push(api.watchReviews(o => { const n = {}; for (const k in o) n[k] = normRev(o[k]); reviews = n; ready.rev = true; buildComm(); refresh(); }, err));
   subs.push(api.watchProfiles(o => { const n = {}; for (const k in o) n[k] = {name:s0(o[k] && o[k].name, 20), created:numv(o[k] && o[k].created) || 0, color:okColor(o[k] && o[k].color)}; profiles = n; ensureProfile(); { const mc = me && profiles[me.uid] && profiles[me.uid].color; if (mc) try { localStorage.setItem(MPKEY, mc); } catch (e) {} } $("#meN").textContent = myName(); $("#meI").textContent = first(myName()); setMp(myColor()); refresh(); }, err));
+  subs.push(api.watchColl("shelves", o => { const n = {}; for (const k in o) n[k] = normShelf(o[k]); SHELVES = n; shelvesOK = true; shelvesErr = false; refresh(); }, e => { console.error(e); shelvesOK = false; shelvesErr = true; refresh(); }));
   subs.push(api.watchGames(o => { const n = {}; for (const k in o) if (okId(k)) n[k] = normMeta(o[k]); shared = n; }, err));
   $("#meN").textContent = myName(); $("#meI").textContent = first(myName()); setMp(myColor()); $("#mpBtn").disabled = false;
   if (isAdmin(u.uid)) watchGate(err);

@@ -212,6 +212,19 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area
 .bk.wp{background:color-mix(in srgb,var(--c) 28%,#2b1e17);box-shadow:inset 0 0 0 1.5px rgba(201,162,74,.35)}
 .bk.wp::before,.bk.wp::after{opacity:.35}.bk.wp .t{opacity:.75}.bk.wp .cv{opacity:.55;filter:contrast(1) brightness(.75)}
 .empty-sh{margin:0;padding-top:46px;color:#cdb9a6;height:calc(var(--row) - 16px)}
+/* 書櫃開放給朋友看：存成圖片旁邊的勾選；朋友分頁的「朋友的書櫃」；朋友的書櫃頁 */
+.shfoot{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 18px;margin:4px 0 18px}.shfoot .shimg{margin:0}
+.shpub{display:inline-flex;align-items:center;gap:8px;min-height:40px;color:#f3e7da;font-size:14px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.shpub input{flex:none;width:20px;height:20px;margin:0;accent-color:#e9c766;cursor:pointer}
+.shpubh{width:100%;margin:-4px 0 0;text-align:center;color:#b49a85;font-size:12px}
+.fshl{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.fsh{display:inline-flex;align-items:center;gap:10px;min-width:0;max-width:100%;padding:6px 16px 6px 6px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:inherit;text-decoration:none}
+.fsh .av{flex:none;width:36px;height:36px;font-size:15px}.fsh span{display:flex;flex-direction:column;min-width:0;line-height:1.3}
+.fsh b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fsh small{font-size:12px;color:var(--mute);white-space:nowrap}
+.fshme{margin:14px 0 0}.fshme a{color:inherit;font-weight:700}
+.fshv{min-height:60vh}.fsback{display:inline-flex;align-items:center;min-height:36px;color:#e9c766;font-size:15px;font-weight:700;text-decoration:none}
+.fshh{display:flex;align-items:center;gap:12px;margin:4px 0 16px}.fshh .av{flex:none;width:44px;height:44px;font-size:19px}.fshh h2{margin:0;font-size:clamp(24px,3vw,32px);min-width:0;overflow-wrap:anywhere}
+.fshv .shead h2{font-size:20px}.fshv .empty-sh{padding-top:20px;height:auto}
 </style>
 <section class="wall band shelfband" id="shelfBand" aria-label="最近玩過" hidden>
  <div class="in" id="shelf"></div>
@@ -759,12 +772,12 @@ body[data-view=tools] .srch{display:none}
   <section class="fs" id="h-tabs"><h3>各個分頁</h3>
    <p>上方有 7 個分頁，「遊玩」和「收藏」點進去後還會再分成兩個小分頁。</p>
    <table class="ht"><thead><tr><th>分頁</th><th>看得到什麼</th></tr></thead><tbody>
-    <tr><td>總覽</td><td>玩過和想玩的兩排書櫃（書背的厚度、高度、顏色見下面「看懂書櫃」），按「整理」可以拖曳或一鍵排序；已購幾款、平均給幾分、這個月玩了幾款、去過幾個地點；待評分的遊戲、評分分布、我的排行榜（按「做成排名圖」可以直接去排名圖）</td></tr>
+    <tr><td>總覽</td><td>玩過和想玩的兩排書櫃（書背的厚度、高度、顏色見下面「看懂書櫃」），按「整理」可以拖曳或一鍵排序，書櫃下面的「開放給朋友看」決定朋友看不看得到；已購幾款、平均給幾分、這個月玩了幾款、去過幾個地點；待評分的遊戲、評分分布、我的排行榜（按「做成排名圖」可以直接去排名圖）</td></tr>
     <tr><td>全部</td><td>你記錄的所有遊戲，可以照評分、最近更新、名稱、重度、價格、大家的評分排序</td></tr>
     <tr><td>遊玩</td><td>分成「玩過」和「想玩」。玩過可以照最近遊玩排序，想玩的卡片上會寫哪裡玩得到</td></tr>
     <tr><td>收藏</td><td>分成「已購」和「想買」。已購可以照購買日期排序，想買可以照優先度排序</td></tr>
     <tr><td>地點</td><td>每個桌遊店和朋友家玩過哪些遊戲，也包含朋友去過的桌遊店，和你在「哪裡玩得到」記的地方。可以只看桌遊店或家裡</td></tr>
-    <tr><td>朋友</td><td>朋友的最新心得（可以選每頁 10、25、50 或 100 則）、大家的排行榜、最多人想玩的遊戲</td></tr>
+    <tr><td>朋友</td><td>開放書櫃的朋友（點名字看他的書櫃）、朋友的最新心得（可以選每頁 10、25、50 或 100 則）、大家的排行榜、最多人想玩的遊戲</td></tr>
     <tr><td>幫手</td><td>玩的時候和玩完之後用得到的小工具：排名圖、決定起始玩家、計分板，見下面「遊戲幫手」和「排名圖」</td></tr>
    </tbody></table>
   </section>
@@ -781,6 +794,7 @@ body[data-view=tools] .srch{display:none}
     <li><b>BGG 沒有資料時：</b>沒有重度或遊戲時間的，厚度、高度用中間值；沒有類型的是棕色（其他）。</li>
     <li><b>多層：</b>一層放不下就換到下一層。總覽每個書櫃最多放 4 層，其他的按「還有幾款」看全部。</li>
     <li><b>整理：</b>按「整理」可以按住書背拖到想放的位置，也可以拖到別層；或一鍵照最近玩、評分、名稱、重度、類型排好。</li>
+    <li><b>開放給朋友看：</b>書櫃最下面的「開放給朋友看」預設打勾，朋友在「朋友」分頁的「朋友的書櫃」點你的名字，就看得到你的兩排書櫃，順序跟你整理好的一樣，書背上是你給的分數。不想給人看就取消打勾，只有你看得到；之後想開放再打勾。取消打勾只會藏起書櫃，評分和心得還是會出現在朋友的「最新心得」裡。</li>
     <li><b>存成圖片：</b>按書櫃最下面的「把書櫃存成圖片」，會把兩個書櫃（全部的書）畫成一張圖，可以分享到 LINE、IG 或存到相簿。每層放幾本跟畫面上一樣。BGG 的封面會透過公開的圖片轉送服務 wsrv.nl 拿來畫，萬一拿不到，那幾本在圖上就不會有封面。</li>
    </ul>
    <table class="ht"><thead><tr><th>色系</th><th>包含的 BGG 類型</th></tr></thead><tbody id="h-colors"></tbody></table>
@@ -855,6 +869,7 @@ body[data-view=tools] .srch{display:none}
    <table class="ht"><thead><tr><th>資料</th><th>誰看得到</th></tr></thead><tbody>
     <tr><td>暱稱、米寶顏色</td><td>朋友</td></tr>
     <tr><td>玩過、想玩</td><td>朋友</td></tr>
+    <tr><td>書櫃（兩排書和整理好的順序）</td><td>朋友（預設開放；總覽書櫃下面取消「開放給朋友看」就只有你看得到）</td></tr>
     <tr><td>評分、標籤、心得</td><td>朋友</td></tr>
     <tr><td>遊玩記錄的桌遊店名稱和場數</td><td>朋友</td></tr>
     <tr><td>「哪裡玩得到」記的桌遊店</td><td>朋友</td></tr>
@@ -942,6 +957,6 @@ body[data-view=tools] .srch{display:none}
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
-<script type="module" src="app.js?v=122"></script>
+<script type="module" src="app.js?v=123"></script>
 </body>
 </html>

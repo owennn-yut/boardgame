@@ -5,6 +5,7 @@
 //   window.__UID = 'u-x'   用別的帳號登入（新朋友）
 //   window.__ADMIN = 1     u-me 可以刪共用遊戲
 //   window.__FAIL = 'auth/xxx'  Google 登入失敗
+//   window.__FSHELF = 1    小美多玩過幾款、書櫃有自己排的順序（測朋友的書櫃）
 // 讀資料：await window.BGB_MOCK.get('users','u-me','games','orloj')
 window.BGB_MOCK = (() => {
   const store = {}, listeners = []; let authCb = null, user = null;
@@ -19,10 +20,16 @@ window.BGB_MOCK = (() => {
   store['reviews/barrage__u-ken'] = {gameId: 'barrage', uid: 'u-ken', zh: '強國爭壩', en: 'Barrage', rating: 4, note: '', tags: [], played: true, want: false, upd: now - 3600000};
   store['reviews/ark-nova__u-ken'] = {gameId: 'ark-nova', uid: 'u-ken', zh: '方舟動物園', en: 'Ark Nova', rating: 4.5, note: '卡牌組合很多，重開率高', tags: ['重開率高'], played: true, want: false, upd: now - 7200000};
   store['reviews/c-xyz__u-amy'] = {gameId: 'c-xyz', uid: 'u-amy', zh: '奧拉帕宇宙（自製）', en: '', rating: null, note: '', tags: [], played: false, want: true, upd: now - 1000};
+  store['shelves/u-ken'] = {open: false, upd: 1};   // 阿肯沒開放書櫃
   store['games/c-xyz'] = {zh: '奧拉帕宇宙（自製）', en: '', year: null, pmin: 2, pmax: 4, time: 30, wt: null, by: 'u-amy'};
 
   const mk = (id, o) => { store['users/u-me/games/' + id] = Object.assign({tags: [], played: false, plays: null, last: '', want: false, rating: null, note: '', own: '', price: null, bought: '', shop: '', budget: null, prio: 2, added: now, upd: now, cover: ''}, o); };
   if (window.__MANYREV) for (let i = 0; i < 37; i++) { store['profiles/u-p' + i] = {name: '玩家' + i, created: 1, upd: 1}; store['reviews/barrage__u-p' + i] = {gameId: 'barrage', uid: 'u-p' + i, zh: '強國爭壩', en: 'Barrage', rating: 1 + (i % 9) / 2, note: '第 ' + i + ' 則心得', tags: [], played: true, want: false, upd: now - 100000 - i * 1000}; }
+  if (window.__FSHELF) {
+    const fr = (id, zh, o) => { store['reviews/' + id + '__u-amy'] = Object.assign({gameId: id, uid: 'u-amy', zh, en: '', rating: null, note: '', tags: [], played: true, want: false, upd: now - 50000}, o); };
+    fr('codenames', '機密代號', {rating: 3.5}); fr('azul', '花磚物語', {rating: 4}); fr('terraforming-mars', '殖民火星', {}); fr('orloj', '天文鐘', {played: false, want: true});
+    store['shelves/u-amy'] = {open: true, played: ['codenames', 'barrage', 'terraforming-mars', 'azul'], want: ['orloj', 'c-xyz'], upd: 1};
+  }
   if (window.__SEED) {
     mk('terraforming-mars', {zh: '殖民火星', en: 'Terraforming Mars', year: 2016, pmin: 1, pmax: 5, time: 120, wt: 3.3, played: true, plays: 6, rating: 4.5, own: 'owned', price: 2200, shop: '桌遊店', tags: ['重開率高', '燒腦'], note: '卡牌組合很多，每局都不一樣'});
     mk('gaia-project', {zh: '蓋亞計畫', en: 'Gaia Project', year: 2017, pmin: 1, pmax: 4, time: 150, wt: 4.4, played: true, plays: 2});
@@ -54,6 +61,7 @@ window.BGB_MOCK = (() => {
         if (o.t === 'del' && p.startsWith('reviews/') && !p.endsWith('__' + user.uid)) throw Object.assign(new Error('perm'), {code: 'permission-denied'});
         const adm = (window.BGB_MOCK.admins || []).includes(user.uid), perm = () => { throw Object.assign(new Error('perm'), {code: 'permission-denied'}); };
         if (p.startsWith('config/') && !adm) perm();
+        if (p.startsWith('shelves/') && p !== 'shelves/' + user.uid) perm();
         if (p.startsWith('members/') && !adm && (o.t !== 'set' || p !== 'members/' + user.uid || !store['config/invite'] || o.data.code !== store['config/invite'].code)) perm();
       }
       for (const o of ops) { const p = o.p.join('/'); if (o.t === 'set') store[p] = JSON.parse(JSON.stringify(o.data)); else delete store[p]; }

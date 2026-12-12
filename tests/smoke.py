@@ -1,5 +1,5 @@
 """主要功能的冒煙測試：python3 tests/smoke.py（需要 Python 的 playwright）。
-登入、記錄一款遊戲（評分區間、每場紀錄、還想再玩）、心得排序與分頁、遊戲幫手（起始玩家、計分板）、排名圖、使用說明。"""
+登入、記錄一款遊戲（評分區間、每場紀錄、還想再玩）、心得排序與分頁、遊戲幫手（起始玩家、計分板）、排名圖、書櫃開放給朋友看、使用說明。"""
 import json, sys
 from playwright.sync_api import sync_playwright
 from helpers import server, launch, page, sign_in, Check
@@ -75,7 +75,7 @@ with server() as url, sync_playwright() as p:
     ck(pg.inner_text(".panel .feed li .l1 b >> nth=0") == "天文鐘", "剛寫的心得在最上面", pg.inner_text(".panel .feed li .l1 b >> nth=0"))
     pg.locator(".panel .pgr").scroll_into_view_if_needed()
     pg.click(".panel [data-pgp='1']"); pg.wait_for_timeout(300)
-    top, bar = pg.evaluate("[document.querySelector('.panel').getBoundingClientRect().top, document.getElementById('tabbar').getBoundingClientRect().bottom]")
+    top, bar = pg.evaluate("[document.querySelector('.panel:has(.feed)').getBoundingClientRect().top, document.getElementById('tabbar').getBoundingClientRect().bottom]")
     ck(pg.inner_text(".panel .pgn span").startswith("2 /") and bar - 2 <= top <= bar + 40, "換到第 2 頁並捲回清單開頭", f"top={top:.0f} 分頁列底={bar:.0f}")
     pg.evaluate("location.hash='all'"); pg.wait_for_timeout(300); pg.evaluate("location.hash='friends'"); pg.wait_for_timeout(400)
     ck(pg.inner_text(".panel .pgn span").startswith("1 /"), "離開再回來朋友頁，回到第 1 頁")
@@ -260,6 +260,39 @@ with server() as url, sync_playwright() as p:
     li = pg.locator(".pc li:has(button[data-game='bgg-436205'])")
     src = li.locator(".cover img").get_attribute("src") if li.locator(".cover img").count() else ""
     ck(li.count() == 1 and "朋友說這裡有" in li.inner_text() and "pic8814760" in (src or "") and li.locator(".cover.pic").count() == 1, "地點頁：朋友提到的遊戲有 BGG 封面", [li.count(), src])
+    pg.context.close()
+
+    # 書櫃開放給朋友看：預設打勾；開放時書櫃順序同步到 shelves/{uid}；朋友分頁列出開放的朋友（阿肯沒開放，不列），點進去看他排好的書櫃
+    pg = page(br, flags="window.__SEED=1;window.__FSHELF=1", errors=errs)
+    sign_in(pg, url); pg.wait_for_timeout(2600)
+    order = lambda: pg.evaluate("[...document.querySelector('#shelf .rshelf').children].map(b => b.dataset.open)")
+    shelf = lambda: pg.evaluate("window.BGB_MOCK.get('shelves','u-me')") or {}
+    ck(pg.is_checked("#shPub") and "朋友在「朋友」分頁看得到" in pg.inner_text("#shelf .shfoot"), "書櫃的「開放給朋友看」預設打勾")
+    ck(shelf().get("open") is True and shelf().get("played") == order() and shelf().get("want") == ["orloj"], "開放時，書櫃上的順序存進 shelves", shelf())
+    pg.click("[data-arr=played]"); pg.click("[data-sort=name]"); pg.click("[data-arrok]"); pg.wait_for_timeout(2600)
+    ck(shelf().get("played") == order() and order()[0] != "terraforming-mars", "整理過書櫃，朋友看到的順序跟著改", [order(), shelf().get("played")])
+    pg.evaluate("location.hash='friends'"); pg.wait_for_timeout(400)
+    ppl = pg.eval_on_selector_all(".fsh b", "e => e.map(x => x.textContent)")
+    ck(ppl == ["小美"] and "玩過 4・想玩 2" in pg.inner_text(".fsh") and "開放中" in pg.inner_text(".fshme"), "朋友分頁列出開放書櫃的朋友（阿肯沒開放）", ppl)
+    pg.click(".fsh"); pg.wait_for_timeout(600)
+    rows = pg.evaluate("[...document.querySelectorAll('.fshv .rshelf')].map(r => [...r.children].map(b => b.dataset.game))")
+    ck(pg.evaluate("location.hash") == "#fs/u-amy" and "小美的書櫃" in pg.inner_text(".fshh") and pg.locator("#tabs a[aria-current]").inner_text().startswith("朋友"), "點朋友打開他的書櫃，上面「朋友」亮著")
+    ck(rows == [["codenames", "barrage", "terraforming-mars", "azul"], ["orloj", "c-xyz"]], "朋友的書櫃照他排好的順序", rows)
+    ck(pg.inner_text(".fshv .bk[data-game=codenames] .r") == "3.5" and "總共玩過 4 款" in pg.inner_text(".fshv"), "書背上是朋友給的評分")
+    pg.click(".fshv .bk[data-game=azul]"); pg.wait_for_timeout(500)
+    ck(pg.evaluate("document.getElementById('ed').open") and "Azul" in pg.inner_text("#ed"), "點朋友書櫃上的書打開遊戲頁")
+    pg.click("#ed [data-close] >> nth=0"); pg.wait_for_timeout(200)
+    pg.evaluate("location.hash='fs/u-ken'"); pg.wait_for_timeout(400)
+    ck("阿肯沒有開放書櫃" in pg.inner_text(".fshv") and pg.locator(".fshv .bk").count() == 0, "沒開放的朋友看不到書櫃")
+    pg.evaluate("location.hash='home'"); pg.wait_for_timeout(400)
+    pg.click("#shPub"); pg.wait_for_timeout(400)
+    ck(shelf() .get("open") is False and "played" not in shelf() and not pg.is_checked("#shPub") and "只有你看得到" in pg.inner_text("#shelf .shfoot"), "取消打勾：書櫃不開放，順序也不留在公開資料", shelf())
+    pg.wait_for_timeout(2500)
+    ck(shelf().get("open") is False, "取消打勾後不會被自動改回開放")
+    pg.evaluate("location.hash='friends'"); pg.wait_for_timeout(300)
+    ck("沒有開放" in pg.inner_text(".fshme"), "朋友分頁寫出我的書櫃沒有開放")
+    pg.evaluate("location.hash='home'"); pg.wait_for_timeout(300); pg.click("#shPub"); pg.wait_for_timeout(400)
+    ck(shelf().get("open") is True and shelf().get("played") == order(), "再打勾就重新開放")
     br.close()
 
 sys.exit(ck.done(errs))

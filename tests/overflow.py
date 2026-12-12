@@ -4,7 +4,7 @@ from playwright.sync_api import sync_playwright
 from helpers import server, launch, page, sign_in, Check
 
 WIDTHS = [360, 375, 390, 402, 430]
-VIEWS = ["home", "all", "played", "wantplay", "owned", "wish", "places", "friends", "tools", "tier"]
+VIEWS = ["home", "all", "played", "wantplay", "owned", "wish", "places", "friends", "fs/u-amy", "tools", "tier"]
 SCAN = """(sel => { const W = document.documentElement.clientWidth, name = e => e.id ? '#' + e.id : e.tagName.toLowerCase() + '.' + [...e.classList].join('.');
   const out = [], tracks = [];
   for (const e of document.querySelectorAll(sel)) {
@@ -18,7 +18,7 @@ ck, errs = Check(), []
 with server() as url, sync_playwright() as p:
     br = launch(p)
     for w in WIDTHS:
-        pg = page(br, width=w, flags="window.__SEED=1;window.__MANYREV=1", errors=errs)
+        pg = page(br, width=w, flags="window.__SEED=1;window.__MANYREV=1;window.__FSHELF=1", errors=errs)
         sign_in(pg, url)
         pg.evaluate("document.querySelector('#tabs a b') && (document.querySelector('#tabs a b').textContent = '124')")  # 「全部」顯示三位數時也要放得下
         for v in VIEWS:
