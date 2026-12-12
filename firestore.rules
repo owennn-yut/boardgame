@@ -35,15 +35,16 @@ service cloud.firestore {
       allow read, write: if member() && uid == me();
     }
 
-    // 書櫃開放給朋友看：open（false＝不開放）和書櫃上的順序（遊戲 id）。朋友讀得到，只能改自己的
+    // 書櫃開放給朋友看：open（false＝不開放）、書櫃上的順序（遊戲 id）、書背字體（四種之一）。朋友讀得到，只能改自己的
     match /shelves/{uid} {
       allow read: if member();
       allow create, update: if member() && uid == me()
-        && request.resource.data.keys().hasOnly(['open', 'played', 'want', 'upd'])
+        && request.resource.data.keys().hasOnly(['open', 'played', 'want', 'upd', 'font'])
         && request.resource.data.open is bool
         && (!('played' in request.resource.data) || (request.resource.data.played is list && request.resource.data.played.size() <= 1000))
         && (!('want' in request.resource.data) || (request.resource.data.want is list && request.resource.data.want.size() <= 1000))
-        && (!('upd' in request.resource.data) || request.resource.data.upd is number);
+        && (!('upd' in request.resource.data) || request.resource.data.upd is number)
+        && (!('font' in request.resource.data) || request.resource.data.font in ['song', 'gold', 'book', 'uncial']);
       allow delete: if member() && uid == me();
     }
 
