@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "135";
+const APP_VERSION = "136";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -2722,6 +2722,54 @@ const bggLink = s => { s = String(s || ""); try { s = decodeURIComponent(s); } c
   return m ? {bid:+m[1], url:"https://" + m[0], name:(m[2] || "").split("-").filter(Boolean).map(w => w[0].toUpperCase() + w.slice(1)).join(" ")} : null; };
 // 只打數字（3–7 位）：也當成 BGG 編號列出那一款（1830 這種數字遊戲名一樣照常搜尋，編號那款列在最後）
 const bggNum = s => /^#?\d{3,7}$/.test(String(s || "").trim()) ? +String(s).trim().replace("#", "") : 0;
+// BGG 其他種類的網頁（版本頁 boardgameversion/412048/chinese-edition、圖片、討論…）：網址裡的數字不是遊戲編號，不能直接用。
+// 網頁沒辦法直接問 BGG 這個版本屬於哪款（要伺服器和 token），所以請使用者在那頁點最上面的遊戲名稱，進遊戲頁再複製網址
+const BGGKIND = {boardgameversion:"版本頁（例如中文版）", image:"圖片頁", video:"影片頁", thread:"討論頁", article:"討論頁", geeklist:"清單頁", file:"檔案頁", boardgamepublisher:"出版社頁", boardgamedesigner:"設計師頁", boardgameartist:"美術頁", boardgamefamily:"系列頁", market:"市集頁"};
+const bggOther = s => { s = String(s || ""); try { s = decodeURIComponent(s); } catch (_) {}
+  const m = s.match(/boardgamegeek\.com\/([a-z]+)\/(\d{1,9})(?:\/([\w-]+))?/i);
+  return m && !/^(boardgame|boardgameexpansion|thing)$/i.test(m[1]) ? {kind:BGGKIND[m[1].toLowerCase()] || "其他網頁", ver:/^boardgameversion$/i.test(m[1]) ? +m[2] : 0, url:`https://boardgamegeek.com/${m[1]}/${m[2]}${m[3] ? "/" + m[3] : ""}`} : null; };
+// st：版本頁的狀態。ask＝剛請 BGG 查（還沒查好）、none＝BGG 查不到屬於哪款、""＝其他種類的網頁
+function otherHTML(o, st){
+  const how = "打開那一頁，點最上面的遊戲名稱進到遊戲頁，再複製網址回來貼上。";
+  const msg = st === "ask" ? `已經請 BGG 查這個版本是哪一款，通常 1–2 小時內查好，查好會提醒你加入。急的話：${how}`
+    : st === "none" ? `BGG 查不到這個版本屬於哪一款。${how}` : `網址裡的數字不是遊戲編號。${how}`;
+  return `<li class="gq bgo"><p><b>這是 BGG 的${esc(o.kind)}，不是遊戲頁</b></p><small>${msg}</small><div class="gqa"><a href="${esc(o.url)}" target="_blank" rel="noopener">打開這個網頁 ↗</a>${st === "ask" && amAdmin() ? `<a class="ghq" href="${QURL}" target="_blank" rel="noopener">到 GitHub 立刻查 ↗</a>` : ""}</div></li>`;
+}
+// 版本頁 → 遊戲：網頁沒辦法直接問 BGG，所以登記到 Firestore 的 bggv，GitHub Actions 補資料時順便查（跟 bggq 同一個排程，1–2 小時），
+// 查好存在 data/bgg-versions.json：{版本編號: [遊戲編號, 英文名, 登記時間]}，查不到的遊戲編號是 0。查過的版本之後誰貼都馬上換成遊戲
+let VERM = null, verT = 0, verP = null;
+const VERASK = new Set(), VPK = "verPend"; let VERT = 0;
+function loadVers(force){
+  if (VERM && !force) return Promise.resolve(VERM);
+  if (verP) return verP;
+  VERT = Date.now();
+  return verP = fetch("data/bgg-versions.json", {cache:"no-cache"}).then(r => r.ok ? r.json() : {}).then(d => (VERM = d && typeof d === "object" ? d : {}), () => (VERM = VERM || {})).finally(() => { verP = null; });
+}
+const pendV = () => { try { return JSON.parse(localStorage.getItem(VPK) || "{}") || {}; } catch (_) { return {}; } };
+const savePendV = o => { try { if (Object.keys(o).length) localStorage.setItem(VPK, JSON.stringify(o)); else localStorage.removeItem(VPK); } catch (_) {} };
+// 登記查版本（每個版本這次只登記一次）；記在手機裡，查好時提醒加入，剛剛搜不到的中文名也一起記著
+function askVer(v){
+  if (VERASK.has(v)) return; VERASK.add(v);
+  api.commit([{t:"set", p:["bggv", String(v)], data:{at:Date.now()}}]).catch(e => console.error(e));
+  const P = pendV(); P[v] = {q:GQW || missQ(), t:Date.now()}; savePendV(P); verPoll();
+}
+// 查好了沒：網站開著時每 2 分鐘、切回網站時看一次；查好就提醒「加入」（一次提醒一款）
+async function checkVers(){
+  const P = pendV(), ks = Object.keys(P); if (!ks.length || !me) return;
+  const M = await loadVers(true);
+  for (const v of ks) {
+    const m = M[v], old = Date.now() - P[v].t > 3 * 86400000;
+    if (!m && !old) continue;
+    const q = P[v].q; delete P[v]; savePendV(P);
+    if (!m) continue;                                    // 放了三天還沒查好：不再提醒
+    if (m[0]) toast(`你貼的 BGG 版本頁查好了：「${m[1] || "BGG #" + m[0]}」`, "加入", () => { if (q) setMiss(q); openAdd("https://boardgamegeek.com/boardgame/" + m[0]); });
+    else toast("BGG 查不到你貼的版本頁是哪一款，請點進遊戲頁複製網址");
+    return;
+  }
+}
+function verPoll(){ clearTimeout(verT); if (!Object.keys(pendV()).length) return; verT = setTimeout(() => { if (document.visibilityState === "visible") checkVers(); verPoll(); }, 120000); }
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkVers(); });
+setTimeout(() => { checkVers(); verPoll(); }, 6000);
 // BGG 前 10000 名以外、或只有台灣譯名的遊戲搜不到：開 Google 找 BGG 那一頁，複製網址回來貼（不用 API 金鑰）
 // 搜「遊戲名稱 bgg」（使用者給的做法）：Google 會把 BGG 那頁和編號找出來。不用 site:boardgamegeek.com，BGG 網頁上通常沒有中文名，加 site: 常常整個找不到
 const gURL = q => "https://www.google.com/search?q=" + encodeURIComponent(q + " bgg");
@@ -2740,9 +2788,9 @@ function linkRows(lk){
 }
 function renderLink(lk){
   LINK = lk; $("#addCustom").hidden = false;
-  $("#a-hd").textContent = "BGG 連結";
+  $("#a-hd").textContent = lk.ver ? "BGG 版本頁" : "BGG 連結";
   $("#addCustom").innerHTML = "<b>不是這款？</b>自己新增一款遊戲";
-  $("#a-res").innerHTML = linkRows(lk);
+  $("#a-res").innerHTML = (lk.ver ? `<li class="sec">這是 BGG 的版本頁，已經換成它的遊戲：</li>` : "") + linkRows(lk);
 }
 // 搜不到時的「用 Google 找」：開 Google 搜尋分頁，回來把 BGG 網址貼在搜尋框
 function gqCard(raw, none){
@@ -2767,10 +2815,16 @@ function renderAdd(){
   LINK = null;
   const raw = $("#a-q").value.trim();
   // 等貼 BGG 網址：搜尋框空的、或貼了不是 BGG 遊戲頁的網址
-  const badUrl = /^https?:\/\/|^www\./i.test(raw);
-  if (badUrl || (GQW && !raw)) {
+  const ob = bggOther(raw), badUrl = !ob && /^https?:\/\/|^www\./i.test(raw);
+  let vst = "";
+  if (ob && ob.ver) {                                    // 版本頁：查過的直接換成那款遊戲，還沒查過的登記請 BGG 查
+    // 還沒讀過，或讀過一分鐘以上又沒有這個版本（可能剛查好）：重讀一次再畫
+    if (!VERM || (!VERM[ob.ver] && Date.now() - VERT > 60000)) { loadVers(true).then(() => { if (add.open && bggOther($("#a-q").value)) renderAdd(); }); vst = "load"; }
+    else { const m = VERM[ob.ver]; if (m && m[0]) return renderLink({bid:m[0], name:m[1] || "", ver:ob.ver}); if (m) vst = "none"; else { askVer(ob.ver); vst = "ask"; } }
+  }
+  if (ob || badUrl || (GQW && !raw)) {
     $("#addCustom").hidden = true; $("#a-hd").textContent = "貼上 BGG 網址";
-    $("#a-res").innerHTML = (badUrl ? BADURL : "") + (GQW ? gqWait(GQW) : "");
+    $("#a-res").innerHTML = (vst === "load" ? '<li class="none">正在查這個版本頁…</li>' : ob ? otherHTML(ob, vst) : badUrl ? BADURL : "") + (GQW ? gqWait(GQW) : "");
     return;
   }
   const q = normQ(raw), L = libMatches(), show = raw ? L.slice(0, LIB_N) : L;

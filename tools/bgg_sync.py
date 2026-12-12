@@ -14,6 +14,8 @@ GitHub Actions 每週跑一次。token 放在 repo secret BGG_TOKEN，不會出�
 
 另外也抓網站上「排隊要補資料」的遊戲（Firestore 的 bggq，排名 2000 名以後、大家加進來的遊戲，
 或管理者按了「從 BGG 重新抓資料」的遊戲）。bggq 只有 BGG 編號和登記時間，設成不用登入也讀得到。
+有人貼了 BGG 的「版本頁」（boardgameversion/編號）時，網站登記在 bggv，這裡查那個版本屬於哪款遊戲，
+存在 data/bgg-versions.json（{版本編號: [遊戲編號, 英文名, 登記時間]}，查不到的遊戲編號是 0），並順便補那款遊戲的資料。
 
 用法：BGG_TOKEN=... python3 tools/bgg_sync.py            （每週：全部重抓，在 repo 根目錄跑）
       BGG_TOKEN=... python3 tools/bgg_sync.py --queue    （每 10 分鐘：只抓排隊中、還沒抓過的遊戲）
@@ -23,6 +25,7 @@ import datetime, html, json, os, re, sys, time, urllib.error, urllib.request
 import xml.etree.ElementTree as ET
 
 API = "https://boardgamegeek.com/xmlapi2/thing?stats=1&id="
+VAPI = "https://boardgamegeek.com/xmlapi2/thing?type=boardgameversion&id="   # 版本：查屬於哪款遊戲
 TOP = 2000          # 前幾名抓詳細資料（封面、人數、時間、重度、最佳人數、中文名、類型、機制）
 WITH_DESC = False   # 要不要存 BGG 的英文介紹（網站目前不顯示，先不存，分片小一點）
 DESC_MAX = 900      # 簡介最多留幾個字（BGG 的介紹很長，網站上只放開頭幾段）
@@ -44,10 +47,10 @@ def api_key():
     return m.group(1) if m else ""
 
 
-def queued_since(since):
+def queued_since(since, coll="bggq"):
     """只讀 since（毫秒）之後才登記的。Firestore 照讀到幾筆算錢，這樣每 10 分鐘的讀取量固定很小，不會隨清單變長"""
     url = ("https://firestore.googleapis.com/v1/projects/%s/databases/(default)/documents:runQuery?key=%s" % (PROJECT, api_key()))
-    body = json.dumps({"structuredQuery": {"from": [{"collectionId": "bggq"}], "limit": 500, "where": {"fieldFilter": {
+    body = json.dumps({"structuredQuery": {"from": [{"collectionId": coll}], "limit": 500, "where": {"fieldFilter": {
         "field": {"fieldPath": "at"}, "op": "GREATER_THAN", "value": {"integerValue": str(int(since))}}}}}).encode()
     try:
         req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"})
@@ -96,8 +99,8 @@ def catalog_ids():
     return sorted({int(x) for x in re.findall(r'"[a-z0-9-]+":\[(\d+),', m.group(1))})
 
 
-def fetch(ids, token):
-    req = urllib.request.Request(API + ",".join(map(str, ids)), headers={
+def fetch(ids, token, api=API):
+    req = urllib.request.Request(api + ",".join(map(str, ids)), headers={
         "Authorization": "Bearer " + token, "User-Agent": "boardgame-bar (github.com/owennn-yut/boardgame)"})
     for attempt in range(6):
         try:
@@ -213,6 +216,38 @@ def parse(xml_bytes):
     return games
 
 
+def parse_versions(xml_bytes):
+    """版本 → 它屬於哪款遊戲：{版本編號: [遊戲編號, 英文名]}。
+    版本裡指回遊戲的是 inbound 的連結（BGG 用 type="boardgameversion"，也接受 boardgame／boardgameexpansion）"""
+    out = {}
+    for it in ET.fromstring(xml_bytes).findall("item"):
+        vid = it.get("id")
+        for l in it.findall("link"):
+            if l.get("inbound") == "true" and l.get("type") in ("boardgameversion", "boardgame", "boardgameexpansion") and l.get("id") not in (None, vid):
+                out[vid] = [int(l.get("id")), l.get("value") or ""]
+                break
+    return out
+
+
+def run_versions(token):
+    """查排隊中的版本屬於哪款遊戲，回傳查到的遊戲編號（給 run_queue 順便補資料）"""
+    vers = load("data/bgg-versions.json", {})
+    since = max((v[2] for v in vers.values() if len(v) > 2), default=0) - 86400000
+    q = queued_since(max(since, 0), "bggv")
+    need = sorted(v for v in q if str(v) not in vers)[:QUEUE_MAX]
+    if not need:
+        return []
+    found = {}
+    for i in range(0, len(need), 20):
+        if i: time.sleep(5)
+        found.update(parse_versions(fetch(need[i:i + 20], token, VAPI)))
+    for v in need:                              # 查不到的也記下來（遊戲編號 0），網站就會說 BGG 查不到
+        vers[str(v)] = found.get(str(v), [0, ""]) + [q[v]]
+    dump("data/bgg-versions.json", dict(sorted(vers.items(), key=lambda kv: int(kv[0]))))
+    print("查了 %d 個版本：%s" % (len(need), ", ".join("%s→%s" % (v, vers[str(v)][0]) for v in need)))
+    return [g for g, _ in found.values()]
+
+
 def slim(g, drop=("zs",)):
     return {k: v for k, v in g.items() if k not in drop}
 
@@ -247,6 +282,11 @@ def run_queue(token):
             shards[n] = load("data/bgg-d/%02d.json" % n, {"date": "", "games": {}})
         return shards[n]
     need = sorted(b for b, at in q.items() if str(b) not in shard(b)["games"] or at > done.get(str(b), 0))[:QUEUE_MAX]
+    try:                                        # 版本頁查到的遊戲：分片裡還沒有就一起補
+        parents = run_versions(token)
+    except Exception as e:                      # 查版本失敗不影響補遊戲資料
+        print("查版本失敗：", e); parents = []
+    need += [b for b in sorted(set(parents)) if b not in need and str(b) not in shard(b)["games"]]
     if not need:
         print("沒有要補的遊戲（最近登記的 %d 款都處理過了）" % len(q)); return
     games = fetch_all(need, token)
@@ -260,8 +300,9 @@ def run_queue(token):
         dump("data/bgg-d/%02d.json" % n, {"date": sh.get("date", ""), "games": dict(sorted(sh["games"].items(), key=lambda kv: int(kv[0])))})
     if any(int(k) in catalog for k in games):
         dump("data/bgg.json", bj)
-    for b in need:                              # BGG 沒回傳的也記下來，免得每 10 分鐘一直重抓
-        done[str(b)] = q[b]
+    now = int(time.time() * 1000)
+    for b in need:                              # BGG 沒回傳的也記下來，免得每 10 分鐘一直重抓（版本頁查到的遊戲沒有登記時間，用現在）
+        done[str(b)] = q.get(b, now)
     dump("data/bgg-queue.json", dict(sorted(done.items(), key=lambda kv: int(kv[0]))))
     print("補了 %d 款：%s" % (len(games), ", ".join(sorted(games, key=int))))
 
@@ -283,7 +324,8 @@ def main():
     ranks = json.load(open("data/bgg-ranks.json", encoding="utf-8"))["games"]   # [id, 英文名, 年份, 排名, 平均, 人數]
     catalog = catalog_ids()
     q = queued()                                # 排隊補過資料的遊戲也一起重抓，才不會每週被洗掉
-    ids = sorted(set(catalog) | {g[0] for g in ranks[:TOP]} | set(q))
+    vg = {v[0] for v in load("data/bgg-versions.json", {}).values() if v and v[0]}   # 版本頁查到的遊戲也是
+    ids = sorted(set(catalog) | {g[0] for g in ranks[:TOP]} | set(q) | vg)
     games = fetch_all(ids, token)
     today = datetime.date.today().isoformat()
     dump("data/bgg-queue.json", dict(sorted(((str(b), at) for b, at in q.items()), key=lambda kv: int(kv[0]))))

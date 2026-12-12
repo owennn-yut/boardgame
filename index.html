@@ -651,6 +651,7 @@ body[data-view=tools] .srch{display:none}
 .gqa{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .gqa a,.res .gqa button,.res .gqa button:hover{display:flex;align-items:center;justify-content:center;width:auto;flex:1 1 auto;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font-weight:700;font-size:14px;text-decoration:none;text-align:center}
 .res .bad{color:var(--red);padding:12px 4px 0;font-size:14px}
+.res .bgo{border:1px solid light-dark(#f1c7bd,#5a2f26);background:light-dark(#fff6f3,#2a1d1a)}.res .bgo p{color:var(--red)}
 .res .gq small{display:block;margin-top:8px}
 .res .gq .mk{margin-top:12px;min-height:0;display:block;padding:12px 14px;border:1px dashed var(--line);background:var(--card)}
 .res .gq .mk b{display:inline;font:inherit;color:var(--red)}
@@ -765,7 +766,7 @@ body[data-view=tools] .srch{display:none}
     <li><b>搜尋：</b>打字可以找 BGG 排名前 10000 名和大家新增的遊戲，中文、英文、簡體中文名都能找，先列最符合的 50 款。BGG 的遊戲除了中文名可以自己改，其他資料都從 BGG 來；存檔後朋友也找得到你取的中文名。</li>
     <li><b>搜尋：</b>輸入中文或原文名都可以。已經在你記錄裡的遊戲會標「已在記錄裡」。</li>
     <li><b>搜尋找不到時用 Google 找：</b>BGG 排名 10000 名以後（例如「喵喵咪呀」）、太新還沒排名，或你叫的中文名跟 BGG 上的不一樣，搜尋會找不到。這時按「用 Google 找」，會開一個 Google 分頁搜「遊戲名稱 bgg」，桌遊吧的搜尋框同時清空，寫著「在這裡貼上 BGG 網址」。在 Google 點進 BGG 的遊戲網頁，複製網址，回到桌遊吧長按搜尋框選「貼上」，就會列出那一款。想回到原本的搜尋，按「回到…的搜尋」。</li>
-    <li><b>貼 BGG 連結或編號：</b>也可以直接把 BGG 網頁的網址（例如 boardgamegeek.com/boardgame/482386/…）貼到搜尋框，或打 BGG 編號（網址裡的那串數字），選了就加進遊戲庫。封面、人數這些資料通常 1–2 小時內補上。</li>
+    <li><b>貼 BGG 連結或編號：</b>也可以直接把 BGG 網頁的網址（例如 boardgamegeek.com/boardgame/482386/…）貼到搜尋框，或打 BGG 編號（網址裡的那串數字），選了就加進遊戲庫。封面、人數這些資料通常 1–2 小時內補上。貼到版本頁（例如 boardgameversion/…/chinese-edition）也可以：查過的版本會直接換成它的遊戲；還沒查過的會請 BGG 查，通常 1–2 小時內查好，查好會提醒你加入（急的話打開那頁，點最上面的遊戲名稱進到遊戲頁再複製）。貼到圖片或討論頁，會提醒你改貼遊戲頁的網址。</li>
     <li><b>中文名會記下來：</b>剛剛用中文搜不到、接著貼連結加進來的遊戲，中文名會先填你剛剛搜尋的名字（可以再改）。存檔後朋友搜這個中文名就找得到，不用再找一次。</li>
     <li><b>真的找不到再自己新增：</b>搜尋沒有結果時，「自己新增」放在 Google 那格下面。先用 Google 找找看 BGG 上有沒有，可以避免同一款遊戲出現兩次。</li>
     <li><b>自己新增：</b>找不到時按最下面的「自己新增這款遊戲」，填中文、原文、簡介、封面、人數、最佳人數、時間、重度、類型和機制，都可以之後再補。遊戲庫裡會標上你的帳號暱稱。</li>
@@ -1035,6 +1036,6 @@ body[data-view=tools] .srch{display:none}
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
-<script type="module" src="app.js?v=135"></script>
+<script type="module" src="app.js?v=136"></script>
 </body>
 </html>

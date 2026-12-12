@@ -468,6 +468,8 @@ with server() as url, sync_playwright() as p:
         pg.evaluate("document.querySelector('#a-res a[data-gq]').addEventListener('click', e => e.preventDefault())")
         pg.click("#a-res a[data-gq]"); pg.wait_for_timeout(700)
         ck(pg.locator("#a-res .gqw").count() == 1 and pg.evaluate(GQ.replace(".gq'", ".gqw'")), f"{w} 寬：等貼網址的畫面沒超出")
+        pg.fill("#a-q", "https://boardgamegeek.com/boardgameversion/412048/chinese-edition"); pg.wait_for_timeout(300)
+        ck(pg.locator("#a-res .bgo").count() == 1 and pg.evaluate(GQ.replace(".gq'", ".bgo'")), f"{w} 寬：貼到版本頁的提醒沒超出")
         pg.context.close()
 
     pg = page(br, flags="window.__SEED=1", errors=errs)
@@ -488,6 +490,28 @@ with server() as url, sync_playwright() as p:
     ck(pg.locator("#a-res .gqw").count() == 1, "關掉再打開新增遊戲（像 iPhone 切回來重新載入）還是等貼網址的畫面")
     pg.fill("#a-q", "https://www.google.com/goto?url=CAESbwHEIkXX"); pg.wait_for_timeout(300)
     ck("不是 BGG 遊戲網頁的網址" in pg.inner_text("#a-res") and pg.locator("#a-res .gqw").count() == 1, "貼錯網址：畫面上直接說不是 BGG 的網址")
+    VMAP = {}
+    pg.route("**/data/bgg-versions.json", lambda r: r.fulfill(body=json.dumps(VMAP), content_type="application/json"))
+    pg.fill("#a-q", "https://boardgamegeek.com/boardgameversion/412048/chinese-edition"); pg.wait_for_timeout(600)
+    vt, va = pg.inner_text("#a-res"), pg.locator("#a-res .bgo a")
+    ck("版本頁" in vt and "已經請 BGG 查" in vt and "點最上面的遊戲名稱" in vt and va.count() == 1 and va.get_attribute("href") == "https://boardgamegeek.com/boardgameversion/412048/chinese-edition"
+       and va.get_attribute("target") == "_blank" and pg.locator("#a-res [data-pick]").count() == 0 and pg.locator("#a-res .gqw").count() == 1 and pg.evaluate(GQ.replace(".gq'", ".bgo'")),
+       "貼到還沒查過的 BGG 版本頁：說已經請 BGG 查、急的話點進遊戲頁，附打開那頁的按鈕，不會當成遊戲編號", vt)
+    ck(pg.evaluate("window.BGB_MOCK.get('bggv','412048')") is not None and "412048" in json.loads(pg.evaluate("localStorage.getItem('verPend')") or "{}"), "版本頁登記到 bggv 排隊，手機記著要提醒")
+    pg.locator("#add").screenshot(path="/tmp/v136-version.png")
+    VMAP["412048"] = [262447, "MeowMeow Mia", 1]
+    pg.evaluate("document.dispatchEvent(new Event('visibilitychange'))"); pg.wait_for_timeout(600)
+    ck("版本頁查好了" in pg.inner_text("#toast") and "MeowMeow Mia" in pg.inner_text("#toast"), "查好後切回網站：提醒版本頁查好了", pg.inner_text("#toast"))
+    pg.click("#tact"); pg.wait_for_timeout(500)
+    ck(pg.locator("#a-res [data-pick='bgg-262447']").count() == 1 and pg.evaluate("localStorage.getItem('verPend')") is None, "按「加入」打開新增遊戲、列出那款遊戲")
+    pg.fill("#a-q", ""); pg.fill("#a-q", "https://boardgamegeek.com/boardgameversion/412048/chinese-edition"); pg.wait_for_timeout(400)
+    ck(pg.locator("#a-res [data-pick='bgg-262447']").count() == 1 and "已經換成它的遊戲" in pg.inner_text("#a-res"), "查過的版本頁：貼上直接換成那款遊戲", pg.inner_text("#a-res"))
+    # 過了一分鐘：讀過的對照表舊了，貼新的版本頁會先重讀一次（剛查好的就不用再排隊）
+    VMAP["5"] = [0, "", 1]; pg.evaluate("(() => { const n = Date.now; Date.now = () => n() + 61000; })()")
+    pg.fill("#a-q", "https://boardgamegeek.com/boardgameversion/5/x"); pg.wait_for_timeout(600)
+    ck("BGG 查不到這個版本" in pg.inner_text("#a-res"), "BGG 查不到的版本頁：說查不到、請點進遊戲頁")
+    pg.fill("#a-q", "https://boardgamegeek.com/image/4344570/meowmeow-mia"); pg.wait_for_timeout(300)
+    ck("圖片頁" in pg.inner_text("#a-res") and pg.locator("#a-res [data-pick]").count() == 0, "貼到圖片頁：說不是遊戲頁")
     pg.fill("#a-q", "https://www.google.com/url?q=https%3A%2F%2Fboardgamegeek.com%2Fboardgame%2F262447%2Fmeowmeow-mia&sa=U"); pg.wait_for_timeout(500)
     ck(pg.locator("#a-res [data-pick='bgg-262447']").count() == 1 and "喵喵咪呀" in pg.inner_text("#a-res .zhm"),
        "貼上 BGG 網址（Google 轉址的也可以）：直接列出那一款，說中文名會先填喵喵咪呀")
