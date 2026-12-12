@@ -125,6 +125,15 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // 要請 BGG 查「這個版本屬於哪款遊戲」的版本頁（有人貼了 boardgameversion/編號 的網址）。文件 ID 是版本編號，裡面只有登記時間。
+    // 跟 bggq 一樣由 GitHub Actions 沒登入讀，查到的結果存在網站的 data/bgg-versions.json
+    match /bggv/{vid} {
+      allow read: if true;
+      allow create, update: if member() && vid.matches('^[0-9]{1,9}$')
+        && request.resource.data.keys().hasOnly(['at']) && request.resource.data.at is number;
+      allow delete: if isAdmin();
+    }
+
     // 大家加進來的遊戲：BGG 上的（bgg-編號，只有中文名是大家填的）和自己新增的（c-）
     match /games/{gameId} {
       allow read: if member();
