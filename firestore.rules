@@ -47,6 +47,19 @@ service cloud.firestore {
       allow delete: if member() && uid == me();
     }
 
+    // 管理者整理過的桌遊店名字：f＝記錄裡的寫法，t＝大家看到的名字，h＝不顯示。
+    // 只改網站上顯示的名字，不會動到任何人的記錄；朋友讀得到，只有管理者能改
+    match /places/{pid} {
+      allow read: if member();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['f', 't', 'h', 'by', 'upd'])
+        && request.resource.data.f is string && request.resource.data.f.size() > 0 && request.resource.data.f.size() <= 40
+        && optStr(request.resource.data, 't', 40)
+        && (!('h' in request.resource.data) || request.resource.data.h is bool)
+        && (!('upd' in request.resource.data) || request.resource.data.upd is number);
+      allow delete: if isAdmin();
+    }
+
     // 公開的評分與心得：文件編號是「遊戲__使用者」
     match /reviews/{rid} {
       allow read: if member();
