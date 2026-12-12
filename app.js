@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "128";
+const APP_VERSION = "129";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -190,11 +190,14 @@ function shopsOf(log){
 }
 // 管理者可以固定的欄位（BGG 的遊戲）：寫在 fix 裡的就用 games/{id} 裡的值，不用 BGG 的
 const FIXABLE = ["year", "pmin", "pmax", "best", "best2", "time", "wt", "cats", "mechs", "cover", "desc"];
+// fix 裡另外放的管理者標記（規則一樣只讓管理者改）：bggId＝手動新增的遊戲連到 BGG（鎖住連結）、nobgg＝管理者找過了，BGG 上沒有
+const FLAGS = ["bggId", "nobgg"];
+const noBGG = id => !!(shared[id] && (shared[id].fix || []).includes("nobgg"));
 function normMeta(v){
   const n = norm(v), list = a => Array.isArray(a) ? [...new Set(a.filter(x => typeof x === "string" && x).map(x => x.slice(0, 12)))].slice(0, 30) : [];
   let best = numv(v && v.best), best2 = numv(v && v.best2); if (best === null && best2 !== null) [best, best2] = [best2, null];
   if (best !== null && (best < 1 || best > 100)) best = null; if (best === null || best2 === null || best2 <= best || best2 > 100) best2 = null;
-  return {zh:n.zh,en:n.en,year:n.year,pmin:n.pmin,pmax:n.pmax,best,best2,time:n.time,wt:n.wt,cats:list(v && v.cats),mechs:list(v && v.mechs),cover:validCover(v && v.cover),desc:s0(v && v.desc,300).trim(),fix:Array.isArray(v && v.fix) ? [...new Set(v.fix.filter(k => FIXABLE.includes(k) || k === "bggId"))] : [],bggId:(() => { const b = numv(v && v.bggId); return b && b > 0 && b < 1e7 ? Math.round(b) : null; })(),by:s0(v&&v.by,128),eby:s0(v&&v.eby,128),eupd:numv(v&&v.eupd)||0};
+  return {zh:n.zh,en:n.en,year:n.year,pmin:n.pmin,pmax:n.pmax,best,best2,time:n.time,wt:n.wt,cats:list(v && v.cats),mechs:list(v && v.mechs),cover:validCover(v && v.cover),desc:s0(v && v.desc,300).trim(),fix:Array.isArray(v && v.fix) ? [...new Set(v.fix.filter(k => FIXABLE.includes(k) || FLAGS.includes(k)))] : [],bggId:(() => { const b = numv(v && v.bggId); return b && b > 0 && b < 1e7 ? Math.round(b) : null; })(),by:s0(v&&v.by,128),eby:s0(v&&v.eby,128),eupd:numv(v&&v.eupd)||0};
 }
 
 /* ---------- state ---------- */
@@ -1982,7 +1985,8 @@ function renderIntro(){
     : `<span class="askd">已在 ${hhmm(qa)} 請 BGG ${FORCED.has(t.bggId) ? "重新抓資料" : "補資料"}，還在排隊。通常 1–2 小時內會補上，補好會自動換上${admin ? `<a class="ghq" href="${QURL}" target="_blank" rel="noopener">到 GitHub 立刻補 ↗</a>` : ""}</span>`;
   // 來源：BGG 的遊戲看上面的 BGG 那格；自己新增的寫出是哪個帳號新增的
   const lkd = linkBid(id) && byLine ? `<span>${byLine}・已連到 BGG</span>` : "";
-  const act = t.src === "bgg" && !btns && !asked && !lkd ? "" : `<p class="iact">${t.src === "custom" && byLine ? `<span>${byLine}</span>` : lkd}${asked}${btns}</p>`;
+  const nob = admin && noBGG(id) && !linkBid(id) ? "・管理者找過了，BGG 上沒有" : "";
+  const act = t.src === "bgg" && !btns && !asked && !lkd ? "" : `<p class="iact">${t.src === "custom" && byLine ? `<span>${byLine}${nob}</span>` : lkd}${asked}${btns}</p>`;
   // 簡介只有自己新增的遊戲才有（大家填的）；BGG 的英文介紹不放
   const ds = t.src === "custom" || (t.fix || []).includes("desc") ? (t.desc || "").trim() : "";
   const desc = ds ? `<p class="idesc">${esc(ds)}</p>` : "";
@@ -2016,7 +2020,7 @@ function readIntroForm(){
     if (linkBid(cur)) fix.push("bggId");      // 連到 BGG 的手動新增遊戲：連結一直鎖著，只有管理者能改
     m.fix = fix; return m;
   }
-  return normMeta({zh:v("zh"), en:v("en"), year:v("year"), pmin:v("pmin"), pmax:v("pmax"), best:v("best"), best2:v("best2"), time:v("time"), wt:v("wt"), cats:inCats, mechs:inMechs, cover:inCover, desc:$("#f-idesc").value, bggId:curIntro.bggId, by:me.uid}); }
+  return normMeta({zh:v("zh"), en:v("en"), year:v("year"), pmin:v("pmin"), pmax:v("pmax"), best:v("best"), best2:v("best2"), time:v("time"), wt:v("wt"), cats:inCats, mechs:inMechs, cover:inCover, desc:$("#f-idesc").value, bggId:curIntro.bggId, fix:curIntro.fix, by:me.uid}); }
 function introChanged(){
   if (curIntro.src === "bgg" && amAdmin()) { const m = readIntroForm(); curIntro = Object.assign(bggView(cur, Object.assign({}, shared[cur] || {}, m)), {zh:m.zh}); }
   else curIntro = Object.assign({}, curIntro, curIntro.src === "bgg" ? {zh:$("#f-zh").value.trim()} : readIntroForm(), {by:me.uid});
@@ -2844,12 +2848,12 @@ const linkedName = id => { const b = linkBid(id), x = BX[id] || {}, r = idxRow(b
 function openCG(){ CGTAB = "todo"; cgArm = ""; cgD.showModal(); paintCG(); cgD.querySelector(".db").scrollTop = 0; loadIndex(); }
 function paintCG(){
   if (!me || !amAdmin()) return;
-  const ids = customIds(), todo = ids.filter(id => !linkBid(id)), done = ids.filter(id => linkBid(id));
+  const ids = customIds(), todo = ids.filter(id => !linkBid(id) && !noBGG(id)), done = ids.filter(id => linkBid(id)), none = ids.filter(id => !linkBid(id) && noBGG(id));
   const sug = new Map(todo.map(id => [id, suggestBGG(id)])), ns = [...sug.values()].filter(Boolean).length;
   $("#cg-st").textContent = !ids.length ? "朋友還沒有自己新增過遊戲。"
-    : (todo.length ? `還沒連到 BGG 的有 ${todo.length} 款${ns ? `，其中 ${ns} 款在 BGG 上有同名的遊戲` : ""}` : "都整理好了") + (done.length ? `；已連到 BGG ${done.length} 款` : "") + "。";
+    : (todo.length ? `還沒整理的有 ${todo.length} 款${ns ? `，其中 ${ns} 款在 BGG 上有同名的遊戲` : ""}` : "都整理好了") + (done.length ? `；已連到 BGG ${done.length} 款` : "") + (none.length ? `；找過 BGG 上沒有的 ${none.length} 款` : "") + "。";
   if (!cgD.open) return;
-  $("#cgTabs").innerHTML = `<button type="button" data-cgtab="todo" aria-pressed="${CGTAB === "todo"}">待整理 ${todo.length}</button><button type="button" data-cgtab="done" aria-pressed="${CGTAB === "done"}">已連到 BGG ${done.length}</button>`;
+  $("#cgTabs").innerHTML = [["todo", "待整理", todo], ["done", "已連 BGG", done], ["none", "找不到", none]].map(([k, l, L]) => `<button type="button" data-cgtab="${k}" aria-pressed="${CGTAB === k}">${l} ${L.length}</button>`).join("");
   const upd = id => (shared[id] && shared[id].eupd) || 0;
   const head = (id, info, cover) => `<button type="button" class="cgo" data-game="${esc(id)}">${coverHTML({id, zh:cgName(id), cover}, "sm")}<span><b>${esc(cgName(id))}</b><small>${esc(info.filter(Boolean).join(" · "))}</small></span></button>`;
   const who = id => { const by = adderOf(id), n = recN(id); return [by ? acctName(by) + " 新增" : "", n ? n + " 人有記錄" : "沒有人公開記錄"]; };
@@ -2859,9 +2863,12 @@ function paintCG(){
     h = L.map(id => { const g = sug.get(id), gn = g ? zhPick(g.zs) || g.en : "";
       return `<li>${head(id, [...who(id), upd(id) ? fmtT(upd(id)) : ""], libCover(id))}`
         + (g ? `<div class="cgs"><span>BGG 上有同名的<b>${esc(gn)}</b><small>${esc([g.en !== gn ? g.en : "", g.year || "", rankTxt(g.rank)].filter(Boolean).join(" · "))}</small></span><button type="button" class="btn sm" data-cgpick="${esc(id)}" data-bid="${g.id}">連過去</button></div>` : "")
-        + `<div class="cga"><button type="button" class="lnk" data-cglk="${esc(id)}">${g ? "不是這款，找別款" : "找 BGG 上的這款"}</button></div></li>`; }).join("")
-      || `<li class="none">${done.length ? "都整理好了，手動新增的遊戲都已經連到 BGG。" : "朋友還沒有自己新增過遊戲。"}</li>`;
+        + `<div class="cga"><button type="button" class="lnk" data-cglk="${esc(id)}">${g ? "不是這款，找別款" : "找 BGG 上的這款"}</button><button type="button" class="lnk" data-cgno="${esc(id)}">BGG 上找不到</button></div></li>`; }).join("")
+      || `<li class="none">${done.length || none.length ? "都整理好了，沒有還沒看過的手動新增遊戲。" : "朋友還沒有自己新增過遊戲。"}</li>`;
     if (!IDX) h = '<li class="none">正在載入 BGG 遊戲清單…</li>' + h;
+  } else if (CGTAB === "none") {
+    h = none.sort((a, b) => upd(b) - upd(a)).map(id => `<li>${head(id, ["找過了，BGG 上沒有", ...who(id)], libCover(id))}<div class="cga"><button type="button" class="lnk" data-cglk="${esc(id)}">再找找看</button><button type="button" class="lnk" data-cgre="${esc(id)}">移回待整理</button></div></li>`).join("")
+      || '<li class="none">還沒有標成「BGG 上找不到」的遊戲。在待整理按「BGG 上找不到」，就會移到這裡，下次不用再找。</li>';
   } else {
     needBX(done, true);
     h = done.sort((a, b) => upd(b) - upd(a)).map(id => `<li>${head(id, ["連到 BGG：" + linkedName(id), ...who(id)], libCover(id))}<div class="cga"><button type="button" class="lnk" data-cglk="${esc(id)}">改連別款</button><button type="button" class="lnk" data-cgun="${esc(id)}">${cgArm === id ? "確定取消？會改回朋友填的資料" : "取消連結"}</button></div></li>`).join("")
@@ -2874,6 +2881,11 @@ cgD.addEventListener("click", async e => {
   const tb = e.target.closest("[data-cgtab]"); if (tb) { CGTAB = tb.dataset.cgtab; cgArm = ""; paintCG(); return; }
   const pk = e.target.closest("[data-cgpick]"); if (pk) { openLink(pk.dataset.cgpick, +pk.dataset.bid); return; }
   const lk = e.target.closest("[data-cglk]"); if (lk) { openLink(lk.dataset.cglk); return; }
+  const no = e.target.closest("[data-cgno], [data-cgre]");
+  if (no) { const id = no.dataset.cgno || no.dataset.cgre, on = !!no.dataset.cgno; no.disabled = true;
+    try { await setNoBGG(id, on); toast(on ? `「${cgName(id)}」標成 BGG 上找不到，移到「找不到」` : `「${cgName(id)}」移回待整理`); }
+    catch (x) { console.error(x); toast(gateWhy(x) + "，沒有存到，請再按一次"); paintCG(); }
+    return; }
   const un = e.target.closest("[data-cgun]");
   if (un) {
     const id = un.dataset.cgun; if (cgArm !== id) { cgArm = id; paintCG(); return; }
@@ -2898,18 +2910,21 @@ function renderLK(){
 }
 function paintLKRes(){
   if (!$("#lk-res")) return;
-  const raw = LK.q.trim(), lk = bggLink(raw), q = normQ(raw), cj = isCJK(q);
+  const raw = LK.q.trim(), lk = bggLink(raw), q = normQ(raw), cj = isCJK(q), num = lk ? 0 : bggNum(raw);
+  const byBid = (bid, name) => libItems().find(x => x.bggId === bid) || {id:"bgg-" + bid, bggId:bid, en:name || "BGG #" + bid, zh:name || "BGG #" + bid};
   let L = [];
-  if (lk) L = [libItems().find(x => x.bggId === lk.bid) || {id:"bgg-" + lk.bid, bggId:lk.bid, en:lk.name || "BGG #" + lk.bid, zh:lk.name || "BGG #" + lk.bid}];
+  if (lk) L = [byBid(lk.bid, lk.name)];
   else if (q) { for (const it of libItems()) { if (!it.bggId || it.id === LK.cid) continue; const f = libFit(it, q, cj); if (f >= 0) { it.fit = f; L.push(it); } }
-    L = L.sort((a, b) => a.fit - b.fit || (a.rank || 1e9) - (b.rank || 1e9)).slice(0, 30); }
+    L = L.sort((a, b) => a.fit - b.fit || (a.rank || 1e9) - (b.rank || 1e9)).slice(0, 30);
+    if (num && !L.some(it => it.bggId === num)) L.push(byBid(num)); }
   // BGG 那款的名字：對到別的手動新增遊戲時，列 BGG 上的名字，不列朋友取的
   const bn = it => (/^c-/.test(it.id) ? zhPick(it.zs) || it.en : it.zh) || it.en;
   $("#lk-hd").textContent = lk ? "BGG 連結" : !raw ? "打中文或英文名，找 BGG 上的遊戲" : !IDX ? "正在載入 BGG 遊戲清單…" : L.length ? `符合的 BGG 遊戲${L.length >= 30 ? "（先列前 30 款）" : ""}` : "";
   $("#lk-res").innerHTML = L.map(it => { const nm = bn(it), cur = it.bggId === linkBid(LK.cid);
     const info = [it.en && it.en !== nm ? it.en : "", it.year || "", rankTxt(it.rank), recN(it.id) && it.id !== LK.cid ? recN(it.id) + " 人有記錄" : ""].filter(Boolean).join(" · ");
     return `<li><button type="button" data-lkb="${it.bggId}">${coverHTML({id:it.id, zh:nm, cover:bxCover(it.id) || THUMB[it.bggId] || ""}, "sm")}<span><b>${esc(nm)}</b><small>${esc(info)}</small></span>${cur ? '<em class="have">現在連到這款</em>' : '<em class="src">BGG</em>'}</button></li>`; }).join("")
-    || (raw && IDX ? '<li class="none">BGG 排名前 10000 名裡沒有符合的。可以到 BGG 網站找到這款，把網址貼到上面。</li>' : "");
+    + (raw && IDX && !lk ? `<li class="gq"><p>${L.length ? "沒有要的那款？" : "BGG 前 10000 名裡沒有符合的。"}用 Google 找 BGG 網頁，複製網址回來貼上。</p><div class="gqb"><a href="${esc(gURL(raw))}" target="_blank" rel="noopener"><i class="gg" aria-hidden="true">G</i><span>用 Google 找 ↗</span></a><button type="button" data-lkpaste>貼上連結</button></div>`
+      + (noBGG(LK.cid) || linkBid(LK.cid) ? "" : `<button type="button" class="mk" data-lkno><b>真的找不到？</b>標成「BGG 上找不到」，下次不用再找</button>`) + "</li>" : "");
   wantThumbs(L.filter(it => !bxCover(it.id)).map(it => it.bggId));
 }
 async function pickLK(bid){
@@ -2938,6 +2953,11 @@ ${warns.map(w => `<p class="lkw">${esc(w)}</p>`).join("")}<p class="fine">大家
 lkD.addEventListener("input", e => { if (e.target.id === "lk-q") { LK.q = e.target.value; paintLKRes(); } else if (e.target.id === "lk-zh") LK.zh = e.target.value; });
 lkD.addEventListener("click", e => {
   const b = e.target.closest("[data-lkb]"); if (b) { pickLK(+b.dataset.lkb); return; }
+  if (e.target.closest("[data-lkpaste]")) { lkPaste(); return; }
+  const no = e.target.closest("[data-lkno]");
+  if (no) { const id = LK.cid; no.disabled = true;
+    setNoBGG(id, true).then(() => { lkD.close(); toast(`「${cgName(id)}」標成 BGG 上找不到`); }, x => { console.error(x); no.disabled = false; toast(gateWhy(x) + "，沒有存到，請再按一次"); });
+    return; }
   const z = e.target.closest("[data-lkzh]"); if (z) { LK.zh = z.dataset.lkzh; $("#lk-zh").value = LK.zh; z.remove(); }
 });
 $("#lk-back").addEventListener("click", () => { renderLK(); lkD.querySelector(".db").scrollTop = 0; });
@@ -2949,9 +2969,24 @@ $("#lk-ok").addEventListener("click", async () => {
   catch (x) { console.error(x); toast(gateWhy(x) + "，沒有連成功，請再按一次"); }
   btn.disabled = false; btn.textContent = "連過去";
 });
+// 連到 BGG 的搜尋框：讀剪貼簿裡的 BGG 網址（iPhone 會跳出「貼上」讓你按）
+async function lkPaste(){
+  let t = ""; try { if (navigator.clipboard && navigator.clipboard.readText) t = await navigator.clipboard.readText(); } catch (_) {}
+  const lk = bggLink(t), n = lk ? 0 : bggNum(t), q = $("#lk-q");
+  if (lk || n) { LK.q = q.value = lk ? lk.url : String(n); paintLKRes(); return; }
+  q.focus(); q.select(); toast(t ? "剪貼簿裡不是 BGG 遊戲網頁的網址，請在 BGG 那頁複製網址" : "長按上面的搜尋框，選「貼上」");
+}
+// 管理者找過了、BGG 上沒有：fix 裡放 nobgg，清單移到「找不到」；on＝false 移回待整理
+async function setNoBGG(cid, on){
+  const s = shared[cid] || normMeta({zh:cgName(cid), en:(COMM[cid] && COMM[cid].en) || ""}), fix = (s.fix || []).filter(k => k !== "nobgg");
+  const data = gameDoc(cid, Object.assign({}, s, {fix:on ? [...fix, "nobgg"] : fix}));
+  await waitCloud(api.commit([{t:"set", p:["games", cid], data}]));
+  shared[cid] = normMeta(data); paintCG();
+  if (ed.open && cur === cid) renderIntro();
+}
 // 寫進 games/{c-id}：bid＝0 是取消連結。原本朋友填的欄位都留著，取消連結就恢復
 async function setLink(cid, bid, zh, d){
-  const s = shared[cid] || normMeta({zh:cgName(cid), en:(COMM[cid] && COMM[cid].en) || ""}), fix = (s.fix || []).filter(k => k !== "bggId");
+  const s = shared[cid] || normMeta({zh:cgName(cid), en:(COMM[cid] && COMM[cid].en) || ""}), fix = (s.fix || []).filter(k => k !== "bggId" && k !== "nobgg");
   const data = gameDoc(cid, Object.assign({}, s, {bggId:bid || null, fix:bid ? [...fix, "bggId"] : fix}, zh ? {zh} : {}));
   await waitCloud(api.commit([{t:"set", p:["games", cid], data}]));
   shared[cid] = normMeta(data); relink();

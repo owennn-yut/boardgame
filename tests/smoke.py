@@ -353,7 +353,25 @@ with server() as url, sync_playwright() as p:
     ck(d.get("bggId") == 453526 and d.get("fix") == ["bggId"] and d.get("by") == "u-amy" and d.get("zh") == "五猜繽紛" and d.get("pmin") == 3, "連過去：共用資料寫上 BGG 編號並鎖住，新增者不變，朋友填的留著", d)
     after = [pg.evaluate("window.BGB_MOCK.get('users','u-me','games','c-mgotfive')"), pg.evaluate("window.BGB_MOCK.get('reviews','c-mgotfive__u-amy')"), pg.evaluate("window.BGB_MOCK.get('reviews','c-mgotfive__u-me')")]
     ck(after == before, "評分、心得、遊玩記錄一筆都沒動")
-    ck("已連到 BGG 1" in pg.inner_text("#cgTabs") and pg.locator("[data-cgpick]").count() == 0, "清單：移到已連到 BGG")
+    ck("已連 BGG 1" in pg.inner_text("#cgTabs") and pg.locator("[data-cgpick]").count() == 0, "清單：移到已連到 BGG")
+    # BGG 上真的找不到：按了移到「找不到」，其他管理者也看得到；可以移回待整理
+    pg.click("[data-cgno='c-nfamily']"); pg.wait_for_timeout(500)
+    d = pg.evaluate("window.BGB_MOCK.get('games','c-nfamily')")
+    ck(d.get("fix") == ["nobgg"] and d.get("by") == "u-ken" and "找不到 1" in pg.inner_text("#cgTabs") and pg.locator("[data-cgno='c-nfamily']").count() == 0, "BGG 上找不到：記在共用資料，移到找不到那欄", d)
+    pg.click("[data-cgtab='none']"); pg.wait_for_timeout(200)
+    ck("找過了，BGG 上沒有" in pg.inner_text("#cgL") and pg.locator("[data-cgre='c-nfamily']").count() == 1, "找不到那欄列出來，可以移回")
+    pg.click("[data-cgre='c-nfamily']"); pg.wait_for_timeout(500)
+    ck("fix" not in pg.evaluate("window.BGB_MOCK.get('games','c-nfamily')") and "找不到 0" in pg.inner_text("#cgTabs"), "移回待整理")
+    pg.click("[data-cgtab='todo']"); pg.wait_for_timeout(200)
+    pg.click("[data-cglk='c-xyz']"); pg.wait_for_timeout(700)
+    ck(pg.locator("#lk-res .gq a[href*='google.com/search']").count() == 1 and pg.locator("#lk-res [data-lkno]").count() == 1, "連到 BGG 的搜尋：有用 Google 找和「真的找不到」")
+    pg.click("#lk-res [data-lkno]"); pg.wait_for_timeout(500)
+    ck(pg.evaluate("window.BGB_MOCK.get('games','c-xyz')").get("fix") == ["nobgg"] and not pg.evaluate("document.getElementById('lkD').open"), "搜尋畫面按真的找不到：標好、關掉")
+    pg.click("[data-cgtab='none']"); pg.wait_for_timeout(200); pg.click("[data-cglk='c-xyz']"); pg.wait_for_timeout(500)
+    pg.fill("#lk-q", "coup"); pg.wait_for_timeout(500); pg.click("#lk-res [data-lkb='131357']"); pg.wait_for_timeout(600); pg.click("#lk-ok"); pg.wait_for_timeout(600)
+    d = pg.evaluate("window.BGB_MOCK.get('games','c-xyz')")
+    ck(d.get("fix") == ["bggId"] and d.get("bggId") == 131357, "找不到的後來找到了：連過去就拿掉找不到的標記", d)
+    pg.click("[data-cgtab='done']"); pg.wait_for_timeout(200); pg.click("[data-cgun='c-xyz']"); pg.click("[data-cgun='c-xyz']"); pg.wait_for_timeout(500)
     pg.click("#cgD [data-close]"); pg.click("#acct [data-close]"); pg.wait_for_timeout(200)
     pg.click("#addBtn"); pg.fill("#a-q", "got five"); pg.wait_for_timeout(800)
     ck(pg.locator("#a-res li:not(.gq)").count() == 1 and pg.locator("#a-res [data-pick='bgg-453526']").count() == 0, "連結後：搜尋只剩一款（最後是 Google 那格）", pg.inner_text("#a-res"))
@@ -384,6 +402,18 @@ with server() as url, sync_playwright() as p:
     ck(r == "permission-denied", "一般人改不了連結（規則擋）", r)
     pg.click("#meBtn"); pg.wait_for_timeout(300)
     ck(pg.locator("#ac-cg").is_hidden(), "一般人的我的帳號沒有手動新增的遊戲這區")
+    pg.context.close()
+
+    # 標成 BGG 上找不到的手動新增遊戲：新增的朋友照樣能改資料，標記留著
+    pg = page(br, flags="window.__CUSTOM=1;window.__UID='u-ken'", errors=errs)
+    pg.context.add_init_script("""(() => { const s = window.BGB_MOCK._store; s['games/c-nfamily'].fix = ['nobgg'];
+      s['users/u-ken/games/c-nfamily'] = {zh: '家庭自創卡牌', en: '', tags: [], played: true, plays: 1, want: false, rating: 3, note: '', prio: 2, added: 1, upd: 1, cover: ''}; })()""")
+    sign_in(pg, url, "all")
+    pg.click("#grid [data-open='c-nfamily']"); pg.wait_for_timeout(500)
+    ck("BGG 上沒有" not in pg.inner_text("#intro"), "一般人看不到管理者的找不到標記")
+    pg.click("#introEditBtn"); pg.fill("#f-time", "25"); pg.click("#edF button[type=submit]"); pg.wait_for_timeout(700)
+    d = pg.evaluate("window.BGB_MOCK.get('games','c-nfamily')")
+    ck(d.get("time") == 25 and d.get("fix") == ["nobgg"], "朋友改手動新增遊戲的資料存得進去，找不到的標記留著", d)
     pg.context.close()
 
     # 搜尋找不到（喵喵咪呀：BGG 262447，排名 10000 名以後）→ 用 Google 找 → 貼上連結 → 中文名先填剛剛搜的 → 朋友搜得到；四種手機寬都不超出

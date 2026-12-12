@@ -122,7 +122,7 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area
 .gtl{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px}.gtl li{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 10px;border-radius:10px;background:var(--soft);font-size:14px}.gtl li span{flex:1 1 160px;min-width:0}.gtl li small{display:block;color:var(--mute)}.gtl .none{background:none;color:var(--mute);padding:4px 0}
 .gtl .btn{min-height:34px;padding:0 12px;font-size:13px}#ac-gate h4{margin:14px 0 0;font-size:15px}#ac-gate .row{margin-top:6px}
 /* 管理者整理手動新增的遊戲、連到 BGG */
-#cgTabs button{font-size:15px;white-space:nowrap}
+#cgTabs{grid-template-columns:repeat(3,minmax(0,1fr))}#cgTabs button{padding:0 2px;font-size:15px;white-space:nowrap}
 .cgl{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}.cgl>li{padding:4px 12px 6px;border-radius:12px;background:var(--soft);min-width:0}.cgl>li.none{background:none;padding:12px 2px;color:var(--mute);font-size:14px}
 .cgo{display:flex;gap:12px;align-items:center;width:100%;min-height:56px;padding:6px 0;border:0;background:none;color:inherit;text-align:left;cursor:pointer}.cgo>span:last-child{min-width:0}
 .cgo b,.lkx b{display:block;font:700 16px "Noto Sans TC",sans-serif;overflow-wrap:anywhere}.cgo small,.lkx small{display:block;color:var(--mute);font-size:13px;overflow-wrap:anywhere}
@@ -749,7 +749,7 @@ body[data-view=tools] .srch{display:none}
     <li><b>自己新增：</b>找不到時按最下面的「自己新增這款遊戲」，填中文、原文、簡介、封面、人數、最佳人數、時間、重度、類型和機制，都可以之後再補。遊戲庫裡會標上你的帳號暱稱。</li>
    </ul>
    <p>自己新增的遊戲大家都能補充和修改，遊戲頁上會寫是誰新增、誰最後修改。管理者可以刪除重複或錯誤的遊戲。</p>
-   <p><b>連到 BGG：</b>朋友自己新增的遊戲，BGG 上其實有的（例如自己新增了「Got Five」，遊戲庫裡也有 BGG 的「五猜繽紛」），管理者可以在「我的帳號 → 手動新增的遊戲」整理：名字一樣的會直接建議 BGG 那款，也可以自己搜尋或貼 BGG 連結。連過去後，封面、人數、時間、重度、類型和機制都改用 BGG 的，搜尋時只會出現一款；大家的評分、心得和遊玩記錄都不會動，中文名可以留著或改用 BGG 的。連錯了在遊戲頁按「取消連結 BGG」，就恢復朋友原本填的資料。BGG 那款如果已經有人直接加過，兩款的評分還是分開算。</p>
+   <p><b>連到 BGG：</b>朋友自己新增的遊戲，BGG 上其實有的（例如自己新增了「Got Five」，遊戲庫裡也有 BGG 的「五猜繽紛」），管理者可以在「我的帳號 → 手動新增的遊戲」整理：名字一樣的會直接建議 BGG 那款，也可以自己搜尋或貼 BGG 連結。連過去後，封面、人數、時間、重度、類型和機制都改用 BGG 的，搜尋時只會出現一款；大家的評分、心得和遊玩記錄都不會動，中文名可以留著或改用 BGG 的。連錯了在遊戲頁按「取消連結 BGG」，就恢復朋友原本填的資料。BGG 那款如果已經有人直接加過，兩款的評分還是分開算。搜尋和 Google 都找過、BGG 上真的沒有的，按「BGG 上找不到」，會移到「找不到」那一欄，其他管理者也看得到這款找過了，不用重找；之後想再找，按「再找找看」或「移回待整理」。</p>
   </section>
 
   <section class="fs" id="h-rec"><h3>記錄一款遊戲</h3>
@@ -1005,6 +1005,6 @@ body[data-view=tools] .srch{display:none}
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
-<script type="module" src="app.js?v=128"></script>
+<script type="module" src="app.js?v=129"></script>
 </body>
 </html>
