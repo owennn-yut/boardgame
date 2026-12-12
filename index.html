@@ -371,7 +371,7 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area
 .pi svg{width:24px;height:24px}
 .pi.k-shop{background:light-dark(#fde7d9,#3a2418);color:var(--red)}
 .pi.k-home{background:light-dark(#e3eefc,#1d2a3c);color:light-dark(#2f6fd0,#8fb8f0)}
-.pc.mine{border-style:dashed}
+
 .pc.fr{background:var(--soft)}
 /* 管理者整理桌遊店的名字 */
 .pc header>div{flex:1 1 auto;min-width:0}.pc h3{overflow-wrap:anywhere}
@@ -745,7 +745,7 @@ body[data-view=tools] .srch{display:none}
    </section>
    <section class="fs">
     <div id="availF" class="plog">
-     <div class="logh"><h4>哪裡玩得到</h4><span class="fine">這款在哪裡有，點一下就能標記。桌遊店大家看得到，朋友有只有你看得到</span><button type="button" class="btn ghost sm" id="availAdd">＋ 新增</button></div>
+     <div class="logh"><h4>哪裡玩得到</h4><span class="fine">這款在哪裡有，點一下就能標記，網站上的朋友會直接列出來。桌遊店大家看得到，朋友有只有你看得到</span><button type="button" class="btn ghost sm" id="availAdd">＋ 新增</button></div>
      <p class="where" id="ownersSum" hidden></p>
      <div id="availChips"></div>
      <ul class="log" id="availList"></ul>
@@ -753,7 +753,7 @@ body[data-view=tools] .srch{display:none}
    </section>
    <section class="fs" id="logS">
     <div id="playF" class="plog">
-     <div class="logh"><h4>紀錄有多愛玩這款遊戲<small id="logN"></small></h4><span class="fine">日期、誰家和紀錄只有你看得到，桌遊店名稱和場數大家看得到</span><button type="button" class="btn ghost sm" id="logAdd">＋ 新增一次</button></div>
+     <div class="logh"><h4>紀錄有多愛玩這款遊戲<small id="logN"></small></h4><span class="fine">日期、個人地點和紀錄只有你看得到，桌遊店名稱和場數大家看得到</span><button type="button" class="btn ghost sm" id="logAdd">＋ 新增一次</button></div>
      <ul class="log" id="logList"></ul>
      <p class="where" id="whereSum"></p>
      <datalist id="dl-shop"></datalist><datalist id="dl-home"></datalist>
@@ -863,7 +863,7 @@ body[data-view=tools] .srch{display:none}
    <ul>
     <li><b>其他場次：</b>想記再按「＋ 新增一次」，同一款可以記很多次。日期、地點、場數都可以不填。</li>
     <li><b>紀錄：</b>每一次（包含第一次玩）的地點旁邊有「紀錄」，按了可以寫這次的分數、角色或用了什麼策略，最多 300 字，只有你看得到。</li>
-    <li><b>地點：</b>選單分成「這款玩得到」、「個人」（我家、朋友家）和你去過的「桌遊店」，都沒有就選「＋ 其他地點」，先選是桌遊店還是個人再輸入名字。想拿掉就選回「地點」；日期想拿掉就按旁邊的 ×。</li>
+    <li><b>地點：</b>選單分成「這款玩得到」、「個人」（我家、網站上的朋友、你記過的人）和「桌遊店」。朋友直接選名字就好，不在名單裡的人或店再選「＋ 其他地點」，先選是桌遊店還是個人再輸入名字。想拿掉就選回「地點」；日期想拿掉就按旁邊的 ×。</li>
     <li><b>場數：</b>想記才記，記不得的話選「n」。網站上的總數都用「款」算，場數只會出現在有記錄的那一款。</li>
     <li><b>算不算玩過：</b>選了「玩過了」就算，不一定要評分或記遊玩。</li>
    </ul>
@@ -889,7 +889,7 @@ body[data-view=tools] .srch{display:none}
     <tr><td>全部</td><td>你記錄的所有遊戲，可以照評分、最近更新、名稱、重度、價格、大家的評分排序</td></tr>
     <tr><td>遊玩</td><td>分成「玩過」「想玩」「想再玩」。想玩是還沒玩過、想玩的，卡片上會寫哪裡玩得到；想再玩是玩過了、還想再玩的。玩過和想再玩可以照最近遊玩排序</td></tr>
     <tr><td>收藏</td><td>分成「已購」和「想買」。已購可以照購買日期排序，想買可以照優先度排序</td></tr>
-    <tr><td>地點</td><td>每個桌遊店和朋友家玩過哪些遊戲，也包含朋友去過的桌遊店，和你在「哪裡玩得到」記的地方。分成「桌遊店」和「個人」兩頁（會記住上次看哪一頁），個人的地點只有你看得到；每個地點的遊戲清單預設收起，按「展開 N 款遊戲」打開，搜尋時會自動展開。桌遊店有 Google 地圖連結，管理者填過的話還有地址、營業時間、費用、電話；管理者也可以整理桌遊店的名字（改名、合併、不顯示）</td></tr>
+    <tr><td>地點</td><td>每個桌遊店和朋友那裡玩過哪些遊戲，也包含朋友去過的桌遊店，和你在「哪裡玩得到」記的地方。分成「桌遊店」和「個人」兩頁（會記住上次看哪一頁），個人的地點只有你看得到：「我家」包含你的收藏（已購）和在家玩過的，朋友只寫名字；每個地點的遊戲清單預設收起，按「展開 N 款遊戲」打開，搜尋時會自動展開。桌遊店有 Google 地圖連結，管理者填過的話還有地址、營業時間、費用、電話；管理者也可以整理桌遊店的名字（改名、合併、不顯示）</td></tr>
     <tr><td>朋友</td><td>開放書櫃的朋友（點名字看他的書櫃，想玩只列他還沒玩過的）、朋友的 BGA 帳號（有人填過才出現）、朋友的最新心得（可以選每頁 10、25、50 或 100 則）、大家的排行榜、最多人想玩的遊戲（只算還沒玩過的，玩過還想再玩的另外寫幾人想再玩）</td></tr>
     <tr><td>幫手</td><td>玩的時候和玩完之後用得到的小工具：排名圖、決定起始玩家、計分板，見下面「遊戲幫手」和「排名圖」</td></tr>
    </tbody></table>
@@ -979,7 +979,7 @@ body[data-view=tools] .srch{display:none}
   </section>
 
   <section class="fs" id="h-priv"><h3>誰看得到什麼</h3>
-   <p>評分、心得和桌遊店是公開給朋友的；日期、誰家、價格這類個人資料只有你看得到。</p>
+   <p>評分、心得和桌遊店是公開給朋友的；日期、個人地點、價格這類個人資料只有你看得到。</p>
    <p><b>只讓朋友使用：</b>管理者可以在「我的帳號」打開這個設定。打開後，不在朋友名單裡的人登入，只會看到加入畫面：輸入朋友給的邀請碼就能馬上加入，或按「請管理者核准」等管理者同意。打開之前就在用的人會自動加進名單，不受影響。管理者也可以在那裡換邀請碼、按「分享邀請連結」直接傳到 LINE 或其他 App（朋友點連結登入就會自動加入）、核准或拒絕申請、把人移出名單。被移出的人之後關掉再打開限制也不會被自動加回來，要用邀請碼或等核准；有人申請時，右上角頭像會出現紅點。</p>
    <p><b>桌遊店資訊：</b>地點頁每家桌遊店都有「在 Google 地圖看」，點了會打開 Google 地圖（管理者沒貼連結時，用店名搜尋）。管理者在桌遊店右上角按「整理」，可以貼上 Google 地圖的分享連結，手填地址、營業時間、費用、電話和備註，大家在地點頁都看得到；費用和營業時間照店家公告填，有變動請告訴管理者。改名或合併時，店家資訊會跟著搬過去。</p>
    <p><b>用 Google 帶入：</b>管理者在「我的帳號」設定 Google 地點 API 金鑰後，整理視窗的店家資訊會多一個「用 Google 帶入」：用店名搜尋 Google 地圖，選對那一家按「帶入」，地址、電話、營業時間和地圖連結就會填好（費用和備註還是手填），看過沒問題再按「儲存店家資訊」。每按一次搜尋算一次查詢，只有管理者能用；金鑰只有管理者讀得到，並在 Google Cloud 設了每日上限。</p>
@@ -995,7 +995,7 @@ body[data-view=tools] .srch{display:none}
     <tr><td>管理者整理過的桌遊店名字、填的店家資訊</td><td>朋友（只有管理者能改，不會改到你的記錄）</td></tr>
     <tr><td>有沒有標「已購買」</td><td>朋友</td></tr>
     <tr><td>自己新增的遊戲資料</td><td>朋友，而且大家都能修改</td></tr>
-    <tr><td>遊玩記錄的日期、誰家</td><td>只有你</td></tr>
+    <tr><td>遊玩記錄的日期、個人地點</td><td>只有你</td></tr>
     <tr><td>遊玩記錄裡的紀錄（分數、角色、策略）</td><td>只有你</td></tr>
     <tr><td>第一次玩的日期</td><td>只有你</td></tr>
     <tr><td>「哪裡玩得到」記的「朋友有」</td><td>只有你</td></tr>
@@ -1113,6 +1113,6 @@ body[data-view=tools] .srch{display:none}
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
-<script type="module" src="app.js?v=148"></script>
+<script type="module" src="app.js?v=149"></script>
 </body>
 </html>

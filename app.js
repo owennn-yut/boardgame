@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "148";
+const APP_VERSION = "149";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -184,8 +184,10 @@ function avail0(a){
   return a.filter(x => x && typeof x === "object").map(x => ({w:x.w === "home" ? "home" : "shop", n:s0(x.n, 40).trim()}))
     .filter(x => { if (!x.n) return false; const k = x.w + "|" + (x.w === "home" ? x.n.replace(/家$/, "") : x.n).toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 30);
 }
-const availText = x => x.w === "home" ? x.n.replace(/家$/, "") + "有" : shopCanon(x.n);
-const placeText = x => x.w === "shop" ? (x.n ? shopCanon(x.n) || x.n : "桌遊店") : x.w === "home" ? (x.n ? (/家$/.test(x.n) ? x.n : x.n + "家") : "個人") : x.n;
+// 個人的地點只寫人名（以前記成「伊比家」的也只顯示「伊比」），自己的是「我家」
+const homeName = n => { const s = String(n || "").trim(), b = s.replace(/家$/, "").trim(); return b || s; };
+const availText = x => x.w === "home" ? homeName(x.n) + "有" : shopCanon(x.n);
+const placeText = x => x.w === "shop" ? (x.n ? shopCanon(x.n) || x.n : "桌遊店") : x.w === "home" ? (x.n ? (homeName(x.n) === "我" ? "我家" : homeName(x.n)) : "個人") : x.n;
 function rate0(x){ let r = numv(x); if (r !== null){ r = Math.round(r*2)/2; if (r < .5 || r > 5) r = null; } return r; }
 function norm(v){
   v = v && typeof v === "object" ? v : {};
@@ -1145,6 +1147,7 @@ function renderHome(){
 const ICON = {
   shop:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v10h16V10M3 4h18l1 5a3 3 0 0 1-5.5 1.6A3 3 0 0 1 12 12a3 3 0 0 1-4.5-1.4A3 3 0 0 1 2 9z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 20v-5h4v5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>',
   home:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7M5 10v10h14V10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 20v-6h4v6" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>',
+  person:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4.5 20c.8-3.8 3.9-6 7.5-6s6.7 2.2 7.5 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
   x:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="10" r="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>'};
 const placeKey = x => { const n = (x.n || "").trim(); return (x.w || "x") + "|" + (x.w === "home" ? n.replace(/家$/, "") : x.w === "shop" ? shopCanon(n) : n).toLowerCase(); };
 function placesFrom(list){
@@ -1184,9 +1187,14 @@ function renderPlaces(){
   let P = [...map.values()].map(p => Object.assign(p, {nWant:[...p.rows.values()].filter(r => r.want).length, nAgain:[...p.rows.values()].filter(r => r.again).length})).map(p => Object.assign(p, {score:[...p.rows.values()].filter(r => r.been).length * 10 + p.fusers.size + p.nWant * 3 + p.nAgain}));
   if (t) P = P.map(p => p.name.toLowerCase().includes(t) ? p : Object.assign({}, p, {rows:new Map([...p.rows].filter(([, r]) => hitName(r.zh, r.en)))})).filter(p => p.rows.size);
   P.sort((a, b) => b.score - a.score || (b.last || "").localeCompare(a.last || ""));
-  const nShop = P.filter(p => p.w === "shop").length, nMe = P.filter(p => p.w !== "shop").length;
-  const shown = P.filter(p => plf === "shop" ? p.w === "shop" : p.w !== "shop");
-  const owned = L.filter(g => g.own === "owned"), ownShown = owned.filter(g => hitName(g.zh, g.en));
+  // 「我家」和「我的收藏」合成一張：已購的遊戲加上在我家玩過的
+  const meK = placeKey(ME_HOME), homeP = P.find(p => p.k === meK);
+  const owned = L.filter(g => g.own === "owned"), ownShown = !t || "我家我的收藏".includes(t) ? owned : owned.filter(g => hitName(g.zh, g.en));
+  const homeRows = new Map(homeP ? homeP.rows : []);
+  for (const g of ownShown) { const r = homeRows.get(g.id) || {id:g.id, g, zh:g.zh, en:g.en, my:0, last:"", fu:0, fp:0}; r.own = true; homeRows.set(g.id, r); }
+  const P2 = P.filter(p => p.k !== meK);
+  const nShop = P2.filter(p => p.w === "shop").length, nMe = P2.filter(p => p.w !== "shop").length + (homeRows.size ? 1 : 0);
+  const shown = P2.filter(p => plf === "shop" ? p.w === "shop" : p.w !== "shop");
   const mine0 = P.filter(p => p.been).length, friendsOnly = P.filter(p => !p.been && p.fusers.size).length;
   // 我沒記錄的遊戲（朋友提到的）：封面跟遊戲頁同一套（libCover），BGG 分片還沒讀過的先讀，讀到就重畫
   needBX(P.flatMap(p => [...p.rows.values()].filter(r => !r.g).map(r => r.id)), true);
@@ -1195,12 +1203,15 @@ function renderPlaces(){
   const info = r => [r.av ? (r.want ? "想玩・" : r.again ? "想再玩・" : "") + (((r.g && r.g.avail || []).find(x => x.w === "home" && placeKey(x) === r.pk)) ? availText(r.g.avail.find(x => x.w === "home" && placeKey(x) === r.pk)) : "這裡有") : "", r.been ? `我玩過 ${fmtCount(r.my, r.mu)} 場${r.last ? "（最近 " + fmtD(r.last) + "）" : ""}` : "", r.fu ? `朋友 ${r.fu} 人玩過` : "", r.fh ? `朋友說這裡有` : "", r.g && r.g.rating ? `我給 ${r.g.rating.toFixed(1)}` : ""].filter(Boolean).join("・");
   const adm = amAdmin();
   const card = p => { const rows = [...p.rows.values()].map(r => Object.assign(r, {pk:p.k})).sort((a, b) => (b.want ? 1e6 : 0) + (b.again ? 5e5 : 0) + (b.av ? 1e5 : 0) + (b.been ? 10 : 0) + b.fu - ((a.want ? 1e6 : 0) + (a.again ? 5e5 : 0) + (a.av ? 1e5 : 0) + (a.been ? 10 : 0) + a.fu));
-    const head = [`${rows.length} 款`, p.been ? `我玩過 ${rows.filter(r => r.been).length} 款` : "我還沒去過", p.fusers.size ? `朋友 ${p.fusers.size} 人` : "", p.nWant ? `想玩 ${p.nWant} 款` : "", adm && p.w === "shop" && shopHid(p.name) ? "朋友看不到" : ""].filter(Boolean).join("・");
-    return `<article class="pc${p.been ? "" : " fr"}"><header><i class="pi k-${p.w}">${ICON[p.w] || ICON.x}</i><div><h3>${esc(p.name)}</h3><p>${esc(head)}</p></div>${adm && p.w === "shop" ? `<button type="button" class="pe" data-ped="${esc(p.k)}" aria-label="整理「${esc(p.name)}」">整理</button>` : ""}</header>${p.w === "shop" ? shopBox(p.name) : ""}${fold(p.k, rows.length, rows.map(r => row(r, info(r))).join(""))}</article>`; };
+    const head = [`${rows.length} 款`, p.been ? `我玩過 ${rows.filter(r => r.been).length} 款` : p.w === "home" ? "還沒一起玩過" : "我還沒去過", p.fusers.size ? `朋友 ${p.fusers.size} 人` : "", p.nWant ? `想玩 ${p.nWant} 款` : "", adm && p.w === "shop" && shopHid(p.name) ? "朋友看不到" : ""].filter(Boolean).join("・");
+    return `<article class="pc${p.been ? "" : " fr"}"><header><i class="pi k-${p.w}">${ICON[p.w === "home" ? "person" : p.w] || ICON.x}</i><div><h3>${esc(p.name)}</h3><p>${esc(head)}</p></div>${adm && p.w === "shop" ? `<button type="button" class="pe" data-ped="${esc(p.k)}" aria-label="整理「${esc(p.name)}」">整理</button>` : ""}</header>${p.w === "shop" ? shopBox(p.name) : ""}${fold(p.k, rows.length, rows.map(r => row(r, info(r))).join(""))}</article>`; };
   // 遊戲清單折疊：按一下展開／收起；搜尋時直接展開，才看得到符合的遊戲
   const fold = (k, n, lis) => { const open = !!t || PLOPEN.has(k); return `<button type="button" class="pgt" data-pgt="${esc(k)}" aria-expanded="${open}"><span>${open ? "收起" : "展開"} ${n} 款遊戲</span><i aria-hidden="true"></i></button><ul class="pg"${open ? "" : " hidden"}>${lis}</ul>`; };
-  const ownCard = (plf === "me" && ownShown.length) ? `<article class="pc mine"><header><i class="pi k-home">${ICON.home}</i><div><h3>我的收藏</h3><p>已購的遊戲，隨時都能玩・${ownShown.length} 款</p></div></header>
-    ${fold("mine|own", ownShown.length, ownShown.sort(sorter("name")).map(g => row({id:g.id, g, zh:g.zh}, g.played ? playedTxt(g) : "還沒玩過")).join(""))}</article>` : "";
+  const ownInfo = r => r.own ? ["已購", r.been ? info(r) : (r.g.played ? playedTxt(r.g) : "還沒玩過") + (r.g.rating ? `・我給 ${r.g.rating.toFixed(1)}` : "")].join("・") : info(r);
+  const ownCard = (plf === "me" && homeRows.size) ? (() => { const rows = [...homeRows.values()].map(r => Object.assign(r, {pk:meK})).sort((a, b) => (b.own ? 1 : 0) - (a.own ? 1 : 0) || (b.been ? 1 : 0) - (a.been ? 1 : 0) || (a.zh || "").localeCompare(b.zh || "", "zh-Hant"));
+    const nOwn = rows.filter(r => r.own).length, nBeen = rows.filter(r => r.been).length;
+    const head = [nOwn ? `收藏 ${nOwn} 款，隨時都能玩` : "", nBeen ? `在這裡玩過 ${nBeen} 款` : ""].filter(Boolean).join("・");
+    return `<article class="pc mine"><header><i class="pi k-home">${ICON.home}</i><div><h3>我家</h3><p>${esc(head)}</p></div></header>${fold(meK, rows.length, rows.map(r => row(r, ownInfo(r))).join(""))}</article>`; })() : "";
   v.innerHTML = `<section class="band"><div class="in">
  <div class="lh"><h2>地點</h2><p class="ls">我去過 ${mine0} 個地點${friendsOnly ? `・朋友另外去過 ${friendsOnly} 家桌遊店` : ""}${t ? `・搜尋「${esc(raw)}」` : ""}</p></div>
  <div class="fl"><span class="seg3 pf" role="group" aria-label="地點類型">${[["shop", "桌遊店", nShop], ["me", "個人", nMe]].map(([k, l, n]) => `<button type="button" data-pf="${k}" aria-pressed="${plf === k}">${l}${n ? ` <small>${n}</small>` : ""}</button>`).join("")}</span><span class="fine">${plf === "shop" ? "桌遊店大家都看得到" : "個人的地點只有你看得到"}</span></div>
@@ -2653,14 +2664,17 @@ const CNT_OPTS = c => `<option value="0"${c === 0 ? " selected" : ""}>n</option>
 let edLog = [], edFirstE = {d:"", w:"", n:"", c:1};
 // 一筆遊玩：日期、地點、場數（n＝不可考），每一項都可以不填。
 // 「這次在哪裡玩」和「這款在哪裡有」是兩件事：地點選單先列這款玩得到的地方（x.p 指向 edAvail 那一筆，改名會跟著變），
-// 再分「個人」（我家、朋友家）和去過的桌遊店（edKnown），最後「＋ 其他地點」直接輸入（x.nw）。選後兩種不會加進「哪裡玩得到」
+// 再分「個人」（我家、網站上的朋友、記過的人）和桌遊店（edKnown），最後「＋ 其他地點」直接輸入（x.nw）。選後兩種不會加進「哪裡玩得到」
 let edKnown = [];
 const ME_HOME = {w:"home", n:"我"};
+// 網站上的朋友（基本資料的名字）：選個人地點、「朋友有」都先列出來，不在裡面才自己輸入
+const friendNames = () => [...new Set(Object.keys(profiles).filter(u => !(me && u === me.uid) && !REMOVED.has(u)).map(u => homeName(profiles[u].name)).filter(n => n && n !== "朋友" && n !== "我"))].sort((a, b) => a.localeCompare(b, "zh-Hant"));
 function knownPlaces(){
   const m = new Map(), add = (x, wt) => { const n0 = (x.n || "").trim(); if (!n0) return; const n = x.w === "shop" ? shopCanon(n0) : n0, k = placeKey(x); const e = m.get(k) || {w:x.w || "", n, c:0}; e.c += wt; m.set(k, e); };
   add(ME_HOME, 1e9);
   for (const g of Object.values(mine)) { for (const x of g.log || []) add(x, 1); for (const x of g.avail || []) add(x, 0); }
   for (const sh of SHOPS.values()) add({w:"shop", n:sh.name}, 0);
+  for (const n of friendNames()) add({w:"home", n}, 0);
   return [...m.values()].sort((a, b) => b.c - a.c || a.n.localeCompare(b.n, "zh-Hant"));
 }
 const ensureKnown = x => { if ((x.w || x.n) && !edKnown.some(y => placeKey(y) === placeKey(x))) edKnown.push({w:x.w || "", n:(x.n || "").trim(), c:0}); };
@@ -2687,7 +2701,7 @@ function placeOpts(x){
 }
 const rowOut = x => { const a = x.p ? (x.p.n.trim() ? {w:x.p.w, n:x.p.n.trim()} : {w:"", n:""}) : x.nw && !x.n.trim() ? {w:"", n:""} : {w:x.w, n:x.n.trim()}; return Object.assign({d:x.d, c:x.c}, a, x.f ? {f:1} : {}, (x.m || "").trim() ? {m:x.m.trim()} : {}); };
 const rowOf = k => k === "f" ? edFirstE : edLog[+k];
-const LPH = {shop:"店家名稱", home:"誰家？例如：阿肯"};
+const LPH = {shop:"店家名稱", home:"名字，例如：阿肯"};
 const newPlaceHTML = x => x.nw ? `<span class="nwp"><span class="seg3" role="group" aria-label="地點類型">${Object.entries(WHERE).map(([k, t]) => `<button type="button" data-w="${k}" aria-pressed="${x.w === k}">${t}</button>`).join("")}</span><input class="ln" value="${esc(x.n)}" list="${x.w === "home" ? "dl-home" : "dl-shop"}" placeholder="${LPH[x.w] || LPH.shop}" aria-label="${LPH[x.w] || LPH.shop}" autocomplete="off" autocorrect="off" spellcheck="false"></span>` : "";
 const memoOn = x => !!(x.mo || (x.m || "").trim());
 const rowHTML = (x, key, del) => `<li class="lr plr${del ? "" : " nodel"}${x.nw ? " nw" : ""}${memoOn(x) ? " mo" : ""}" data-i="${key}"><span class="ldw${x.d ? " has" : ""}"><input type="date" class="ld" value="${esc(x.d)}" aria-label="日期"><button type="button" class="clr" data-clr="d" aria-label="清除日期">×</button></span><select class="lp${placeOn(x) || x.nw ? " on" : ""}" aria-label="地點">${placeOpts(x)}</select>${newPlaceHTML(x)}<span class="cnt"><select class="cn" aria-label="這次玩了幾場（n＝不可考）">${CNT_OPTS(x.c === 0 ? 0 : x.c || 1)}</select>場</span>${del ? `<button type="button" class="lx" aria-label="刪除這筆">×</button>` : ""}${memoOn(x) ? `<textarea class="lm" rows="2" maxlength="${MEMO_MAX}" placeholder="分數、角色、這場的策略…（只有你看得到）" aria-label="這次的紀錄">${esc(x.m || "")}</textarea>` : `<button type="button" class="mb" data-memo aria-label="寫這次的紀錄（分數、角色、策略）">紀錄</button>`}</li>`;
@@ -2756,7 +2770,7 @@ function chipPlaces(){
 }
 const availIdx = y => edAvail.findIndex(a => a.n.trim() && placeKey(a) === placeKey(y));
 function renderChips(){
-  const grp = (w, label) => { const L = edChips.map((y, i) => [y, i]).filter(([y]) => y.w === w); return L.length ? `<div class="avc"><p class="pl">${label}</p><div class="tp">${L.map(([y, i]) => `<button type="button" data-ci="${i}" aria-pressed="${availIdx(y) >= 0}">${esc(w === "home" ? y.n.replace(/家$/, "") : y.n)}</button>`).join("")}</div></div>` : ""; };
+  const grp = (w, label) => { const L = edChips.map((y, i) => [y, i]).filter(([y]) => y.w === w); return L.length ? `<div class="avc"><p class="pl">${label}</p><div class="tp">${L.map(([y, i]) => `<button type="button" data-ci="${i}" aria-pressed="${availIdx(y) >= 0}">${esc(w === "home" ? homeName(y.n) : y.n)}</button>`).join("")}</div></div>` : ""; };
   $("#availChips").innerHTML = grp("shop", "桌遊店") + grp("home", "朋友有");
 }
 // 從「哪裡玩得到」拿掉一筆：用到它的遊玩記錄保留原來的地點
@@ -2791,6 +2805,7 @@ function fillPlaceLists(){
   const shop = new Set(), home = new Set();
   for (const g of Object.values(mine)) for (const x of [...(g.log || []), ...(g.avail || [])]) if (x.n) (x.w === "home" ? home : shop).add(x.w === "home" ? x.n.replace(/家$/, "") : x.w === "shop" ? shopCanon(x.n) : x.n);
   for (const sh of SHOPS.values()) shop.add(sh.name);
+  for (const n of friendNames()) home.add(n);
   $("#dl-shop").innerHTML = [...shop].map(n => `<option value="${esc(n)}">`).join("");
   $("#dl-home").innerHTML = [...home].map(n => `<option value="${esc(n)}">`).join("");
 }
