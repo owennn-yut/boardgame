@@ -76,7 +76,7 @@ window.BGB_MOCK = (() => {
         const adm = (window.BGB_MOCK.admins || []).includes(user.uid), perm = () => { throw Object.assign(new Error('perm'), {code: 'permission-denied'}); };
         if (p.startsWith('config/') && !adm) perm();
         // places（管理者整理過的桌遊店名字）：只有管理者能改，欄位要在規則的名單裡
-        if (p.startsWith('places/') && (!adm || (o.t === 'set' && (Object.keys(o.data).some(k => !['f', 't', 'h', 'by', 'upd'].includes(k)) || !o.data.f || o.data.f.length > 40 || (o.data.t || '').length > 40)))) perm();
+        if (p.startsWith('places/') && (!adm || (o.t === 'set' && (Object.keys(o.data).some(k => !['f', 't', 'h', 'by', 'upd', 'map', 'addr', 'hours', 'fee', 'tel', 'memo'].includes(k)) || !o.data.f || o.data.f.length > 40 || (o.data.t || '').length > 40)))) perm();
         // games：欄位要在 validGame 的名單裡；fix（管理者固定的欄位，含連到 BGG 的 bggId）和 fix 裡的欄位只有管理者能改
         if (o.t === 'set' && p.startsWith('games/')) {
           const GK = ['zh', 'en', 'year', 'pmin', 'pmax', 'best', 'best2', 'time', 'wt', 'cats', 'mechs', 'cover', 'desc', 'bggId', 'fix', 'by', 'eby', 'eupd'], old = store[p];

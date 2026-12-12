@@ -362,6 +362,8 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area
 .pe{flex:none;min-height:34px;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font:700 13px "Noto Sans TC",sans-serif;cursor:pointer}
 .pfx{margin:16px 0 0;color:var(--mute);font-size:13px;line-height:1.6}.pfx .lnk{display:block;min-height:40px;padding:6px 0;font-size:14px}
 .plh{display:flex;gap:12px;align-items:center;margin:8px 0 4px;padding:10px 12px;border-radius:12px;background:var(--soft)}.plh>div{min-width:0}.plh b{display:block;font-size:18px;overflow-wrap:anywhere}.plh small{display:block;color:var(--mute);font-size:13px}
+.pinf{padding:8px 0 6px;border-bottom:1px solid var(--line);font-size:13px}.pinf dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 10px;margin:0 0 2px}.pinf dt{color:var(--mute);font-weight:700}.pinf dd{margin:0;white-space:pre-line;overflow-wrap:anywhere}.pinf a{color:var(--red);font-weight:700}.pmap{display:inline-flex;align-items:center;min-height:36px;text-decoration:none}
+.plf{display:grid;gap:10px;margin-top:10px}.plf textarea{min-height:64px}#plD .row .lnk{text-decoration:none}
 #plD h4{margin:18px 0 0;font-size:15px}#plD h4 small{color:var(--mute);font-weight:400;margin-left:4px}#plD .fine{margin:4px 0 0}#plD .row{margin-top:8px}#plD .gtl{margin-top:8px}#plD .gtl li span{flex:1 1 140px}#plD .gtl b{overflow-wrap:anywhere}
 .fl .fine{font-size:13px;color:var(--mute)}
 .pg{list-style:none;margin:4px 0 0;padding:0}
@@ -866,7 +868,7 @@ body[data-view=tools] .srch{display:none}
     <tr><td>全部</td><td>你記錄的所有遊戲，可以照評分、最近更新、名稱、重度、價格、大家的評分排序</td></tr>
     <tr><td>遊玩</td><td>分成「玩過」「想玩」「想再玩」。想玩是還沒玩過、想玩的，卡片上會寫哪裡玩得到；想再玩是玩過了、還想再玩的。玩過和想再玩可以照最近遊玩排序</td></tr>
     <tr><td>收藏</td><td>分成「已購」和「想買」。已購可以照購買日期排序，想買可以照優先度排序</td></tr>
-    <tr><td>地點</td><td>每個桌遊店和朋友家玩過哪些遊戲，也包含朋友去過的桌遊店，和你在「哪裡玩得到」記的地方。可以只看桌遊店或家裡。管理者可以整理桌遊店的名字（改名、合併、不顯示）</td></tr>
+    <tr><td>地點</td><td>每個桌遊店和朋友家玩過哪些遊戲，也包含朋友去過的桌遊店，和你在「哪裡玩得到」記的地方。可以只看桌遊店或家裡。桌遊店有 Google 地圖連結，管理者填過的話還有地址、營業時間、費用、電話；管理者也可以整理桌遊店的名字（改名、合併、不顯示）</td></tr>
     <tr><td>朋友</td><td>開放書櫃的朋友（點名字看他的書櫃，想玩只列他還沒玩過的）、朋友的最新心得（可以選每頁 10、25、50 或 100 則）、大家的排行榜、最多人想玩的遊戲（只算還沒玩過的，玩過還想再玩的另外寫幾人想再玩）</td></tr>
     <tr><td>幫手</td><td>玩的時候和玩完之後用得到的小工具：排名圖、決定起始玩家、計分板，見下面「遊戲幫手」和「排名圖」</td></tr>
    </tbody></table>
@@ -958,6 +960,7 @@ body[data-view=tools] .srch{display:none}
   <section class="fs" id="h-priv"><h3>誰看得到什麼</h3>
    <p>評分、心得和桌遊店是公開給朋友的；日期、誰家、價格這類個人資料只有你看得到。</p>
    <p><b>只讓朋友使用：</b>管理者可以在「我的帳號」打開這個設定。打開後，不在朋友名單裡的人登入，只會看到加入畫面：輸入朋友給的邀請碼就能馬上加入，或按「請管理者核准」等管理者同意。打開之前就在用的人會自動加進名單，不受影響。管理者也可以在那裡換邀請碼、按「分享邀請連結」直接傳到 LINE 或其他 App（朋友點連結登入就會自動加入）、核准或拒絕申請、把人移出名單。被移出的人之後關掉再打開限制也不會被自動加回來，要用邀請碼或等核准；有人申請時，右上角頭像會出現紅點。</p>
+   <p><b>桌遊店資訊：</b>地點頁每家桌遊店都有「在 Google 地圖看」，點了會打開 Google 地圖（管理者沒貼連結時，用店名搜尋）。管理者在桌遊店右上角按「整理」，可以貼上 Google 地圖的分享連結，手填地址、營業時間、費用、電話和備註，大家在地點頁都看得到；費用和營業時間照店家公告填，有變動請告訴管理者。改名或合併時，店家資訊會跟著搬過去。</p>
    <p><b>整理桌遊店：</b>桌遊店的名字是每個人自己打的，同一家店常被打成不同名字（錯字、簡稱、英文名）。管理者在「地點」分頁每家桌遊店右上角按「整理」：可以改名、合併到另一家（名字用那家的），或設成不顯示（不是桌遊店、或打錯又沒有正確的店可以併）。只改大家在網站上看到的店名，每個人自己的記錄不會被改；之後有人再打同樣的錯字，也會自動算進正確的那家。合併錯了，在那家店的「整理」裡按「拆開」；地點頁最下面的「整理過的店名」可以看全部整理過的名字，按「復原」或「恢復顯示」就變回原樣。設成不顯示的店，朋友的地點頁、遊戲頁和輸入店名的建議都不會出現，記過的人自己的地點頁還看得到。</p>
    <table class="ht"><thead><tr><th>資料</th><th>誰看得到</th></tr></thead><tbody>
     <tr><td>暱稱、米寶顏色</td><td>朋友</td></tr>
@@ -966,7 +969,7 @@ body[data-view=tools] .srch{display:none}
     <tr><td>評分、標籤、心得</td><td>朋友</td></tr>
     <tr><td>遊玩記錄的桌遊店名稱和場數</td><td>朋友</td></tr>
     <tr><td>「哪裡玩得到」記的桌遊店</td><td>朋友</td></tr>
-    <tr><td>管理者整理過的桌遊店名字</td><td>朋友（只有管理者能改，不會改到你的記錄）</td></tr>
+    <tr><td>管理者整理過的桌遊店名字、填的店家資訊</td><td>朋友（只有管理者能改，不會改到你的記錄）</td></tr>
     <tr><td>有沒有標「已購買」</td><td>朋友</td></tr>
     <tr><td>自己新增的遊戲資料</td><td>朋友，而且大家都能修改</td></tr>
     <tr><td>遊玩記錄的日期、誰家</td><td>只有你</td></tr>

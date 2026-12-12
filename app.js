@@ -1105,15 +1105,21 @@ function renderPlaces(){
   const adm = amAdmin();
   const card = p => { const rows = [...p.rows.values()].map(r => Object.assign(r, {pk:p.k})).sort((a, b) => (b.want ? 1e6 : 0) + (b.again ? 5e5 : 0) + (b.av ? 1e5 : 0) + (b.been ? 10 : 0) + b.fu - ((a.want ? 1e6 : 0) + (a.again ? 5e5 : 0) + (a.av ? 1e5 : 0) + (a.been ? 10 : 0) + a.fu));
     const head = [p.w === "shop" ? "桌遊店" : p.w === "home" ? "家裡" : "其他", `${rows.length} 款`, p.been ? `我玩過 ${rows.filter(r => r.been).length} 款` : "我還沒去過", p.fusers.size ? `朋友 ${p.fusers.size} 人` : "", p.nWant ? `想玩 ${p.nWant} 款` : "", adm && p.w === "shop" && shopHid(p.name) ? "朋友看不到" : ""].filter(Boolean).join("・");
-    return `<article class="pc${p.been ? "" : " fr"}"><header><i class="pi k-${p.w}">${ICON[p.w] || ICON.x}</i><div><h3>${esc(p.name)}</h3><p>${esc(head)}</p></div>${adm && p.w === "shop" ? `<button type="button" class="pe" data-ped="${esc(p.k)}" aria-label="整理「${esc(p.name)}」">整理</button>` : ""}</header><ul class="pg">${rows.map(r => row(r, info(r))).join("")}</ul></article>`; };
+    return `<article class="pc${p.been ? "" : " fr"}"><header><i class="pi k-${p.w}">${ICON[p.w] || ICON.x}</i><div><h3>${esc(p.name)}</h3><p>${esc(head)}</p></div>${adm && p.w === "shop" ? `<button type="button" class="pe" data-ped="${esc(p.k)}" aria-label="整理「${esc(p.name)}」">整理</button>` : ""}</header>${p.w === "shop" ? shopBox(p.name) : ""}<ul class="pg">${rows.map(r => row(r, info(r))).join("")}</ul></article>`; };
   const ownCard = (plf !== "shop" && ownShown.length) ? `<article class="pc mine"><header><i class="pi k-home">${ICON.home}</i><div><h3>我的收藏</h3><p>已購的遊戲，在家就能玩・${ownShown.length} 款</p></div></header>
     <ul class="pg">${ownShown.sort(sorter("name")).map(g => row({id:g.id, g, zh:g.zh}, g.played ? playedTxt(g) : "還沒玩過")).join("")}</ul></article>` : "";
   v.innerHTML = `<section class="band"><div class="in">
  <div class="lh"><h2>地點</h2><p class="ls">我去過 ${mine0} 個地點${friendsOnly ? `・朋友另外去過 ${friendsOnly} 家桌遊店` : ""}${t ? `・搜尋「${esc(raw)}」` : ""}</p></div>
  <div class="fl"><span class="seg3 pf" role="group" aria-label="地點類型">${[["all","全部"],["shop","桌遊店"],["home","家裡"]].map(([k, l]) => `<button type="button" data-pf="${k}" aria-pressed="${plf === k}">${l}</button>`).join("")}</span><span class="fine">桌遊店大家看得到，家裡只有你看得到</span></div>
  <div class="pgrid">${ownCard}${shown.map(card).join("") || (ownCard ? "" : `<p class="empty">${t ? "沒有符合的地點或遊戲。" : "還沒有地點。在遊戲的「遊玩記錄」新增一次並填上桌遊店或誰家，就會出現在這裡。"}</p>`)}</div>
- ${adm ? `<p class="pfx">管理者：桌遊店右上角的「整理」可以改名、合併或不顯示，只改大家看到的店名，不會動到任何人的記錄。${PL.size ? `<button type="button" class="lnk" data-plist>整理過的 ${PL.size} 個店名 ›</button>` : ""}</p>` : ""}
+ ${adm ? `<p class="pfx">管理者：桌遊店右上角的「整理」可以填地址、營業時間、費用，也可以改名、合併或不顯示，只改大家看到的內容，不會動到任何人的記錄。${plCount() ? `<button type="button" class="lnk" data-plist>整理過的 ${plCount()} 個店名 ›</button>` : ""}</p>` : ""}
 </div></section>`;
+}
+// 桌遊店的資訊（管理者手填）和 Google 地圖連結，大家都看得到
+function shopBox(name){
+  const i = shopInfo(name), tel = (i.tel || "").replace(/[^\d+]/g, "");
+  const L = [["地址", esc(i.addr || "")], ["營業", esc(i.hours || "")], ["費用", esc(i.fee || "")], ["電話", i.tel ? (tel ? `<a href="tel:${esc(tel)}">${esc(i.tel)}</a>` : esc(i.tel)) : ""], ["備註", esc(i.memo || "")]].filter(x => x[1]);
+  return `<div class="pinf">${L.length ? `<dl>${L.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>` : ""}<a class="pmap" href="${esc(mapHref(name, i))}" target="_blank" rel="noopener">在 Google 地圖看${i.map ? "" : "（用店名搜尋）"} ↗</a></div>`;
 }
 $("#view").addEventListener("click", e => {
   const b = e.target.closest("[data-pf]"); if (b) { plf = b.dataset.pf; renderPlaces(); return; }
@@ -1129,15 +1135,28 @@ const plD = $("#plD");
 let PLM = "", plArm = "";
 const plId = k => "s-" + k.replace(/%/g, "%25").replace(/\//g, "%2F");
 const plIdOf = k => (PL.get(k) && PL.get(k).id) || plId(k);
+// 店家資訊（管理者手填）：欄位和長度上限要跟 firestore.rules 的 places 一樣
+const INF = {map:1000, addr:120, hours:300, fee:300, tel:30, memo:300};
 function setPL(o){
   const m = new Map();
   for (const [id, d] of Object.entries(o || {})) {
     const f = s0(d && d.f, 40).trim(); if (!f) continue;
-    const t = s0(d.t, 40).trim();
-    m.set(shk(f), {id, f, ...(t ? {t} : {}), ...(d.h === true ? {h:true} : {}), upd:numv(d.upd) || 0});
+    const t = s0(d.t, 40).trim(), info = {};
+    for (const [k, n] of Object.entries(INF)) { const v = s0(d[k], n).trim(); if (v) info[k] = v; }
+    m.set(shk(f), {id, f, ...(t ? {t} : {}), ...(d.h === true ? {h:true} : {}), ...(Object.keys(info).length ? {info} : {}), upd:numv(d.upd) || 0});
   }
   PL = m;
 }
+const plCount = () => [...PL.values()].filter(a => a.t || a.h).length;
+// 貼上的 Google 地圖連結（iPhone 分享常是「店名 https://maps.app.goo.gl/…」）：取出網址，只收 Google 的
+function mapUrl(x){
+  const m = String(x || "").match(/https:\/\/[^\s"'<>]+/); if (!m) return "";
+  let u; try { u = new URL(m[0]); } catch (_) { return ""; }
+  return /(^|\.)(google\.[a-z.]+|goo\.gl|g\.co|g\.page)$/i.test(u.hostname) ? u.href.slice(0, INF.map) : "";
+}
+// 沒貼連結就用店名（和地址）搜尋 Google 地圖：Google 的 Maps URLs，不用金鑰
+const mapHref = (name, i) => (i && i.map) || "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(name + (i && i.addr ? " " + i.addr : ""));
+const shopInfo = name => { const a = PL.get(shk(shopCanon(name))); return (a && a.info) || {}; };
 // 大家記錄裡真的出現過的桌遊店寫法：小寫 → 第一次看到的寫法
 function rawShops(){
   const m = new Map(), add = n => { n = String(n || "").trim(); if (n && !m.has(shk(n))) m.set(shk(n), n); };
@@ -1149,7 +1168,7 @@ function rawShops(){
 function plNames(k){
   const c = k.slice(5), out = new Map();
   for (const [ak, a] of PL) if (a.t && shk(shopCanon(a.f)) === c) out.set(ak, a.f);
-  const raw = PL.has(c) ? PL.get(c).f : rawShops().get(c);
+  const rs = rawShops().get(c), a0 = PL.get(c), raw = a0 && (rs || a0.t || a0.h) ? a0.f : rs;   // 只有店家資訊、記錄裡沒人這樣寫的名字不算
   if (!out.has(c) && raw) out.set(c, raw);
   return out;
 }
@@ -1161,14 +1180,14 @@ function paintPL(){
   const b = $("#plB");
   if (!PLM) {
     $("#plT").textContent = "整理過的店名";
-    const L = [...PL.values()].sort((a, b) => b.upd - a.upd), mv = L.filter(a => a.t && shk(a.t) !== shk(a.f)), cs = L.filter(a => a.t && shk(a.t) === shk(a.f) && !a.h), hd = L.filter(a => a.h);
+    const L = [...PL.values()].filter(a => a.t || a.h).sort((a, b) => b.upd - a.upd), mv = L.filter(a => a.t && shk(a.t) !== shk(a.f)), cs = L.filter(a => a.t && shk(a.t) === shk(a.f) && !a.h), hd = L.filter(a => a.h);
     const li = (a, sm, btn) => `<li><span><b>${esc(a.f)}</b><small>${esc(sm)}</small></span>${btn}</li>`;
     b.innerHTML = `<p class="hint">管理者改過名字、合併或設成不顯示的桌遊店。按「復原」就變回朋友原本記的名字。</p>
       <h4>改名、合併 <small>${mv.length + cs.length || ""}</small></h4><ul class="gtl">${[...mv, ...cs].map(a => li(a, `大家看到「${shopCanon(a.f)}」`, `<button type="button" class="btn ghost" data-plun="${esc(shk(a.f))}">復原</button>`)).join("") || '<li class="none">還沒有。</li>'}</ul>
       <h4>不顯示 <small>${hd.length || ""}</small></h4><ul class="gtl">${hd.map(a => li(a, a.t && shk(a.t) === shk(a.f) ? `顯示成「${a.t}」` : "朋友的地點頁、遊戲頁和建議都不會出現", `<button type="button" class="btn ghost" data-plsh="${esc(shk(a.f))}">恢復顯示</button>`)).join("") || '<li class="none">還沒有。</li>'}</ul>`;
     return;
   }
-  const k = PLM, c = k.slice(5), name = plName(k), p = PLC.get(k), S = plNames(k), hid = shopHid(name);
+  const k = PLM, c = k.slice(5), name = plName(k), p = PLC.get(k), S = plNames(k), hid = shopHid(name), inf = (PL.get(c) && PL.get(c).info) || {};
   $("#plT").textContent = "整理桌遊店";
   const others = [...PLC.values()].filter(q => q.w === "shop" && q.k !== k && !shopHid(q.name));
   const common = q => { const a = new Set(shk(name)); return [...new Set(shk(q.name))].filter(ch => a.has(ch) && /\S/.test(ch)).length; };
@@ -1176,6 +1195,16 @@ function paintPL(){
   const alias = [...S].filter(([ak]) => ak !== c);
   b.innerHTML = `<p class="hint">只改大家在網站上看到的店名，不會動到任何人的記錄；改錯了隨時可以改回來。</p>
     <div class="plh"><i class="pi k-shop">${ICON.shop}</i><div><b>${esc(name)}</b><small>${esc([plInfo(p), hid ? "設成不顯示，朋友看不到" : ""].filter(Boolean).join("・"))}</small></div></div>
+    <h4>店家資訊</h4><p class="fine">大家在地點頁都看得到。費用、營業時間照店家公告手填；Google 地圖連結不填，就用店名搜尋。</p>
+    <div class="plf">
+     <label>Google 地圖連結<input id="plI-map" value="${esc(inf.map || "")}" inputmode="url" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="在 Google 地圖按「分享」複製連結，貼在這裡"></label>
+     <label>地址<input id="plI-addr" maxlength="${INF.addr}" value="${esc(inf.addr || "")}" autocomplete="off" placeholder="例如：台北市大安區…"></label>
+     <label>營業時間<textarea id="plI-hours" rows="2" maxlength="${INF.hours}" placeholder="例如：平日 14:00–23:00，週末 12:00–24:00，週一公休">${esc(inf.hours || "")}</textarea></label>
+     <label>費用<textarea id="plI-fee" rows="2" maxlength="${INF.fee}" placeholder="例如：平日 100 元／人，假日 150 元／人，包場另計">${esc(inf.fee || "")}</textarea></label>
+     <label>電話<input id="plI-tel" maxlength="${INF.tel}" value="${esc(inf.tel || "")}" inputmode="tel" autocomplete="off" placeholder="例如：02-1234-5678"></label>
+     <label>備註<textarea id="plI-memo" rows="2" maxlength="${INF.memo}" placeholder="例如：要先訂位、有低消、可以帶外食">${esc(inf.memo || "")}</textarea></label>
+    </div>
+    <div class="row"><button type="button" class="btn" id="plIs">儲存店家資訊</button><a class="lnk" href="${esc(mapHref(name, inf))}" target="_blank" rel="noopener">在 Google 地圖看 ↗</a></div>
     ${alias.length ? `<h4>這些寫法都算這家</h4><p class="fine">大家記錄裡的寫法。拆開後會變回自己一家。</p><ul class="gtl">${S.has(c) ? `<li><span><b>${esc(S.get(c))}</b><small>${S.get(c) === name ? "現在用的名字" : "現在顯示成「" + esc(name) + "」"}</small></span></li>` : ""}${alias.map(([ak, f]) => `<li><span><b>${esc(f)}</b></span><button type="button" class="btn ghost" data-plsp="${esc(ak)}">${S.has(c) || alias.length > 1 ? "拆開" : "改回這個名字"}</button></li>`).join("")}</ul>` : ""}
     <h4>改名</h4>
     <div class="row"><input id="plN" maxlength="40" value="${esc(name)}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="新的店名" style="flex:1 1 180px"><button type="button" class="btn" id="plRn">改名</button></div>
@@ -1189,16 +1218,20 @@ function paintPL(){
 }
 const plSet = (ops, k, d) => ops.push({t:"set", p:["places", plIdOf(k)], data:{...d, by:me.uid, upd:Date.now()}});
 const plDel = (ops, k) => { if (PL.has(k)) ops.push({t:"del", p:["places", plIdOf(k)]}); };
+// 寫一筆：沒有對照、沒有不顯示、也沒有店家資訊就刪掉
+const plWrite = (ops, k, d) => { const info = d.info || {}; if (d.t || d.h || Object.keys(info).length) plSet(ops, k, {f:d.f, ...(d.t ? {t:d.t} : {}), ...(d.h ? {h:true} : {}), ...info}); else plDel(ops, k); };
 // 改名或合併：這家店的每一種寫法都對到新名字 T；T 本身是記錄裡的寫法就不用對照（只差大小寫時記下顯示成哪個）
 function renameOps(k, N){
   N = N.trim().slice(0, 40); const nk = shk(N), S = plNames(k), ops = [];
   if (!N) return {ops, T:""};
   let T = N;
   if (!S.has(nk) && PL.get(nk) && PL.get(nk).t) T = shopCanon(N);   // 這個名字已經併到別家：一起併過去
-  const tk = shk(T);
+  const tk = shk(T), c = k.slice(5), src = c !== tk && PL.get(c);
   for (const [ak, f] of S) if (ak !== tk) plSet(ops, ak, {f, t:T});
+  if (src && !S.has(c)) plDel(ops, c);   // 只放店家資訊的那筆：資訊搬到新名字
+  // 店家資訊跟著搬：合併到另一家時那家填過的優先，沒填的欄位用這家的
   const a = PL.get(tk), raw = S.get(tk) || (a && a.f) || T;
-  if (raw !== T) plSet(ops, tk, {f:raw, t:T}); else plDel(ops, tk);
+  plWrite(ops, tk, {f:raw, ...(raw !== T ? {t:T} : {}), info:{...((src && src.info) || {}), ...((a && a.info) || {})}});
   return {ops, T};
 }
 async function plRun(ops, ok){
@@ -1208,6 +1241,13 @@ async function plRun(ops, ok){
 }
 plD.addEventListener("click", async e => {
   const t = e.target;
+  const is = t.closest("#plIs");
+  if (is) { const k = PLM, c = k.slice(5), a = PL.get(c), name = plName(k), info = {};
+    for (const [f, n] of Object.entries(INF)) { const v = $("#plI-" + f).value.trim().slice(0, n); if (v) info[f] = v; }
+    if (info.map) { const u = mapUrl(info.map); if (!u) { toast("Google 地圖連結要貼 Google 地圖的網址"); $("#plI-map").focus(); return; } info.map = u; }
+    if (JSON.stringify(info) === JSON.stringify((a && a.info) || {})) { toast("店家資訊沒有改"); return; }
+    const ops = []; plWrite(ops, c, {f:a ? a.f : (plNames(k).get(c) || name), t:a && a.t, h:a && a.h, info}); is.disabled = true;
+    await plRun(ops, `「${name}」的店家資訊存好了`); paintPL(); return; }
   const rn = t.closest("#plRn");
   if (rn) { const k = PLM, old = plName(k), {ops, T} = renameOps(k, $("#plN").value);
     if (!T) { toast("請輸入店名"); return; }
@@ -1223,24 +1263,24 @@ plD.addEventListener("click", async e => {
     if (await plRun(ops, `已把「${old}」併進「${q.name}」`)) { PLM = q.k; plArm = ""; }
     paintPL(); return; }
   const sp = t.closest("[data-plsp]");
-  if (sp) { const ak = sp.dataset.plsp, a = PL.get(ak); if (!a) return; const ops = []; plDel(ops, ak); sp.disabled = true;
+  if (sp) { const ak = sp.dataset.plsp, a = PL.get(ak); if (!a) return; const ops = []; plWrite(ops, ak, {f:a.f, info:a.info}); sp.disabled = true;
     const gone = !plNames(PLM).has(PLM.slice(5)) && plNames(PLM).size <= 1;
     if (await plRun(ops, `「${a.f}」拆開了，變回自己一家`) && gone) PLM = "shop|" + ak;
     paintPL(); return; }
   const hd = t.closest("[data-plhd]");
   if (hd) { if (plArm !== "hide") { plArm = "hide"; paintPL(); return; }
     const k = hd.dataset.plhd, c = k.slice(5), a = PL.get(c), name = plName(k), ops = [];
-    plSet(ops, c, {f:a ? a.f : (plNames(k).get(c) || name), ...(a && a.t ? {t:a.t} : {}), h:true}); hd.disabled = true;
+    plWrite(ops, c, {f:a ? a.f : (plNames(k).get(c) || name), ...(a && a.t ? {t:a.t} : {}), h:true, info:a && a.info}); hd.disabled = true;
     if (await plRun(ops)) { plArm = ""; plD.close(); toast(rawMine(c) ? `「${name}」朋友看不到了；你自己記過，所以你這裡還看得到` : `「${name}」不會再顯示，可以在「整理過的店名」恢復`); }
     else paintPL();
     return; }
   const sh = t.closest("[data-plsh]");
   if (sh) { const ak = sh.dataset.plsh, a = PL.get(ak); if (!a) return; const ops = [];
-    if (a.t) plSet(ops, ak, {f:a.f, t:a.t}); else plDel(ops, ak); sh.disabled = true;
+    plWrite(ops, ak, {f:a.f, t:a.t, info:a.info}); sh.disabled = true;
     await plRun(ops, `「${shopCanon(a.f)}」恢復顯示`); paintPL(); return; }
   const un = t.closest("[data-plun]");
   if (un) { const ak = un.dataset.plun, a = PL.get(ak); if (!a) return; const ops = [];
-    if (a.h) plSet(ops, ak, {f:a.f, h:true}); else plDel(ops, ak); un.disabled = true;
+    plWrite(ops, ak, {f:a.f, h:a.h, info:a.info}); un.disabled = true;
     await plRun(ops, `「${a.f}」復原了`); paintPL(); return; }
 });
 plD.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "plN") { e.preventDefault(); $("#plRn").click(); } });
@@ -3168,7 +3208,7 @@ function startApp(u){
   subs.push(api.watchMine(u.uid, (o, cache) => { const n = {}; for (const k in o) if (okId(k)) n[k] = norm(o[k]); mine = n; const sh = o.__shelf || {}; SHELF = {played:ids0(sh.played), want:ids0(sh.want)}; tierFromCloud(o.__tier); ready.mine = true; online = !cache; refresh(); }, err));
   subs.push(api.watchReviews(o => { const n = {}; for (const k in o) n[k] = normRev(o[k]); reviews = n; ready.rev = true; buildComm(); refresh(); }, err));
   subs.push(api.watchProfiles(o => { const n = {}; for (const k in o) n[k] = {name:s0(o[k] && o[k].name, 20), created:numv(o[k] && o[k].created) || 0, color:okColor(o[k] && o[k].color)}; profiles = n; ensureProfile(); { const mc = me && profiles[me.uid] && profiles[me.uid].color; if (mc) try { localStorage.setItem(MPKEY, mc); } catch (e) {} } $("#meN").textContent = myName(); $("#meI").textContent = first(myName()); setMp(myColor()); refresh(); }, err));
-  subs.push(api.watchColl("places", o => { setPL(o); buildComm(); refresh(); paintPL(); }, e => console.error(e)));
+  subs.push(api.watchColl("places", o => { setPL(o); buildComm(); refresh(); if (!plD.contains(document.activeElement) || !/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)) paintPL(); }, e => console.error(e)));
   subs.push(api.watchColl("shelves", o => { const n = {}; for (const k in o) n[k] = normShelf(o[k]); SHELVES = n; shelvesOK = true; shelvesErr = false;
     const mf = spfByKey(n[u.uid] && n[u.uid].font); if (mf && mf !== SPF) setMyFont(mf);   // 帳號上存的字體（別的裝置選的）優先
     refresh(); }, e => { console.error(e); shelvesOK = false; shelvesErr = true; refresh(); }));

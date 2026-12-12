@@ -576,7 +576,7 @@ with server() as url, sync_playwright() as p:
     ck(pg.locator("#a-res [data-pick='bgg-262447']").count() == 1 and pg.locator("#a-res .gq").count() == 1 and "沒有你要的那款" in pg.inner_text("#a-res .gq"), "朋友存過之後，別人搜喵喵咪呀就找得到")
     pg.context.close()
 
-    # 管理者整理桌遊店的名字（改名、合併、不顯示、拆開、復原）：只放對照，不改任何人的記錄
+    # 管理者整理桌遊店（店家資訊、改名、合併、不顯示、拆開、復原）：只放對照，不改任何人的記錄
     pg = page(br, flags="window.__SEED=1;window.__SHOPS=1", errors=errs)
     pg.context.add_init_script("window.BGB_MOCK.admins = ['u-me']")
     # my own record at 卡卡城
@@ -586,8 +586,26 @@ with server() as url, sync_playwright() as p:
     names = pg.locator(".pc h3").all_inner_texts()
     ck(all(n in names for n in ["卡卡城", "卡卡城桌遊", "KKC", "asdf", "貓頭鷹桌遊"]), "五家店都在")
     ck(pg.locator(".pc [data-ped]").count() == 5, "管理者每家桌遊店都有整理", pg.locator(".pc [data-ped]").count())
+    href = pg.locator(".pc:has(h3:text-is('貓頭鷹桌遊')) .pmap").get_attribute("href")
+    ck(href.startswith("https://www.google.com/maps/search/?api=1&query=") and "%E8%B2%93" in href, "沒填資料的店也有 Google 地圖連結（用店名搜尋）", href)
+    pg.click(".pc:has(h3:text-is('卡卡城')) [data-ped]"); pg.wait_for_timeout(300)
+    # 店家資訊：亂貼的連結不收；分享文字裡的 Google 地圖網址會取出來
+    pg.fill("#plI-map", "https://example.com/x"); pg.click("#plIs"); pg.wait_for_timeout(300)
+    ck(pg.evaluate("window.BGB_MOCK.get('places','s-卡卡城')") is None, "不是 Google 地圖的連結不存")
+    pg.fill("#plI-map", "卡卡城桌遊 https://maps.app.goo.gl/AbC123xyz")
+    pg.fill("#plI-addr", "台北市大安區復興南路一段 1 號"); pg.fill("#plI-hours", "平日 14:00–23:00\n週末 12:00–24:00"); pg.fill("#plI-fee", "平日 100 元／人，假日 150 元／人"); pg.fill("#plI-tel", "02-1234-5678")
+    pg.click("#plIs"); pg.wait_for_timeout(400)
+    d = pg.evaluate("window.BGB_MOCK.get('places','s-卡卡城')") or {}
+    ck(d.get("map") == "https://maps.app.goo.gl/AbC123xyz" and d.get("fee", "").startswith("平日 100") and "t" not in d and "h" not in d, "店家資訊存好了（只有資訊，沒有改名）", d)
+    pg.screenshot(path="/tmp/v138-info-form.png")
+    pg.click("#plD [data-close]"); pg.wait_for_timeout(300)
+    card = pg.locator(".pc:has(h3:text-is('卡卡城'))")
+    ck("台北市大安區" in card.locator(".pinf").inner_text() and "週末 12:00–24:00" in card.locator(".pinf").inner_text() and card.locator(".pinf a[href='tel:0212345678']").count() == 1
+       and card.locator(".pmap").get_attribute("href") == "https://maps.app.goo.gl/AbC123xyz", "地點頁卡片上有地址、營業時間、費用、電話和地圖連結", card.locator(".pinf").inner_text())
+    card.screenshot(path="/tmp/v138-info-card.png")
     pg.screenshot(path="/tmp/v132-places.png", full_page=True)
     pg.click(".pc:has(h3:text-is('卡卡城')) [data-ped]"); pg.wait_for_timeout(300)
+    ck(pg.input_value("#plI-fee").startswith("平日 100") and pg.locator("#plB [data-plsp]").count() == 0, "再打開看得到填過的資訊，只有資訊不算一種寫法")
     pg.screenshot(path="/tmp/v132-tidy.png", full_page=False)
     pg.click("#plB [data-plmg='shop|卡卡城桌遊']"); pg.wait_for_timeout(150)
     ck(pg.locator("#plB [data-plmg='shop|卡卡城桌遊']").inner_text() == "確定合併", "第一下要確認")
@@ -596,12 +614,16 @@ with server() as url, sync_playwright() as p:
     ck(d and d["f"] == "卡卡城" and d["t"] == "卡卡城桌遊", "存了對照", d)
     ck(pg.locator("#plB .plh b").inner_text() == "卡卡城桌遊", "視窗換成合併後那家", pg.locator("#plB .plh b").inner_text())
     ck(pg.locator("#plB [data-plsp]").count() == 1, "列出合併進來的寫法")
+    d = pg.evaluate("window.BGB_MOCK.get('places','s-卡卡城桌遊')") or {}
+    ck(d.get("addr", "").startswith("台北市") and "t" not in d and "addr" not in (pg.evaluate("window.BGB_MOCK.get('places','s-卡卡城')") or {}), "合併後店家資訊搬到那家", d)
     pg.screenshot(path="/tmp/v132-merged.png")
     # rename
     pg.fill("#plN", "卡卡城桌遊店"); pg.click("#plRn"); pg.wait_for_timeout(400)
     st = pg.evaluate("window.BGB_MOCK._store")
     pls = {k: v for k, v in st.items() if k.startswith("places/")}
-    ck(len(pls) == 2 and all(v["t"] == "卡卡城桌遊店" for v in pls.values()), "改名後兩種寫法都對到新名字")
+    al = [v for v in pls.values() if v.get("t")]
+    ck(len(al) == 2 and all(v["t"] == "卡卡城桌遊店" for v in al) and not any(v.get("addr") for v in al), "改名後兩種寫法都對到新名字", pls)
+    ck((pls.get("places/s-卡卡城桌遊店") or {}).get("fee", "").startswith("平日 100"), "改名後店家資訊跟著新名字", pls)
     pg.click("#plD [data-close]"); pg.wait_for_timeout(300)
     names = pg.locator(".pc h3").all_inner_texts()
     ck("卡卡城桌遊店" in names and "卡卡城" not in names and "卡卡城桌遊" not in names, "地點頁只剩一家")
@@ -618,7 +640,7 @@ with server() as url, sync_playwright() as p:
     ck(not pg.locator("#plD").evaluate("d => d.open"), "不顯示後關掉視窗")
     names = pg.locator(".pc h3").all_inner_texts()
     ck("asdf" not in names, "asdf 不見了")
-    ck(pg.locator("[data-plist]").count() == 1, "下面有整理過的店名")
+    ck(pg.locator("[data-plist]").count() == 1 and "4 個" in pg.inner_text("[data-plist]"), "下面有整理過的店名（只有店家資訊的不算）", pg.inner_text("[data-plist]"))
     pg.screenshot(path="/tmp/v132-hidden.png", full_page=True)
     pg.click("[data-plist]"); pg.wait_for_timeout(300)
     pg.screenshot(path="/tmp/v132-list.png")
@@ -665,6 +687,7 @@ with server() as url, sync_playwright() as p:
     names = pg.locator(".pc h3").all_inner_texts()
     ck("卡卡城桌遊店" in names and "KKC" not in names and "卡卡城" not in names, "朋友看到整理過的名字", names)
     ck(pg.locator("[data-ped], [data-plist]").count() == 0, "朋友沒有整理按鈕")
+    ck("平日 100 元" in pg.locator(".pc:has(h3:text-is('卡卡城桌遊店')) .pinf").inner_text(), "朋友也看得到店家資訊")
     r = pg.evaluate("window.BGB_MOCK.commit([{t:'set', p:['places','s-x'], data:{f:'x', t:'y'}}]).then(() => 'ok', e => e.code)")
     ck(r == "permission-denied", "朋友不能改", r)
     pg.context.close()
