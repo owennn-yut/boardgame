@@ -42,7 +42,7 @@ window.BGB_MOCK = (() => {
   if (window.__FSHELF) {
     const fr = (id, zh, o) => { store['reviews/' + id + '__u-amy'] = Object.assign({gameId: id, uid: 'u-amy', zh, en: '', rating: null, note: '', tags: [], played: true, want: false, upd: now - 50000}, o); };
     fr('codenames', '機密代號', {rating: 3.5}); fr('azul', '花磚物語', {rating: 4}); fr('terraforming-mars', '殖民火星', {}); fr('orloj', '天文鐘', {played: false, want: true});
-    store['shelves/u-amy'] = {open: true, played: ['codenames', 'barrage', 'terraforming-mars', 'azul'], want: ['orloj', 'c-xyz', 'wingspan'], upd: 1};   // 展翅翱翔沒有評分資料，只在他的書櫃上
+    store['shelves/u-amy'] = {open: true, played: ['codenames', 'barrage', 'terraforming-mars', 'azul'], want: ['orloj', 'c-xyz', 'wingspan'], upd: 1, font: 'uncial'};   // 展翅翱翔沒有評分資料，只在他的書櫃上
   }
   if (window.__SEED) {
     mk('terraforming-mars', {zh: '殖民火星', en: 'Terraforming Mars', year: 2016, pmin: 1, pmax: 5, time: 120, wt: 3.3, played: true, plays: 6, rating: 4.5, own: 'owned', price: 2200, shop: '桌遊店', tags: ['重開率高', '燒腦'], note: '卡牌組合很多，每局都不一樣'});
