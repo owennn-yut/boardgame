@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "131";
+const APP_VERSION = "132";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -48,7 +48,8 @@ const DEF = {all:"upd",played:"rate",wantplay:"comm",owned:"bought",wish:"prio"}
 const $ = s => document.querySelector(s);
 // 使用說明（登入前後都能開）
 document.addEventListener("click", e => {
-  const h = e.target.closest("[data-help]"); if (h) { const d = $("#help"), a = $("#acct"); if (a && a.open) a.close(); d.showModal(); d.querySelector(".db").scrollTop = 0; d.scrollTop = 0; return; }
+  const h = e.target.closest("[data-help]"); if (h) { const d = $("#help"), a = $("#acct"); if (a && a.open) a.close(); d.showModal(); d.querySelector(".db").scrollTop = 0; d.scrollTop = 0;
+    const t = h.dataset.help && document.getElementById(h.dataset.help); if (t) requestAnimationFrame(() => t.scrollIntoView({block:"start"})); return; }   // data-help="h-shelf"：直接跳到那一段
   const g = e.target.closest("[data-goto]"); if (g) { const t = document.getElementById(g.dataset.goto); if (t) t.scrollIntoView({behavior:"smooth", block:"start"}); }
 });
 const MPS = [["紅","#d63a2a"],["藍","#2f6fd0"],["綠","#2f9a4a"],["黃","#f2c21b"],["紫","#7b4bb8"],["橘","#ee7a1f"],["粉","#e85d9a"],["青","#1fa5a0"],["黑","#2b2b2e"],["白","#f4f1ea"]];
@@ -583,45 +584,54 @@ function renderTabs(){
 const lastPlay = g => (g.log && g.log.find(x => x.d)) || (g.last ? {d:g.last} : null);
 // 書背：名字直排在書背上；越重的遊戲書背越厚，高度依遊戲微調，看起來像一排真的書。
 // 書背上方固定一條色帶（有封面就放封面的一段），評分像圖書館的標籤貼在書背下面。
-// 書名每一本都一樣：同一個字型（Noto Serif TC）、同一個字級（SP_FS）、從同一個位置（書背頂端往下 SP_TOP）開始寫，放不下就用「…」，不再縮小字。
-// 中文書名直著寫，裡面的英文、數字也一個一個直著排（例如 221b、SETI），只有兩位數以內的數字橫著併成一格（例如 7、12）；
-// 全英文的書名照書背習慣整行躺著寫。網頁和存成圖片用同一套切法，兩邊斷在同一個字
+// 書名：每本同一個字型（Noto Serif TC），在色帶和評分中間置中。字的大小照現實的書背（v132 使用者說「大小也跟著現實世界走」）：
+// 書越厚字越大（spineFsMax，28px 的書 12px、64px 的書 18px），名字太長就縮小（最小 SP_FS_MIN），還放不下才用「…」。
+// 照現實的直排書背（v132 使用者選的）：中文直著寫；一兩位數的數字橫著併成一格（例如 7、12）；四個字母以內的大寫縮寫一個一個直著疊（例如 SETI）；
+// 其他英文、三位數以上的數字整段向右轉躺著寫（例如 221b、Harry Potter）；全英文的書名整行躺著寫。網頁和存成圖片用同一套切法，兩邊斷在同一個字
 const CJK_CH = /[\u3000-\u303f\u3400-\u9fff\uff00-\uffef]/;
-const SP_FS = 13, SP_LS = 1, SP_TOP = 37, SP_BOT = 10, SP_RATE = 22;
+const SP_FS_MIN = 10, SP_TOP = 37, SP_BOT = 10, SP_RATE = 22;
+const spineFsMax = w => Math.max(12, Math.min(18, Math.round(12 + (w - 28) / 6)));
+const spineLs = fs => fs >= 12 ? 1 : 0;       // 12px 以上每個字多 1px 字距，更小就不加
 // 躺著寫的英文每個字大約多寬（Noto Serif TC Black 量的，取寬一點，確保放得下）
 const sideU = ch => /[MW]/.test(ch) ? 1.1 : /[A-Z]/.test(ch) ? .8 : /[mw]/.test(ch) ? 1 : /[ijlftr]/.test(ch) ? .45 : /[a-z0-9]/.test(ch) ? .62 : ch === " " ? .26 : CJK_CH.test(ch) ? 1 : .5;
+// 切成一段一段：c＝中文（直的）、tcy＝一兩位數（橫著併一格）、up＝大寫縮寫的一個字母（直的）、s＝躺著寫的一個字（英文、長數字）
 function spineSegs(name){
-  const t = String(name || "").trim();
-  if (!CJK_CH.test(t)) return [{k:"side", t}];
-  const out = [];
-  t.split(/([A-Za-z0-9]+)/).forEach((x, i) => { if (!x) return;
+  const t = String(name || "").trim(), out = [];
+  if (!CJK_CH.test(t)) { for (const ch of t) out.push({k:"s", t:ch}); return out; }
+  t.split(/([A-Za-z0-9]+(?:[ .'&\-][A-Za-z0-9]+)*)/).forEach((x, i) => { if (!x) return;
     if (i % 2 === 0) { for (const ch of x) out.push({k:"c", t:ch}); }
     else if (/^\d{1,2}$/.test(x)) out.push({k:"tcy", t:x});
-    else for (const ch of x) out.push({k:"up", t:ch}); });
+    else if (/^[A-Z]{1,4}$/.test(x)) { for (const ch of x) out.push({k:"up", t:ch}); }
+    else for (const ch of x) out.push({k:"s", t:ch}); });
   return out;
 }
-// 每段佔多高（px）；中文、直排英數、併成一格的數字都是一格；空白算三分之一格
-const segH = sg => sg.k === "side" ? [...sg.t].reduce((n, ch) => n + sideU(ch) * SP_FS + SP_LS, 0) : (sg.t === " " ? .3 : 1) * SP_FS + SP_LS;
-function spineTitle(name, room){
-  let segs = spineSegs(name);
-  const total = L => L.reduce((n, sg) => n + segH(sg), 0), ell = SP_FS + SP_LS;
+// 每段佔多高（px）；中文、直疊的字母、併成一格的數字都是一格，空白三分之一格；躺著的字照字寬
+const segH = (sg, fs) => (sg.k === "s" ? sideU(sg.t) : sg.t === " " ? .3 : 1) * fs + spineLs(fs);
+function spineTitle(name, room, w){
+  let segs = spineSegs(name), fs = spineFsMax(w || 28);
+  const total = L => L.reduce((n, sg) => n + segH(sg, fs), 0);
+  while (fs > SP_FS_MIN && total(segs) > room) fs--;
+  const ell = fs + spineLs(fs);
   if (total(segs) > room) {
     // 斷在標點或空白後面的話，先把它拿掉再加「…」（不會變成「七大奇蹟：…」）
-    if (segs.length === 1 && segs[0].k === "side") { let t = segs[0].t; while (t.length > 1 && segH({k:"side", t}) + ell > room) t = t.slice(0, -1); segs = [{k:"side", t:(t.replace(/[\s:;,.\-–—&/]+$/, "") || t) + "…"}]; }
-    else { while (segs.length > 1 && total(segs) + ell > room) segs.pop(); while (segs.length > 1 && SP_CUT.test(segs[segs.length - 1].t)) segs.pop(); segs.push({k:"c", t:"…"}); }
+    while (segs.length > 1 && total(segs) + ell > room) segs.pop();
+    while (segs.length > 1 && SP_CUT.test(segs[segs.length - 1].t)) segs.pop();
+    segs.push({k:segs.length && segs[segs.length - 1].k === "s" ? "s" : "c", t:"…"});
   }
   const html = segs.map(sg => sg.k === "tcy" ? `<span class="tcy">${esc(sg.t)}</span>` : sg.k === "up" ? `<span class="up">${esc(sg.t)}</span>` : esc(sg.t)).join("");
-  return {segs, html};
+  return {segs, html, fs, ls:spineLs(fs)};
 }
-const SP_CUT = /^[\s：:；;，,、。．.\-－—–~～·・（(「『【《〈]$/;
-const spineRoom = (g, h) => h - SP_TOP - SP_BOT - (g.rating ? SP_RATE : 0);
-// 厚度＝重度（1～5 分 → 28～64px，重度差 1 分就差 9px），高度＝遊戲時間（15 分鐘以下最矮、180 分鐘以上最高，中間照比例取對數，短遊戲之間也分得出來）；沒有資料的用中間值
+const SP_CUT = /^[\s：:；;，,、。．.\-－—–~～·・（(「『【《〈&/]$/;
+// 書名的範圍：色帶下面到評分上面；沒評分也留著評分的位置，每本書名都在這個範圍裡置中（中心點一致）
+const spineRoom = (g, h) => h - SP_TOP - SP_BOT - SP_RATE;
+// 厚度＝重度（1～5 分 → 28～64px，重度差 1 分就差 9px），高度＝遊戲時間（15 分鐘以下最矮、180 分鐘以上最高，中間照比例取對數，短遊戲之間也分得出來）；沒有資料的用中間值。
+// 高度一定要照遊戲時間（使用者說過，不要改成一樣高）
 const spineSize = g => ({w:g.wt ? Math.round(28 + (Math.min(5, Math.max(1, g.wt)) - 1) * 9) : 40,
   h:g.time > 0 ? Math.round(150 + (Math.log(Math.min(180, Math.max(15, g.time))) - Math.log(15)) / (Math.log(180) - Math.log(15)) * 44) : 172});
 function boxHTML(g, cls, arranging, demo, link){
   const {w, h} = spineSize(g);
-  const tt = spineTitle(g.zh, spineRoom(g, h));
-  return `<button type="button" class="bk ${cls}" style="--c:${bookColor(g.id)};--w:${w}px;--h:${h}px" ${demo ? 'tabindex="-1"' : arranging ? `data-sid="${esc(g.id)}"` : `data-${link ? "game" : "open"}="${esc(g.id)}"`} aria-label="${esc(g.zh)}${g.rating ? "，" + g.rating + " 分" : ""}">${g.cover ? `<img class="cv" src="${esc(g.cover)}" alt="" loading="lazy" draggable="false" onerror="this.outerHTML='<i class=&quot;cv cv0&quot;></i>'">` : '<i class="cv cv0"></i>'}<span class="t">${tt.html}</span>${g.rating ? `<i class="r">${g.rating}</i>` : ""}</button>`;
+  const tt = spineTitle(g.zh, spineRoom(g, h), w);
+  return `<button type="button" class="bk ${cls}" style="--c:${bookColor(g.id)};--w:${w}px;--h:${h}px" ${demo ? 'tabindex="-1"' : arranging ? `data-sid="${esc(g.id)}"` : `data-${link ? "game" : "open"}="${esc(g.id)}"`} aria-label="${esc(g.zh)}${g.rating ? "，" + g.rating + " 分" : ""}">${g.cover ? `<img class="cv" src="${esc(g.cover)}" alt="" loading="lazy" draggable="false" onerror="this.outerHTML='<i class=&quot;cv cv0&quot;></i>'">` : '<i class="cv cv0"></i>'}<span class="t" style="font-size:${tt.fs}px;letter-spacing:${tt.ls}px">${tt.html}</span>${g.rating ? `<i class="r">${g.rating}</i>` : '<i class="r r0" aria-hidden="true"></i>'}</button>`;
 }
 // 書櫃自己排：順序存在 users/{uid}/games/__shelf，只有自己看得到（id 有「__」，不會被當成一款遊戲）。
 // 沒排過就照預設（玩過照最近玩、想玩照大家評分）；排過之後新加的書放最左邊
@@ -644,7 +654,7 @@ function shelfLists(){
 }
 function shelfBlock(k, title, list, link){
   const on = !!(arr && arr.k === k), L = applyOrder(list, on ? arr.ids : SHELF[k]);
-  const head = `<div class="shead"><h2>${title}</h2><span class="sha">${on || !list.length ? "" : `<button type="button" class="lnk2" data-arr="${k}">整理</button>`}<a href="#${link}">看全部 →</a></span></div>`;
+  const head = `<div class="shead"><h2>${title}</h2><span class="sha">${k === "played" ? '<button type="button" class="shrule" data-help="h-shelf">書櫃規則</button>' : ""}${on || !list.length ? "" : `<button type="button" class="lnk2" data-arr="${k}">整理</button>`}<a href="#${link}">看全部 →</a></span></div>`;
   const bar = on ? `<div class="arrbar"><p>按住書背拖到想放的位置（可以拖到別層），或一鍵排好：</p><div class="sorts">${SHELF_SORTS[k].map(([s, t]) => `<button type="button" data-sort="${s}">${t}</button>`).join("")}</div><div class="arract"><button type="button" class="ab" data-arrx>取消</button><button type="button" class="ab ok" data-arrok>完成</button></div></div>` : "";
   return head + bar + (list.length ? `<div class="rshelf${on ? " arr" : ""}" data-k="${k}" data-link="${link}">${L.map(g => boxHTML(g, k === "played" ? "own" : "wp", on)).join("")}</div>${legendHTML(list)}` : "");
 }
@@ -749,9 +759,9 @@ function renderFShelf(){
   const {played, want, exact} = friendShelf(uid);
   needBX([...played, ...want].map(g => g.id), true);
   const note = exact ? "" : `<p class="fshn">順序先照公開的記錄排：${esc(nm)}用新版打開網站後，就會跟他自己看到的一樣。</p>`;
-  const blk = (title, L, cls) => `<div class="shead"><h2>${title}</h2></div><div class="rshelf">${L.map(g => boxHTML(g, cls, false, false, true)).join("")}</div>${legendHTML(L)}`;
+  const blk = (title, L, cls, rule) => `<div class="shead"><h2>${title}</h2>${rule ? '<span class="sha"><button type="button" class="shrule" data-help="h-shelf">書櫃規則</button></span>' : ""}</div><div class="rshelf">${L.map(g => boxHTML(g, cls, false, false, true)).join("")}</div>${legendHTML(L)}`;
   v.innerHTML = `<section class="wall band shelfband fshv"><div class="in">${head}${note}`
-    + (played.length ? blk(`總共玩過 ${played.length} 款`, played, "own") : '<div class="shead"><h2>總共玩過 0 款</h2></div><p class="empty-sh">還沒有玩過的記錄。</p>')
+    + (played.length ? blk(`總共玩過 ${played.length} 款`, played, "own", true) : '<div class="shead"><h2>總共玩過 0 款</h2></div><p class="empty-sh">還沒有玩過的記錄。</p>')
     + (want.length ? blk(`想玩<span class="cnt0">${want.length}</span>`, want, "wp") : "")
     + `</div></section>`;
 }
@@ -906,21 +916,23 @@ function drawSpine(ctx, g, x, base, k, dim, img){
     by -= bh; ctx.fillStyle = "#f1e2b8"; ctx.fillRect(x + (W - bw) / 2, by, bw, bh); ctx.strokeStyle = "#c9a24a"; ctx.lineWidth = k; ctx.strokeRect(x + (W - bw) / 2 + k / 2, by + k / 2, bw - k, bh - k);
     ctx.fillStyle = "#3a2611"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(t, x + W / 2, by + bh / 2 + k * .5);
   }
-  // 書名：跟網頁同一套切法（spineTitle），同一個字級、從同一個位置開始
-  const tt = spineTitle(g.zh, spineRoom(g, h)), fs = SP_FS * k, ls = SP_LS * k, cx = x + W / 2;
+  // 書名：跟網頁同一套切法和字級（spineTitle），在書名範圍裡置中
+  const tt = spineTitle(g.zh, spineRoom(g, h), w), fs = tt.fs * k, ls = tt.ls * k, cx = x + W / 2;
   const gold = ctx.createLinearGradient(x, 0, x + W, 0); [[0, "#b8862b"], [.45, "#f7e7a6"], [.6, "#d9ad45"], [1, "#9c7023"]].forEach(([o, col]) => gold.addColorStop(o, col));
   ctx.fillStyle = gold; ctx.globalAlpha = dim ? .75 : 1; ctx.shadowColor = "rgba(0,0,0,.8)"; ctx.shadowOffsetY = k; ctx.shadowBlur = k;
   ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.font = `900 ${fs}px "Noto Serif TC", serif`;
-  let cy = ty;
+  // 跟網頁一樣在書名範圍裡置中：先量整段多高
+  const room = spineRoom(g, h) * k, segPx = sg => sg.k === "s" ? (sg.t === "…" ? fs : ctx.measureText(sg.t).width) + ls : (sg.t === " " ? .3 : 1) * fs + ls;
+  let cy = ty + Math.max(0, (room - tt.segs.reduce((n, sg) => n + segPx(sg), 0)) / 2);
+  const g2 = ctx.createLinearGradient(0, -W / 2, 0, W / 2); [[0, "#9c7023"], [.4, "#d9ad45"], [.55, "#f7e7a6"], [1, "#b8862b"]].forEach(([o, col]) => g2.addColorStop(o, col));
   for (const sg of tt.segs) {
-    if (sg.k === "side") {
-      // 整行躺著寫：轉 90 度，一個字一個字畫（每個字後面多 1px 字距，跟網頁一樣）
-      ctx.save(); ctx.translate(cx, cy); ctx.rotate(Math.PI / 2); ctx.textAlign = "left";
-      const g2 = ctx.createLinearGradient(0, -W / 2, 0, W / 2); [[0, "#9c7023"], [.4, "#d9ad45"], [.55, "#f7e7a6"], [1, "#b8862b"]].forEach(([o, col]) => g2.addColorStop(o, col));
-      ctx.fillStyle = g2; let px = 0; for (const ch of sg.t) { ctx.fillText(ch, px, 0); px += ctx.measureText(ch).width + ls; }
-      ctx.restore(); cy += px; continue;
+    const a = segPx(sg);
+    if (sg.k === "s") {
+      // 躺著的字：向右轉 90 度，從上往下一個字接一個字（每個字後面多 1px 字距，跟網頁一樣）
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate(Math.PI / 2); ctx.textAlign = sg.t === "…" ? "center" : "left"; ctx.fillStyle = g2;
+      ctx.fillText(sg.t, sg.t === "…" ? fs / 2 : 0, 0); ctx.restore(); cy += a; continue;
     }
-    const a = (sg.t === " " ? .3 : 1) * fs + ls, my = cy + (a - ls) / 2;
+    const my = cy + (a - ls) / 2;
     if (sg.k === "tcy") { const tw = ctx.measureText(sg.t).width, sx = Math.min(1, fs * .95 / tw); ctx.save(); ctx.translate(cx, my); ctx.scale(sx, 1); ctx.fillText(sg.t, 0, 0); ctx.restore(); }
     else if (ROT.has(sg.t) || sg.t === "…") { ctx.save(); ctx.translate(cx, my); ctx.rotate(Math.PI / 2); ctx.fillText(sg.t, 0, 0); ctx.restore(); }
     else if (sg.t !== " ") ctx.fillText(sg.t, cx, my);

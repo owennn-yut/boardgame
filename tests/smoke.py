@@ -281,10 +281,13 @@ with server() as url, sync_playwright() as p:
       mk('c-p12', {zh:'12個人的超級派對大亂鬥', time:15, wt:1, rating:3}); mk('c-en', {zh:'Hues and Cues', time:30, wt:1.2});
       await window.BGB_MOCK.commit([]); }""")
     pg.wait_for_timeout(400)
-    sp = pg.evaluate("""[...document.querySelectorAll('#shelf .bk')].map(b => { const t = b.querySelector('.t'), r = document.createRange(), n = t.firstChild.firstChild || t.firstChild;
-      r.setStart(n, 0); r.setEnd(n, 1); return {fs: getComputedStyle(t).fontSize, top: Math.round(r.getBoundingClientRect().top - b.getBoundingClientRect().top), tx: t.textContent, fit: t.scrollHeight <= t.clientHeight + 1}; })""")
-    ck(len({x["fs"] for x in sp}) == 1 and sp[0]["fs"] == "13px", "書背的字都一樣大（13px）", {x["fs"] for x in sp})
-    ck(max(x["top"] for x in sp) - min(x["top"] for x in sp) <= 3, "每本書名都從書背上同一個位置開始", [x["top"] for x in sp])
+    sp = pg.evaluate("""[...document.querySelectorAll('#shelf .bk')].map(b => { const t = b.querySelector('.t'), br = b.getBoundingClientRect(), tb = t.getBoundingClientRect();
+      return {top: Math.round(tb.top - br.top), gap: Math.round(br.height - tb.height), al: getComputedStyle(t).textAlign, h: Math.round(br.height), tx: t.textContent, fit: t.scrollHeight <= t.clientHeight + 1}; })""")
+    fsz = pg.evaluate("[...document.querySelectorAll('#shelf .bk')].map(b => [parseFloat(getComputedStyle(b).getPropertyValue('--w')), parseFloat(getComputedStyle(b.querySelector('.t')).fontSize), b.querySelector('.t').textContent])")
+    thick = max(fsz, key=lambda x: x[0]); thin = min(fsz, key=lambda x: x[0])
+    ck(all(10 <= x[1] <= 18 for x in fsz) and thick[1] > thin[1], "字的大小照現實：厚的書字比較大（10～18px）", [thin, thick])
+    ck(all(x["top"] == 37 and x["gap"] == 69 and x["al"] == "center" for x in sp), "每本書名都在色帶和評分中間置中（沒評分的也留評分的位置）", [(x["top"], x["gap"], x["al"]) for x in sp])
+    ck(len({x["h"] for x in sp}) > 1, "書本高度還是照遊戲時間（不是一樣高）", sorted({x["h"] for x in sp}))
     p12 = next(x for x in sp if x["tx"].startswith("12"))
     ck(pg.locator("#shelf .bk[data-open='c-p12'] .tcy").inner_text() == "12" and p12["tx"].endswith("…") and all(x["fit"] for x in sp), "兩位數橫著併成一格，太長的用「…」而且都放得下", p12["tx"])
     pg.click("#shImg"); pg.wait_for_timeout(2500)

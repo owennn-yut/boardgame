@@ -214,9 +214,10 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area
 /* 書背上方的色帶：每本一樣高（20px）、一樣的位置，書名才會從同一個高度開始；有封面就放封面中間的一段 */
 .bk .cv{flex:none;display:block;width:calc(var(--w) - 8px);height:20px;object-fit:cover;border-radius:2px;mix-blend-mode:luminosity;filter:contrast(1.15) brightness(1.05);box-shadow:0 0 0 1px rgba(201,162,74,.75);opacity:.95}
 .bk .cv0{background:color-mix(in srgb,var(--c) 38%,#0d0704);mix-blend-mode:normal;filter:none}.bk.wp .cv0{background:color-mix(in srgb,var(--c) 22%,#0d0704)}
-/* 書名：每本同一個字型、字級（13px），從同一個位置開始，放不下的在程式裡就換成「…」（spineTitle）。
-   中文直排；裡面的英數一個一個直著排（.up），兩位數以內的數字橫著併成一格（.tcy）；全英文的整行躺著寫 */
-.bk .t{flex:1 1 auto;align-self:center;min-height:0;writing-mode:vertical-rl;text-orientation:mixed;text-align:start;white-space:nowrap;overflow:hidden;font:900 13px/1 "Noto Serif TC",serif;letter-spacing:1px;background:linear-gradient(90deg,#b8862b,#f7e7a6 45%,#d9ad45 60%,#9c7023);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 1px 1px rgba(0,0,0,.8))}
+/* 書名：每本同一個字型，在色帶和評分中間置中（沒評分也留評分的位置 .r0）。字級照現實書背：書越厚越大、名字越長越小，在程式裡算好（spineTitle），放不下才「…」。
+   中文直排；一兩位數橫著併一格（.tcy）；四個以內的大寫縮寫直疊（.up）；其他英文、長數字躺著（text-orientation:mixed）；全英文整行躺著 */
+.bk .t{flex:1 1 auto;align-self:center;min-height:0;writing-mode:vertical-rl;text-orientation:mixed;text-align:center;white-space:nowrap;overflow:hidden;font:900 12px/1 "Noto Serif TC",serif;letter-spacing:1px;background:linear-gradient(90deg,#b8862b,#f7e7a6 45%,#d9ad45 60%,#9c7023);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 1px 1px rgba(0,0,0,.8))}
+.bk .r0{visibility:hidden;height:17px}.shrule{border:0;padding:0;background:none;color:#7cc0ff;font-size:14px;font-weight:700;cursor:pointer}.shrule:active{color:#b5dcff}
 .bk .t{text-autospace:no-autospace}.bk .t .up{text-orientation:upright}.bk .t .tcy{text-combine-upright:all;-webkit-text-combine:horizontal}
 .bk .r{flex:none;min-width:22px;padding:0 3px;border-radius:3px;background:#f1e2b8;color:#3a2611;box-shadow:inset 0 0 0 1px #c9a24a;font:700 11px/17px Rubik,sans-serif;font-style:normal;text-align:center}
 .lgd{display:flex;flex-wrap:wrap;gap:4px 14px;margin:-6px 0 16px;padding:0 10px;font-size:12px;color:#cdb9a6}.lgd span{display:inline-flex;align-items:center;gap:5px}.lgd i{width:9px;height:14px;border-radius:1px;background:color-mix(in srgb,var(--c) 55%,#140b06);box-shadow:inset 0 0 0 1px rgba(201,162,74,.6)}
@@ -830,7 +831,7 @@ body[data-view=tools] .srch{display:none}
     <li><b>書背下方的數字：</b>你給這款的評分，沒評分就不顯示。</li>
     <li><b>想玩那排：</b>書背顏色比較暗淡，像還沒翻開的書。</li>
     <li><b>書背上方的色帶：</b>每本都在同一個位置、一樣高。有封面就放封面中間的一段（有上傳自己的封面照就用你的），沒有封面就是一條深色的色帶。</li>
-    <li><b>書背上的名字：</b>每本都用同一個字體、同一個大小，從同一個位置開始寫，太長的用「…」。中文直著寫，裡面的英文和數字也一個一個直著排（例如 221b），兩位數以內的數字橫著併成一格（例如 7、12）；全英文的名字照書背習慣整行躺著寫。存成圖片也一樣。</li>
+    <li><b>書背上的名字：</b>每本都用同一個字體，在色帶和評分中間置中。字的大小跟現實的書一樣：書越厚字越大，名字太長就縮小一點，還是放不下才用「…」。中文直著寫；一兩位數的數字橫著併成一格（例如 7、12）；四個字母以內的英文縮寫一個一個直著疊（例如 SETI）；其他英文和比較長的數字整段躺著寫（例如 221b）；全英文的名字整行躺著寫。存成圖片也一樣。</li>
     <li><b>BGG 沒有資料時：</b>沒有重度或遊戲時間的，厚度、高度用中間值；沒有類型的是棕色（其他）。</li>
     <li><b>多層：</b>一層放不下就換到下一層。總覽每個書櫃最多放 4 層，其他的按「還有幾款」看全部。</li>
     <li><b>整理：</b>按「整理」可以按住書背拖到想放的位置，也可以拖到別層；或一鍵照最近玩、評分、名稱、重度、類型排好。</li>
@@ -1015,6 +1016,6 @@ body[data-view=tools] .srch{display:none}
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
-<script type="module" src="app.js?v=131"></script>
+<script type="module" src="app.js?v=132"></script>
 </body>
 </html>
