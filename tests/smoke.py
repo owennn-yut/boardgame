@@ -481,10 +481,17 @@ with server() as url, sync_playwright() as p:
     pg.context.close()
     pg = page(br, flags="window.__CUSTOM=1;window.__UID='u-ken'", errors=errs)
     pg.context.add_init_script(MERGE)
+    pg.context.add_init_script("window.BGB_MOCK._store['shelves/u-me'] = {open: true, played: ['bgg-453526', 'c-mgotfive'], want: [], upd: 1};")
     sign_in(pg, url, "all"); pg.wait_for_timeout(800)
     k = gv("users", "u-ken", "games", "c-mgotfive")
     ck(gv("users", "u-ken", "games", "bgg-453526") is None and k and k["rating"] == 5 and k["plays"] == 3 and gv("reviews", "c-mgotfive__u-ken")["note"] == "超好玩", "朋友只有 BGG 那筆：打開網站就搬過去，評分心得不變", k)
     ck("3 人評" in pg.inner_text("#grid [data-open='c-mgotfive']"), "還沒打開網站的人兩邊都有記錄，也只算一個人", pg.inner_text("#grid [data-open='c-mgotfive']"))
+    pg.evaluate("location.hash='friends'"); pg.wait_for_timeout(500)
+    ft = pg.inner_text("#view .feed")
+    ck(not ("另一筆心得" in ft and "我的心得" in ft), "最新心得：還沒搬的朋友同一款只列一則", ft[:200])
+    ck("玩過 1" in pg.inner_text(".fsh[href='#fs/u-me']"), "朋友的書櫃名單：同一款只算一次", pg.inner_text(".fsh[href='#fs/u-me']"))
+    pg.evaluate("location.hash='fs/u-me'"); pg.wait_for_timeout(600)
+    ck(pg.locator("#view [data-game='bgg-453526'], #view [data-game='c-mgotfive']").count() == 1, "朋友的書櫃：還沒打開新版的朋友，同一款只畫一本", pg.locator("#view [data-game]").count())
     pg.context.close()
 
     # 一般朋友：看到 BGG 的資料、可以改中文名，但看不到整理的入口、也改不了連結

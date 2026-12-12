@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "144";
+const APP_VERSION = "145";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -225,7 +225,7 @@ function normMeta(v){
 }
 
 /* ---------- state ---------- */
-let api = null, me = null, mine = {}, reviews = {}, profiles = {}, shared = {}, COMM = {};
+let api = null, me = null, mine = {}, reviews = {}, profiles = {}, shared = {}, COMM = {}, REV1 = [];     // REV1：同一款（canon）每人只留最近改的那則
 let ready = {mine:false, rev:false}, online = false, view = "home", fl = {}, tt = null, subs = [];
 const CORE = ["zh","en","year","pmin","pmax","time","wt"];
 function core(id){ const s = CATI[id] || shared[id] || /^bgg-/.test(id) ? introFor(id) : null; const o = {}; if (s) CORE.forEach(k => { if (s[k] != null && s[k] !== "") o[k] = s[k]; }); return o; }
@@ -373,6 +373,7 @@ function buildComm(){
   const m = {}, one = new Map(); SHOPS = new Map();
   // 連到 BGG 的同一款算一款；還沒打開網站的朋友可能兩邊都有記錄，每人只算最近改的那則
   for (const r of Object.values(reviews)) { if (!r.gameId) continue; const k = canon(r.gameId) + "|" + r.uid, o = one.get(k); if (!o || (r.upd || 0) > (o.upd || 0)) one.set(k, r); }
+  REV1 = [...one.values()];
   for (const r of one.values()){
     const gid = canon(r.gameId);
     const g = m[gid] || (m[gid] = {id:gid,zh:r.zh,en:r.en,rs:[],played:0,want:0,again:0,list:[]});
@@ -838,25 +839,27 @@ $("#shelf").addEventListener("change", e => {
 // 他用新版打開過網站（shelves 裡有同步的書和順序，exact）：完全照他自己書櫃上的書和順序。
 // 還沒有：先用公開的評分資料裡玩過、想玩的遊戲，玩過照最後更新、想玩照大家評分（他最近玩的日期只有他看得到，排不出一樣的）
 const hasSync = uid => !!(SHELVES[uid] && SHELVES[uid].upd);
+const cids = ids => [...new Set(ids.map(canon))];
 function friendShelf(uid){
-  const R = new Map(Object.values(reviews).filter(r => r.uid === uid && r.gameId && okId(r.gameId)).map(r => [r.gameId, r]));
+  // 連到 BGG 的同一款只畫一本：還沒打開新版的朋友，同步的書櫃和公開記錄可能兩個 ID 都有
+  const R = new Map(REV1.filter(r => r.uid === uid && r.gameId && okId(r.gameId)).map(r => [canon(r.gameId), r]));
   const mk = (id, r) => { const zh = (r && r.zh) || (introFor(id) || {}).zh || (COMM[id] && COMM[id].zh); if (!zh) return null;
     return Object.assign({id, zh}, core(id), {cover:libCover(id), rating:r ? r.rating : null, upd:r ? r.upd : 0}); };
   // 想玩只列他還沒玩過的：舊版同步的 want 可能還有玩過、想再玩的（那些已經在玩過那排），照他公開的記錄拿掉
-  if (hasSync(uid)) { const sh = SHELVES[uid], L = ids => ids.map(id => mk(id, R.get(id))).filter(Boolean); return {played:L(sh.played), want:L(sh.want.filter(id => !(R.get(id) && R.get(id).played))), exact:true}; }
+  if (hasSync(uid)) { const sh = SHELVES[uid], L = ids => cids(ids).map(id => mk(id, R.get(id))).filter(Boolean); return {played:L(sh.played), want:L(cids(sh.want).filter(id => !(R.get(id) && R.get(id).played))), exact:true}; }
   const nm = (a, b) => a.zh.localeCompare(b.zh, "zh-Hant"), ca = g => (COMM[g.id] && COMM[g.id].avg) || 0, rs = [...R.values()];
-  const played = rs.filter(r => r.played).map(r => mk(r.gameId, r)).filter(Boolean).sort((a, b) => b.upd - a.upd || nm(a, b));
-  const want = rs.filter(wantNew).map(r => mk(r.gameId, r)).filter(Boolean).sort((a, b) => ca(b) - ca(a) || nm(a, b));
+  const played = rs.filter(r => r.played).map(r => mk(canon(r.gameId), r)).filter(Boolean).sort((a, b) => b.upd - a.upd || nm(a, b));
+  const want = rs.filter(wantNew).map(r => mk(canon(r.gameId), r)).filter(Boolean).sort((a, b) => ca(b) - ca(a) || nm(a, b));
   return {played, want, exact:false};
 }
 // 朋友分頁上面列出有開放書櫃的朋友（玩過的多的先）
 function shelfPeople(){
   const n = new Map();
-  for (const r of Object.values(reviews)) {
+  for (const r of REV1) {
     if (!r.uid || (me && r.uid === me.uid) || !(r.played || r.want) || !shOpen(r.uid) || hasSync(r.uid)) continue;
     const e = n.get(r.uid) || {uid:r.uid, p:0, w:0}; if (r.played) e.p++; if (wantNew(r)) e.w++; n.set(r.uid, e);
   }
-  for (const [uid, sh] of Object.entries(SHELVES)) if (!(me && uid === me.uid) && sh.open && sh.upd && (sh.played.length || sh.want.length)) n.set(uid, {uid, p:sh.played.length, w:sh.want.filter(id => !(reviews[id + "__" + uid] || {}).played).length});
+  for (const [uid, sh] of Object.entries(SHELVES)) if (!(me && uid === me.uid) && sh.open && sh.upd && (sh.played.length || sh.want.length)) { const pl = new Set(REV1.filter(r => r.uid === uid && r.played).map(r => canon(r.gameId))); n.set(uid, {uid, p:cids(sh.played).length, w:cids(sh.want).filter(id => !pl.has(id)).length}); }
   return [...n.values()].sort((a, b) => b.p - a.p || b.w - a.w || nameOf(a.uid).localeCompare(nameOf(b.uid), "zh-Hant"));
 }
 function fshelfPanel(){
@@ -1412,7 +1415,7 @@ const rawMine = c => Object.values(mine).some(g => [...(g.log || []), ...(g.avai
 function renderFriends(){
   const v = $("#view");
   if (!ready.rev) { v.innerHTML = '<section class="band"><div class="in"><p class="ls">載入大家的評分中…</p></div></section>'; return; }
-  const R = Object.values(reviews), G = Object.values(COMM), people = new Set(R.map(r=>r.uid)).size;
+  const R = REV1, G = Object.values(COMM), people = new Set(R.map(r=>r.uid)).size;
   const t = $("#q").value.trim().toLowerCase(), m = g => !t || (g.zh||"").toLowerCase().includes(t) || (g.en||"").toLowerCase().includes(t);
   const rated = G.filter(g => g.n && m(g));
   const min = rated.filter(g => g.n >= 2).length >= 3 ? 2 : 1;
@@ -3295,7 +3298,7 @@ function ensureProfile(){
 function signedOut(){
   subs.forEach(u => { try { u(); } catch (e) {} }); subs = [];
   setMp(MP0); $("#mpBtn").disabled = true;
-  me = null; madeProfile = false; mine = {}; SHELF = {played:[], want:[]}; arr = null; SHELVES = {}; shelvesOK = shelvesErr = false; clearTimeout(shSyncT); reviews = {}; profiles = {}; shared = {}; COMM = {}; C2B = {}; B2C = {}; sharedOK = false; ready = {mine:false, rev:false}; online = false;
+  me = null; madeProfile = false; mine = {}; SHELF = {played:[], want:[]}; arr = null; SHELVES = {}; shelvesOK = shelvesErr = false; clearTimeout(shSyncT); reviews = {}; profiles = {}; shared = {}; COMM = {}; REV1 = []; C2B = {}; B2C = {}; sharedOK = false; ready = {mine:false, rev:false}; online = false;
   document.querySelectorAll(".in-only").forEach(x => { x.hidden = true; });
   $("#gateBand").hidden = true; REQS = {}; MEMBERS = {}; INVITE = ""; PL = new Map(); GKEY = ""; $("#meBtn").classList.remove("dot"); $("#ac-gate").hidden = true; $("#ac-cg").hidden = true; $("#ac-gp").hidden = true;
   $("#authBand").hidden = false; $("#shelfBand").hidden = true; $("#view").innerHTML = ""; warn(""); setMode();
