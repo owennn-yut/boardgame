@@ -422,7 +422,7 @@ with server() as url, sync_playwright() as p:
     ck(d.get("bggId") == 453526 and d.get("fix") == ["bggId"] and d.get("by") == "u-amy" and d.get("zh") == "五猜繽紛" and d.get("pmin") == 3, "連過去：共用資料寫上 BGG 編號並鎖住，新增者不變，朋友填的留著", d)
     after = [pg.evaluate("window.BGB_MOCK.get('users','u-me','games','c-mgotfive')"), pg.evaluate("window.BGB_MOCK.get('reviews','c-mgotfive__u-amy')"), pg.evaluate("window.BGB_MOCK.get('reviews','c-mgotfive__u-me')")]
     ck(after == before, "評分、心得、遊玩記錄一筆都沒動")
-    ck("已連 BGG 1" in pg.inner_text("#cgTabs") and pg.locator("[data-cgpick]").count() == 0, "清單：移到已連到 BGG")
+    ck("已整理 1" in pg.inner_text("#cgTabs") and pg.locator("[data-cgpick]").count() == 0, "清單：移到已連到 BGG")
     # BGG 上真的找不到：按了移到「找不到」，其他管理者也看得到；可以移回待整理
     pg.click("[data-cgno='c-nfamily']"); pg.wait_for_timeout(500)
     d = pg.evaluate("window.BGB_MOCK.get('games','c-nfamily')")
@@ -511,6 +511,61 @@ with server() as url, sync_playwright() as p:
     ck(r == "permission-denied", "一般人改不了連結（規則擋）", r)
     pg.click("#meBtn"); pg.wait_for_timeout(300)
     ck(pg.locator("#ac-cg").is_hidden(), "一般人的我的帳號沒有手動新增的遊戲這區")
+    pg.context.close()
+
+    # 兩個朋友各自手動新增同一款（BGG 上沒有）：管理者合到其中一款，大家的記錄打開網站時自動搬過去
+    SAME = """(() => { const s = window.BGB_MOCK._store, now = Date.now();
+      s['games/c-zfam2'] = {zh: '家庭自創卡牌', en: '', year: null, pmin: 3, pmax: 5, time: 10, wt: null, by: 'u-amy', eby: 'u-amy', eupd: now - 5000};
+      s['reviews/c-zfam2__u-amy'] = {gameId: 'c-zfam2', uid: 'u-amy', zh: '家庭自創卡牌', en: '', rating: 4, note: '小美的心得', tags: [], played: true, want: false, upd: now - 5000, at: now - 5000};
+      s['reviews/c-nfamily__u-ken'] = {gameId: 'c-nfamily', uid: 'u-ken', zh: '家庭自創卡牌', en: '', rating: 3, note: '', tags: [], played: true, want: false, upd: now - 9000, at: now - 9000};
+      s['users/u-me/games/c-nfamily'] = {zh: '家庭自創卡牌', en: '', tags: [], played: true, plays: 1, want: false, rating: 4.5, note: '阿肯版', prio: 2, added: 1, upd: now - 1000, cover: ''};
+      s['reviews/c-nfamily__u-me'] = {gameId: 'c-nfamily', uid: 'u-me', zh: '家庭自創卡牌', en: '', rating: 4.5, note: '阿肯版', tags: [], played: true, want: false, upd: now - 1000, at: now - 7000};
+      s['users/u-me/games/c-zfam2'] = {zh: '家庭自創卡牌', en: '', tags: [], played: true, plays: 2, want: false, rating: 2, note: '小美版', prio: 2, added: 1, upd: now - 3000, cover: ''};
+      s['reviews/c-zfam2__u-me'] = {gameId: 'c-zfam2', uid: 'u-me', zh: '家庭自創卡牌', en: '', rating: 2, note: '小美版', tags: [], played: true, want: false, upd: now - 3000, at: now - 3000}; })()"""
+    pg = page(br, flags="window.__CUSTOM=1", errors=errs)
+    pg.context.add_init_script("window.BGB_MOCK.admins = ['u-me']"); pg.context.add_init_script(SAME)
+    sign_in(pg, url, "all"); pg.wait_for_timeout(500)
+    ck(pg.locator("#grid [data-open='c-nfamily']").count() == 1 and pg.locator("#grid [data-open='c-zfam2']").count() == 1, "合併前：我的記錄裡兩款都在")
+    pg.click("#meBtn"); pg.wait_for_timeout(800)
+    ck("1 款跟別人手動新增的同名" in pg.inner_text("#cg-st"), "我的帳號：提示有同名的手動新增遊戲", pg.inner_text("#cg-st"))
+    pg.click("#cg-open"); pg.wait_for_timeout(600)
+    ck(pg.locator("[data-cgsm='c-zfam2'][data-to='c-nfamily']").count() == 1 and pg.locator("[data-cgsm='c-nfamily'][data-to]").count() == 0, "同名的只在該合過去的那款（一樣多記錄就是比較晚新增的）建議合過去")
+    pg.click("[data-cgsm='c-zfam2']:not([data-to])"); pg.wait_for_timeout(400)
+    pg.fill("#sm-q", "家庭"); pg.wait_for_timeout(300)
+    ck(pg.locator("#sm-res [data-smpick='c-nfamily']").count() == 1 and "同名" in pg.inner_text("#sm-res") and pg.locator("#sm-res [data-smpick='c-zfam2']").count() == 0, "跟別款是同一款：搜尋手動新增的遊戲，不列自己", pg.inner_text("#sm-res"))
+    pg.click("#lkD [data-close]"); pg.wait_for_timeout(200)
+    pg.click("[data-cgsm='c-zfam2'][data-to]"); pg.wait_for_timeout(400)
+    ck("合到" in pg.inner_text("#lkB") and "取消合併也不會搬回來" in pg.inner_text("#lkB") and pg.inner_text("#lk-ok") == "合過去", "確認畫面：兩款並排，說明記錄會搬過去", pg.inner_text("#lkB")[:120])
+    pg.click("#lk-ok"); pg.wait_for_timeout(900)
+    gv = lambda *a: pg.evaluate("window.BGB_MOCK.get(" + json.dumps(list(a))[1:-1] + ")")
+    d = gv("games", "c-zfam2")
+    ck(d.get("fix") == ["same:c-nfamily"] and d.get("by") == "u-amy", "合過去：只在這款的共用資料記下合到哪款，新增者不變", d)
+    m = gv("users", "u-me", "games", "c-nfamily")
+    ck(gv("users", "u-me", "games", "c-zfam2") is None and gv("reviews", "c-zfam2__u-me") is None and m["rating"] == 4.5 and "阿肯版" in m["note"] and "小美版" in m["note"] and m["plays"] == 2, "我兩款都有記錄：合成一筆（評分用最近改的、心得都留、沒有每場紀錄的場數取多的）", m)
+    ck("已整理 1" in pg.inner_text("#cgTabs") and pg.locator("[data-cgsm='c-zfam2']").count() == 0, "清單：移到已整理", pg.inner_text("#cgTabs"))
+    pg.click("[data-cgtab='done']"); pg.wait_for_timeout(200)
+    ck("合到「家庭自創卡牌」" in pg.inner_text("#cgL"), "已整理：寫著合到哪一款", pg.inner_text("#cgL"))
+    pg.click("#cgD [data-close]"); pg.click("#acct [data-close]"); pg.wait_for_timeout(200)
+    pg.click("#addBtn"); pg.fill("#a-q", "家庭自創"); pg.wait_for_timeout(800)
+    ck(pg.locator("#a-res [data-pick='c-zfam2'], #a-res [data-open='c-zfam2']").count() == 0 and "家庭自創卡牌" in pg.inner_text("#a-res"), "搜尋只剩一款", pg.inner_text("#a-res"))
+    pg.click("#add [data-close]"); pg.wait_for_timeout(200)
+    pg.click("#grid [data-open='c-nfamily']"); pg.wait_for_timeout(500)
+    ck("3 人評" in pg.inner_text("#ed .comm") and "小美的心得" in pg.inner_text("#ed .comm"), "大家的評分合在一起（還沒搬的小美也算進來）", pg.inner_text("#ed .comm")[:120])
+    pg.keyboard.press("Escape"); pg.wait_for_timeout(200)
+    pg.click("#meBtn"); pg.wait_for_timeout(500); pg.click("#cg-open"); pg.wait_for_timeout(500); pg.click("[data-cgtab='done']"); pg.wait_for_timeout(200)
+    pg.click("[data-cgus='c-zfam2']"); pg.click("[data-cgus='c-zfam2']"); pg.wait_for_timeout(600)
+    ck("fix" not in gv("games", "c-zfam2") and "已整理 0" in pg.inner_text("#cgTabs"), "取消合併：拿掉記號", gv("games", "c-zfam2"))
+    pg.context.close()
+    # 小美新增的那款名字不一樣，已經被合到阿肯那款：小美打開網站，記錄搬過去，名字換成阿肯那款的
+    pg = page(br, flags="window.__CUSTOM=1;window.__UID='u-amy'", errors=errs)
+    pg.context.add_init_script(SAME)
+    pg.context.add_init_script("""(() => { const s = window.BGB_MOCK._store; Object.assign(s['games/c-zfam2'], {zh: '小美的卡牌', fix: ['same:c-nfamily']}); s['reviews/c-zfam2__u-amy'].zh = '小美的卡牌';
+      s['users/u-amy/games/c-zfam2'] = {zh: '小美的卡牌', en: '', tags: [], played: true, plays: 1, want: false, rating: 4, note: '小美的心得', prio: 2, added: 1, upd: Date.now() - 5000, cover: ''}; })()""")
+    sign_in(pg, url, "all"); pg.wait_for_timeout(800)
+    a, ar = gv("users", "u-amy", "games", "c-nfamily"), gv("reviews", "c-nfamily__u-amy")
+    ck(gv("users", "u-amy", "games", "c-zfam2") is None and a and a["rating"] == 4 and a["zh"] == "家庭自創卡牌" and ar and ar["note"] == "小美的心得" and ar["zh"] == "家庭自創卡牌", "朋友的記錄搬到留下的那款，評分心得不變，名字換成那款的", [a, ar])
+    pg.evaluate("location.hash='friends'"); pg.wait_for_timeout(400)
+    ck("小美的卡牌" not in pg.inner_text("#view"), "朋友分頁不會再出現另一個名字")
     pg.context.close()
 
     # 標成 BGG 上找不到的手動新增遊戲：新增的朋友照樣能改資料，標記留著

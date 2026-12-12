@@ -819,6 +819,7 @@ body[data-view=tools] .srch{display:none}
    </ul>
    <p>自己新增的遊戲大家都能補充和修改，遊戲頁上會寫是誰新增、誰最後修改。管理者可以刪除重複或錯誤的遊戲。</p>
    <p><b>連到 BGG：</b>朋友自己新增的遊戲，BGG 上其實有的（例如自己新增了「Got Five」，遊戲庫裡也有 BGG 的「五猜繽紛」），管理者可以在「我的帳號 → 手動新增的遊戲」整理：名字一樣的會直接建議 BGG 那款，也可以自己搜尋或貼 BGG 連結。連過去後，封面、人數、時間、重度、類型和機制都改用 BGG 的，搜尋時只會出現一款；大家的評分、心得和遊玩記錄都不會動，中文名可以留著或改用 BGG 的。連錯了在遊戲頁按「取消連結 BGG」，就恢復朋友原本填的資料。BGG 那款如果已經有人直接加過，會合成一款：大家的評分和心得一起算，每個人下次打開網站時，自己的記錄會自動搬過去；兩邊都有記錄的人會合成一筆，評分用最近改的那筆，心得、標籤和遊玩紀錄都留著（合併後再取消連結，搬過去的記錄會留在手動新增的那款）。搜尋和 Google 都找過、BGG 上真的沒有的，按「BGG 上找不到」，會移到「找不到」那一欄，其他管理者也看得到這款找過了，不用重找；之後想再找，按「再找找看」或「移回待整理」。</p>
+   <p><b>合到別款：</b>兩個朋友各自手動新增了同一款（名字可能不一樣），管理者在清單上按「跟別款是同一款」，選另一款就合成一款，BGG 上沒有的也可以合；名字一樣的會直接建議「合過去」。合過去後搜尋只會出現一款，名字和遊戲資料用留下的那款；大家的記錄跟連到 BGG 一樣，每個人下次打開網站時自動搬過去、兩邊都有就合成一筆。合錯了在「已整理」按「取消合併」，但已經搬過去的記錄不會搬回來。</p>
   </section>
 
   <section class="fs" id="h-browse"><h3>逛遊戲</h3>
@@ -1048,7 +1049,7 @@ body[data-view=tools] .srch{display:none}
   </section>
   <section class="fs" id="ac-cg" hidden>
    <h3>手動新增的遊戲<small>管理者才看得到這一區</small></h3>
-   <p class="fine">朋友在遊戲庫找不到、自己新增的遊戲。BGG 上其實有的，可以連到 BGG 那款：遊戲資料改用 BGG 的，大家的評分和記錄都不會動。</p>
+   <p class="fine">朋友在遊戲庫找不到、自己新增的遊戲。BGG 上其實有的，可以連到 BGG 那款：遊戲資料改用 BGG 的，大家的評分和記錄都不會動。兩個人各自新增了同一款，可以合到其中一款。</p>
    <p class="fine" id="cg-st"></p>
    <div class="row"><button type="button" class="btn ghost" id="cg-open">整理手動新增的遊戲</button></div>
   </section>
@@ -1112,6 +1113,6 @@ body[data-view=tools] .srch{display:none}
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
-<script type="module" src="app.js?v=146"></script>
+<script type="module" src="app.js?v=147"></script>
 </body>
 </html>
