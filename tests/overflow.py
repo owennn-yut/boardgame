@@ -18,7 +18,7 @@ ck, errs = Check(), []
 with server() as url, sync_playwright() as p:
     br = launch(p)
     for w in WIDTHS:
-        pg = page(br, width=w, flags="window.__SEED=1;window.__MANYREV=1;window.__FSHELF=1", errors=errs)
+        pg = page(br, width=w, flags="window.__SEED=1;window.__MANYREV=1;window.__FSHELF=1;window.__BGA=1", errors=errs)
         sign_in(pg, url)
         pg.evaluate("document.querySelector('#tabs a b') && (document.querySelector('#tabs a b').textContent = '124')")  # 「全部」顯示三位數時也要放得下
         for v in VIEWS:

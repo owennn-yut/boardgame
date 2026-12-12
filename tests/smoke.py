@@ -1,5 +1,5 @@
 """主要功能的冒煙測試：python3 tests/smoke.py（需要 Python 的 playwright）。
-登入、記錄一款遊戲（評分區間、每場紀錄、想再玩）、想玩和想再玩分開、心得排序與分頁、遊戲幫手（起始玩家、計分板）、排名圖、書櫃開放給朋友看、管理者整理桌遊店、逛遊戲、使用說明。"""
+登入、記錄一款遊戲（評分區間、每場紀錄、想再玩）、想玩和想再玩分開、心得排序與分頁、遊戲幫手（起始玩家、計分板）、排名圖、書櫃開放給朋友看、管理者整理桌遊店、逛遊戲、BGA 帳號、使用說明。"""
 import json, sys
 from playwright.sync_api import sync_playwright
 from helpers import server, launch, page, sign_in, Check, ROOT
@@ -735,6 +735,39 @@ with server() as url, sync_playwright() as p:
     pg.click("#add [data-close]"); pg.wait_for_timeout(200)
     pg.click("#fltBtn"); pg.wait_for_timeout(200); pg.click("#fltBody [data-fw='h']"); pg.click("#fltGo"); pg.wait_for_timeout(200)
     ck(json.loads(pg.evaluate("localStorage.getItem('brF')"))["w"] == ["h"], "篩選記在這台裝置")
+    pg.context.close()
+    # BGA 帳號：我的帳號裡填名稱和個人頁網址；朋友分頁「朋友的 BGA 帳號」（打開／複製）、朋友書櫃頁名字下面；改暱稱不會弄掉 BGA；清除
+    pg = page(br, flags="window.__SEED=1;window.__FSHELF=1;window.__BGA=1", errors=errs)
+    sign_in(pg, url, "friends"); pg.wait_for_timeout(500)
+    rows = pg.locator("#bgaP .bgal li").all_inner_texts()
+    ck(len(rows) == 2 and "小美" in rows[0] + rows[1] and "amy_meeple" in "".join(rows), "朋友分頁列出填了 BGA 的朋友", rows)
+    ck(pg.get_attribute("#bgaP .bgal li:has-text('小美') a", "href") == "https://boardgamearena.com/player?id=84467469", "有個人頁的朋友可以打開")
+    ck(pg.locator("#bgaP .bgal li:has-text('阿肯') a").count() == 0 and pg.locator("#bgaP .bgal li:has-text('阿肯') [data-bgacp]").count() == 1, "沒個人頁的朋友只有複製")
+    ck("你還沒填 BGA 帳號" in pg.inner_text("#bgaP .fshme"), "提示我還沒填")
+    pg.click("#bgaP .bgal li:has-text('阿肯') [data-bgacp]"); pg.wait_for_timeout(300)
+    ck("KenTheVeryLongBoardGamerName_TW2026" in pg.inner_text("#tmsg"), "按複製會提示複製了什麼", pg.inner_text("#tmsg"))
+    pg.click("#bgaP [data-acbga]"); pg.wait_for_timeout(400)
+    ck(pg.evaluate("document.getElementById('acct').open"), "點「點這裡加上」打開我的帳號")
+    pg.fill("#ac-bga", "https://boardgamearena.com/player?id=12345678"); pg.click("#ac-bgasave"); pg.wait_for_timeout(300)
+    ck("也請填 BGA 上的名稱" in pg.inner_text("#tmsg") and pg.input_value("#ac-bgau").endswith("id=12345678") and not pg.input_value("#ac-bga"), "網址貼到名稱那格會移到網址那格，還要填名稱", pg.inner_text("#tmsg"))
+    pg.fill("#ac-bga", "owen_bga"); pg.fill("#ac-bgau", "https://example.com/abc"); pg.click("#ac-bgasave"); pg.wait_for_timeout(300)
+    ck("看不懂這個網址" in pg.inner_text("#tmsg") and not pg.evaluate("window.BGB_MOCK.get('profiles','u-me')").get("bga"), "看不懂的網址不存")
+    pg.fill("#ac-bgau", "https://en.boardgamearena.com/player?section=prestige&id=12345678"); pg.click("#ac-bgasave"); pg.wait_for_timeout(400)
+    d = pg.evaluate("window.BGB_MOCK.get('profiles','u-me')")
+    ck(d.get("bga") == "owen_bga" and d.get("bgaId") == "12345678" and d.get("color") == "#2f6fd0" and d.get("name") == "測試者", "存進 BGA 名稱和個人頁編號，暱稱顏色不變", d)
+    ck(pg.input_value("#ac-bgau") == "boardgamearena.com/player?id=12345678" and pg.is_visible("#ac-bgadel"), "存好後網址整理成短的、出現清除")
+    pg.fill("#ac-name", "測試者二號"); pg.click("#ac-save"); pg.wait_for_timeout(400)
+    d = pg.evaluate("window.BGB_MOCK.get('profiles','u-me')")
+    ck(d.get("name") == "測試者二號" and d.get("bga") == "owen_bga" and d.get("bgaId") == "12345678", "改暱稱不會弄掉 BGA", d)
+    pg.wait_for_timeout(300)
+    ck("你的 BGA：owen_bga" in pg.inner_text("#bgaP .fshme") and pg.locator("#bgaP .bgal li:has-text('owen_bga')").count() == 0, "朋友分頁寫出我的 BGA，名單不列自己")
+    pg.evaluate("location.hash='fs/u-amy'"); pg.wait_for_timeout(500)
+    ck(pg.get_attribute(".fshh .bgaln a", "href") == "https://boardgamearena.com/player?id=84467469" and "amy_meeple" in pg.inner_text(".fshh .bgaln"), "朋友書櫃頁名字下面有 BGA")
+    pg.click("#meBtn"); pg.wait_for_timeout(300); pg.click("#ac-bgadel"); pg.wait_for_timeout(400)
+    d = pg.evaluate("window.BGB_MOCK.get('profiles','u-me')")
+    ck("bga" not in d and "bgaId" not in d and d.get("color") == "#2f6fd0", "清除 BGA 帳號", d)
+    r = pg.evaluate("window.BGB_MOCK.saveProfile('u-me', {name:'x', created:1, upd:1, bga:'a', bgaId:'12ab'}).then(() => 'ok', e => e.code)")
+    ck(r == "permission-denied", "個人頁編號不是數字存不進去（跟規則一樣）", r)
     pg.context.close()
     br.close()
 

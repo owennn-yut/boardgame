@@ -256,6 +256,22 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area
 .fshme{margin:14px 0 0}.fshme a{color:inherit;font-weight:700}
 .fshv{min-height:60vh}.fsback{display:inline-flex;align-items:center;min-height:36px;color:#e9c766;font-size:15px;font-weight:700;text-decoration:none}
 .fshh{display:flex;align-items:center;gap:12px;margin:4px 0 16px}.fshh .av{flex:none;width:44px;height:44px;font-size:19px}.fshh h2{margin:0;font-size:clamp(24px,3vw,32px);min-width:0;overflow-wrap:anywhere}
+/* BGA 帳號：我的帳號裡的欄位、朋友分頁的名單、朋友書櫃頁名字下面那行 */
+#ac-bgau{margin-top:8px}#ac-bgas .fine{margin:8px 0 4px}
+.bgal{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
+.bgal li{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;background:var(--soft)}
+.bgal .av{flex:none;width:36px;height:36px;font-size:15px}
+.bgal span{flex:1 1 auto;min-width:0;display:flex;flex-direction:column}
+.bgal b{font-size:15px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bgal small{font-size:13px;line-height:1.35;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bgal .btn{flex:none;display:inline-flex;align-items:center;height:36px;padding:0 12px;font-size:13px;text-decoration:none}
+.bgame{background:none;border:0;padding:0;font:inherit;font-weight:700;color:inherit;text-decoration:underline;cursor:pointer}
+.fshht{min-width:0}
+.bgaln{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;margin:6px 0 0;font-size:14px;color:#cdb9a6}
+.bgatag{flex:none;padding:1px 6px;border-radius:5px;background:rgba(233,199,102,.16);color:#e9c766;font:800 11px/1.5 Rubik,sans-serif;letter-spacing:.04em}
+.bgaln a,.bgan{min-width:0;color:#f3e7da;font-weight:700;overflow-wrap:anywhere}
+.bgaln a{text-decoration:underline;text-decoration-color:rgba(233,199,102,.55);text-underline-offset:3px}
+.bgacp{flex:none;min-height:30px;padding:0 12px;border:1px solid rgba(201,162,74,.45);border-radius:999px;background:none;color:#e9c766;font:700 12px "Noto Sans TC",sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .fshn{margin:-6px 0 14px;color:#cdb9a6;font-size:13px}.fshv .shead h2{font-size:20px}.fshv .empty-sh{padding-top:20px;height:auto}
 </style>
 <section class="wall band shelfband" id="shelfBand" aria-label="最近玩過" hidden>
@@ -781,6 +797,7 @@ body[data-view=tools] .srch{display:none}
     <li><b>用一般瀏覽器開。</b>從 LINE 點連結會自動改用外部瀏覽器開。其他 App 內建的瀏覽器沒辦法用 Google 登入，請改用 Safari 或 Chrome 開。</li>
     <li><b>加到手機主畫面。</b>iPhone 在 Safari 按分享鍵，選「加入主畫面」。Android 在 Chrome 選單裡選「加到主畫面」。之後就像 App 一樣從桌面打開。</li>
     <li><b>改暱稱和米寶顏色。</b>點右上角的頭像打開「我的帳號」。暱稱是朋友看到的名字。米寶顏色有 10 種，左上角的米寶、朋友頁的頭像和主畫面圖示都會換成這個顏色。</li>
+    <li><b>填 BGA 帳號（選填）。</b>有在 Board Game Arena 線上玩的話，在「我的帳號」填 BGA 上的名稱，朋友在「朋友」分頁的「朋友的 BGA 帳號」和你的書櫃頁看得到，可以按「複製」到 BGA 搜尋加好友。再貼上你的 BGA 個人頁網址（在 BGA 打開自己的個人頁，複製網址），朋友按「打開」就直接到你的個人頁。要拿掉就按「清除 BGA 帳號」。</li>
    </ol>
    <p>頁尾顯示「☁ 已同步」就代表資料已經存到雲端。沒網路時也能記，連上網路後會自動上傳。</p>
   </section>
@@ -869,7 +886,7 @@ body[data-view=tools] .srch{display:none}
     <tr><td>遊玩</td><td>分成「玩過」「想玩」「想再玩」。想玩是還沒玩過、想玩的，卡片上會寫哪裡玩得到；想再玩是玩過了、還想再玩的。玩過和想再玩可以照最近遊玩排序</td></tr>
     <tr><td>收藏</td><td>分成「已購」和「想買」。已購可以照購買日期排序，想買可以照優先度排序</td></tr>
     <tr><td>地點</td><td>每個桌遊店和朋友家玩過哪些遊戲，也包含朋友去過的桌遊店，和你在「哪裡玩得到」記的地方。可以只看桌遊店或家裡。桌遊店有 Google 地圖連結，管理者填過的話還有地址、營業時間、費用、電話；管理者也可以整理桌遊店的名字（改名、合併、不顯示）</td></tr>
-    <tr><td>朋友</td><td>開放書櫃的朋友（點名字看他的書櫃，想玩只列他還沒玩過的）、朋友的最新心得（可以選每頁 10、25、50 或 100 則）、大家的排行榜、最多人想玩的遊戲（只算還沒玩過的，玩過還想再玩的另外寫幾人想再玩）</td></tr>
+    <tr><td>朋友</td><td>開放書櫃的朋友（點名字看他的書櫃，想玩只列他還沒玩過的）、朋友的 BGA 帳號（有人填過才出現）、朋友的最新心得（可以選每頁 10、25、50 或 100 則）、大家的排行榜、最多人想玩的遊戲（只算還沒玩過的，玩過還想再玩的另外寫幾人想再玩）</td></tr>
     <tr><td>幫手</td><td>玩的時候和玩完之後用得到的小工具：排名圖、決定起始玩家、計分板，見下面「遊戲幫手」和「排名圖」</td></tr>
    </tbody></table>
   </section>
@@ -964,6 +981,7 @@ body[data-view=tools] .srch{display:none}
    <p><b>整理桌遊店：</b>桌遊店的名字是每個人自己打的，同一家店常被打成不同名字（錯字、簡稱、英文名）。管理者在「地點」分頁每家桌遊店右上角按「整理」：可以改名、合併到另一家（名字用那家的），或設成不顯示（不是桌遊店、或打錯又沒有正確的店可以併）。只改大家在網站上看到的店名，每個人自己的記錄不會被改；之後有人再打同樣的錯字，也會自動算進正確的那家。合併錯了，在那家店的「整理」裡按「拆開」；地點頁最下面的「整理過的店名」可以看全部整理過的名字，按「復原」或「恢復顯示」就變回原樣。設成不顯示的店，朋友的地點頁、遊戲頁和輸入店名的建議都不會出現，記過的人自己的地點頁還看得到。</p>
    <table class="ht"><thead><tr><th>資料</th><th>誰看得到</th></tr></thead><tbody>
     <tr><td>暱稱、米寶顏色</td><td>朋友</td></tr>
+    <tr><td>BGA 帳號（名稱、個人頁網址）</td><td>朋友（選填，沒填就不會出現）</td></tr>
     <tr><td>玩過、想玩、想再玩</td><td>朋友</td></tr>
     <tr><td>書櫃（兩排書、整理好的順序、書背字體）</td><td>朋友（預設開放；總覽書櫃下面取消「開放給朋友看」就只有你看得到）</td></tr>
     <tr><td>評分、標籤、心得</td><td>朋友</td></tr>
@@ -999,6 +1017,13 @@ body[data-view=tools] .srch{display:none}
   <section class="fs">
    <h3>暱稱<small id="ac-email"></small></h3>
    <div class="row"><input id="ac-name" maxlength="20" autocomplete="nickname" aria-label="暱稱" style="flex:1 1 180px"><button type="button" class="btn" id="ac-save">更新</button></div>
+  </section>
+  <section class="fs" id="ac-bgas">
+   <h3>BGA 帳號<small>Board Game Arena 的帳號，朋友在「朋友」頁看得到</small></h3>
+   <input id="ac-bga" maxlength="300" placeholder="BGA 上的名稱" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="BGA 名稱">
+   <input id="ac-bgau" maxlength="300" placeholder="個人頁網址（選填）" inputmode="url" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="BGA 個人頁網址（選填）">
+   <p class="fine">在 BGA 打開自己的個人頁，複製網址貼到第二格，朋友就能直接點開；沒貼的話，朋友可以複製你的名稱到 BGA 搜尋。</p>
+   <div class="row"><button type="button" class="btn" id="ac-bgasave">儲存</button><button type="button" class="lnk" id="ac-bgadel" hidden>清除 BGA 帳號</button></div>
   </section>
   <section class="fs" id="ac-mp">
    <h3>米寶顏色<small>左上角的米寶和你在「朋友」頁的頭像會用這個顏色</small></h3>
@@ -1076,6 +1101,6 @@ body[data-view=tools] .srch{display:none}
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
-<script type="module" src="app.js?v=140"></script>
+<script type="module" src="app.js?v=141"></script>
 </body>
 </html>

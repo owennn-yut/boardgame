@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "140";
+const APP_VERSION = "141";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -55,6 +55,16 @@ document.addEventListener("click", e => {
 const MPS = [["紅","#d63a2a"],["藍","#2f6fd0"],["綠","#2f9a4a"],["黃","#f2c21b"],["紫","#7b4bb8"],["橘","#ee7a1f"],["粉","#e85d9a"],["青","#1fa5a0"],["黑","#2b2b2e"],["白","#f4f1ea"]];
 const MP0 = "#d63a2a", MPKEY = "bgb-meeple";
 const okColor = c => typeof c === "string" && /^#[0-9a-fA-F]{6}$/.test(c) ? c.toLowerCase() : "";
+// BGA 個人頁：boardgamearena.com/player?id=數字。bgaIdFrom：空白回 ""、看不懂回 null
+const okBgaId = x => typeof x === "string" && /^\d{1,12}$/.test(x) ? x : "";
+const bgaURL = id => "https://boardgamearena.com/player?id=" + id;
+function bgaIdFrom(s){ s = String(s || "").trim(); if (!s) return ""; if (/^\d{1,12}$/.test(s)) return s;
+  const m = s.match(/boardgamearena\.com\/player\/?\?(?:[^#\s]*&)?id=(\d{1,12})(?!\d)/i); return m ? m[1] : null; }
+async function copyText(t){
+  try { await navigator.clipboard.writeText(t); return true; }
+  catch (e) { const a = document.createElement("textarea"); a.value = t; a.setAttribute("readonly", ""); a.style.cssText = "position:fixed;top:0;left:0;opacity:0";
+    document.body.appendChild(a); a.select(); a.setSelectionRange(0, t.length); let ok = false; try { ok = document.execCommand("copy"); } catch (x) {} a.remove(); return ok; }
+}
 const inkOn = c => { const n = parseInt(c.slice(1), 16), r = n >> 16, g = n >> 8 & 255, b = n & 255; return (r*299 + g*587 + b*114) / 1000 > 160 ? "#1a1a1a" : "#fff"; };
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,60);
@@ -805,12 +815,26 @@ function fshelfPanel(){
   const L = shelfPeople(), on = me && shOpen(me.uid);
   return `<section class="panel"><h2>朋友的書櫃</h2>${L.length ? `<div class="fshl">${L.map(e => `<a class="fsh" href="#fs/${encodeURIComponent(e.uid)}"><i class="av" style="${avStyle(e.uid)}">${esc(first(nameOf(e.uid)))}</i><b>${esc(nameOf(e.uid))}</b><small>玩過 ${e.p}</small>${e.w ? `<small>想玩 ${e.w}</small>` : ""}</a>`).join("")}</div>` : '<p class="hint">還沒有朋友開放書櫃。</p>'}<p class="hint fshme">${on ? '你的書櫃開放中，不想給人看可以到<a href="#home">總覽</a>書櫃下面取消打勾。' : '你的書櫃沒有開放，到<a href="#home">總覽</a>書櫃下面打勾，朋友就看得到。'}</p></section>`;
 }
+// 朋友分頁：朋友填的 BGA 帳號（打開個人頁／複製名稱）；沒人填過就不出現
+function bgaPanel(){
+  const L = Object.keys(profiles).filter(u => profiles[u].bga && !(me && u === me.uid) && !REMOVED.has(u)).sort((a, b) => nameOf(a).localeCompare(nameOf(b), "zh-Hant"));
+  const my = me && profiles[me.uid] && profiles[me.uid].bga;
+  if (!L.length && !my) return "";
+  return `<section class="panel" id="bgaP"><h2>朋友的 BGA 帳號</h2><p class="hint">在 Board Game Arena 加好友：按「打開」到他的 BGA 個人頁，或按「複製」再到 BGA 搜尋名稱。</p>`
+    + (L.length ? `<ul class="bgal">${L.map(u => { const p = profiles[u]; return `<li><i class="av" style="${avStyle(u)}">${esc(first(nameOf(u)))}</i><span><b>${esc(nameOf(u))}</b><small>${esc(p.bga)}</small></span>${p.bgaId ? `<a class="btn ghost" href="${bgaURL(p.bgaId)}" target="_blank" rel="noopener">打開</a>` : ""}<button type="button" class="btn ghost" data-bgacp="${esc(u)}">複製</button></li>`; }).join("")}</ul>` : '<p class="hint">還沒有朋友填 BGA 帳號。</p>')
+    + `<p class="hint fshme">${my ? `你的 BGA：${esc(my)}，<button type="button" class="bgame" data-acbga>修改</button>` : `你還沒填 BGA 帳號，<button type="button" class="bgame" data-acbga>點這裡加上</button>，朋友就找得到你。`}</p></section>`;
+}
+// 朋友的書櫃頁名字下面：BGA 名稱（有個人頁就能點開）＋複製
+function bgaLine(uid){
+  const p = profiles[uid]; if (!p || !p.bga) return "";
+  return `<p class="bgaln"><span class="bgatag">BGA</span>${p.bgaId ? `<a href="${bgaURL(p.bgaId)}" target="_blank" rel="noopener">${esc(p.bga)}</a>` : `<span class="bgan">${esc(p.bga)}</span>`}<button type="button" class="bgacp" data-bgacp="${esc(uid)}">複製</button></p>`;
+}
 let FSU = "";
 function renderFShelf(){
   const v = $("#view"), uid = FSU, nm = nameOf(uid);
   const back = '<a class="fsback" href="#friends">‹ 朋友</a>';
   if (!ready.rev || !shelvesOK) { v.innerHTML = `<section class="wall band shelfband fshv"><div class="in">${back}<p class="empty-sh">${shelvesErr ? "現在讀不到朋友的書櫃，請稍後再試。" : "載入中…"}</p></div></section>`; return; }
-  const head = `${back}<div class="fshh"><i class="av" style="${avStyle(uid)}">${esc(first(nm))}</i><h2>${esc(nm)}的書櫃</h2></div>`;
+  const head = `${back}<div class="fshh"><i class="av" style="${avStyle(uid)}">${esc(first(nm))}</i><div class="fshht"><h2>${esc(nm)}的書櫃</h2>${bgaLine(uid)}</div></div>`;
   if (me && uid === me.uid) { location.replace("#home"); return; }
   if (!shOpen(uid)) { v.innerHTML = `<section class="wall band shelfband fshv"><div class="in">${head}<p class="empty-sh">${esc(nm)}沒有開放書櫃。</p></div></section>`; return; }
   const {played, want, exact} = friendShelf(uid);
@@ -1300,6 +1324,7 @@ function renderFriends(){
  <div class="lh"><h2>朋友</h2><p class="ls">${people} 位玩家 · ${R.filter(r=>r.rating).length} 則評分 · ${R.filter(r=>r.note).length} 則心得${t ? ` · 搜尋「${esc($("#q").value.trim())}」` : ""}</p></div>
  <div class="home" style="margin-top:20px"><div>
   ${fshelfPanel()}
+  ${bgaPanel()}
   <section class="panel"><h2>最新心得</h2><ul class="feed">${feed.length ? pgSlice("feed", feed).map(r => feedItem(r, true)).join("") : '<li class="none">還沒有人寫心得。</li>'}</ul>${pgBar("feed", feed.length)}</section>
  </div><div>
   <section class="panel"><h2>大家的排行榜</h2><p class="hint">${min > 1 ? "至少 2 人評分的遊戲" : "評分人數還不多，先列出所有評過的遊戲"}</p>
@@ -3066,6 +3091,8 @@ document.addEventListener("keydown", e => {
 /* ---------- clicks ---------- */
 document.addEventListener("click", e => {
   const el = e.target.closest ? e.target : null; if (!el) return;
+  const bc = el.closest("[data-bgacp]"); if (bc) { const n = (profiles[bc.dataset.bgacp] || {}).bga; if (n) copyText(n).then(ok => toast(ok ? `已複製「${n}」，到 BGA 搜尋就能加好友` : `BGA 名稱：${n}`)); return; }
+  if (el.closest("[data-acbga]")) { if (me) { $("#meBtn").click(); setTimeout(() => $("#ac-bgas").scrollIntoView({block:"start"}), 50); } return; }
   const s = el.closest("[data-rate]"); if (s) { setRate(s, rateAt(s, e.clientX)); return; }
   const tg = el.closest("[data-tag]"); if (tg) { const t = tg.dataset.tag; edTags = edTags.includes(t) ? edTags.filter(x => x !== t) : [...edTags, t]; tg.setAttribute("aria-pressed", edTags.includes(t)); return; }
   const o = el.closest("[data-open]"); if (o) { if (add.open) add.close(); openEd(o.dataset.open); return; }
@@ -3079,13 +3106,34 @@ document.addEventListener("click", e => {
 $("#q").addEventListener("input", () => { if (view === "home") { if ($("#q").value.trim()) location.hash = "all"; } else if (view === "fshelf") { if ($("#q").value.trim()) location.hash = "friends"; } else if (view === "friends") { PG.feed = 0; renderFriends(); } else if (view === "places") renderPlaces(); else if (view === "browse") { brShown = BR_N; paintBrowse(); } else renderList(); });
 
 /* ---------- account ---------- */
-$("#meBtn").addEventListener("click", () => { $("#ac-name").value = myName(); $("#ac-email").textContent = me.email + (isAdmin(me.uid) ? "・管理者" : ""); $("#ac-uid").textContent = me.uid; acct.showModal();
+$("#meBtn").addEventListener("click", () => { $("#ac-name").value = myName(); paintBgaForm(); $("#ac-email").textContent = me.email + (isAdmin(me.uid) ? "・管理者" : ""); $("#ac-uid").textContent = me.uid; acct.showModal();
   if (amAdmin()) { paintCG(); loadIndex(); } });
 $("#ac-save").addEventListener("click", async () => {
   const n = $("#ac-name").value.trim().slice(0,20); if (!n) return;
   try { await api.saveProfile(me.uid, profileDoc({name:n})); toast("暱稱已更新"); acct.close(); }
   catch (e) { toast("暱稱沒有更新成功，請再試一次"); }
 });
+// BGA（Board Game Arena）帳號：名稱必填；個人頁網址選填，只存 player?id= 後面的數字，朋友就能直接點開
+function paintBgaForm(){
+  const p = (me && profiles[me.uid]) || {};
+  $("#ac-bga").value = p.bga || ""; $("#ac-bgau").value = p.bgaId ? bgaURL(p.bgaId).replace("https://", "") : "";
+  $("#ac-bgadel").hidden = !p.bga;
+}
+async function saveBga(n, id){
+  try { await api.saveProfile(me.uid, profileDoc({bga:n, bgaId:id})); paintBgaForm(); toast(n ? "BGA 帳號已更新，朋友在「朋友」頁看得到" : "已清除 BGA 帳號"); }
+  catch (e) { console.error(e); toast("BGA 帳號沒有存成功，請再試一次"); }
+}
+$("#ac-bgasave").addEventListener("click", () => {
+  const ni = $("#ac-bga"), ui = $("#ac-bgau");
+  let n = ni.value.trim(), u = ui.value.trim();
+  if (/boardgamearena\.com|^\d+$/i.test(n)) { if (!u) ui.value = u = n; ni.value = n = ""; }   // 網址或編號貼到名稱那格：移到網址那格
+  const id = bgaIdFrom(u);
+  if (id === null) { toast("看不懂這個網址，請貼 BGA 個人頁的網址（裡面有 player?id=）"); ui.focus(); return; }
+  if (!n) { toast(id ? "也請填 BGA 上的名稱，朋友才認得出是你" : "請填 BGA 上的名稱"); ni.focus(); return; }
+  if (n.length > 40) { toast("BGA 名稱最多 40 個字"); ni.focus(); return; }
+  saveBga(n, id);
+});
+$("#ac-bgadel").addEventListener("click", () => saveBga("", ""));
 $("#ac-uidcp").addEventListener("click", async () => { try { await navigator.clipboard.writeText(me.uid); toast("已複製使用者 ID"); } catch (e) { const r = document.createRange(); r.selectNodeContents($("#ac-uid")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); } });
 $("#ac-out").addEventListener("click", async () => { acct.close(); await api.signOut(); });
 
@@ -3093,7 +3141,11 @@ $("#ac-out").addEventListener("click", async () => { acct.close(); await api.sig
 function profileDoc(ch){
   const p = profiles[me.uid] || {}, o = {name:p.name || myName(), created:p.created || Date.now(), upd:Date.now()};
   const c = okColor(p.color); if (c) o.color = c;
-  return Object.assign(o, ch);
+  if (p.bga) { o.bga = p.bga; if (p.bgaId) o.bgaId = p.bgaId; }
+  Object.assign(o, ch);
+  if (!o.bga) delete o.bga;                    // 沒填 BGA 名稱就不存 BGA（整份覆蓋，清除就是拿掉欄位）
+  if (!o.bga || !o.bgaId) delete o.bgaId;
+  return o;
 }
 function setMp(c){
   c = okColor(c) || MP0; document.documentElement.style.setProperty("--mp", c);
@@ -3207,7 +3259,7 @@ function startApp(u){
   const err = e => { console.error(e); warn("讀不到雲端資料（" + ((e && e.code) || "unknown") + "）。" + (e && e.code === "permission-denied" ? "資料庫規則可能還沒發布，請到 Firebase → Firestore Database →「規則」貼上最新版並發布。" : "請重新整理頁面，一直這樣的話截圖給網站管理者。")); };
   subs.push(api.watchMine(u.uid, (o, cache) => { const n = {}; for (const k in o) if (okId(k)) n[k] = norm(o[k]); mine = n; const sh = o.__shelf || {}; SHELF = {played:ids0(sh.played), want:ids0(sh.want)}; tierFromCloud(o.__tier); ready.mine = true; online = !cache; refresh(); }, err));
   subs.push(api.watchReviews(o => { const n = {}; for (const k in o) n[k] = normRev(o[k]); reviews = n; ready.rev = true; buildComm(); refresh(); }, err));
-  subs.push(api.watchProfiles(o => { const n = {}; for (const k in o) n[k] = {name:s0(o[k] && o[k].name, 20), created:numv(o[k] && o[k].created) || 0, color:okColor(o[k] && o[k].color)}; profiles = n; ensureProfile(); { const mc = me && profiles[me.uid] && profiles[me.uid].color; if (mc) try { localStorage.setItem(MPKEY, mc); } catch (e) {} } $("#meN").textContent = myName(); $("#meI").textContent = first(myName()); setMp(myColor()); refresh(); }, err));
+  subs.push(api.watchProfiles(o => { const n = {}; for (const k in o) n[k] = {name:s0(o[k] && o[k].name, 20), created:numv(o[k] && o[k].created) || 0, color:okColor(o[k] && o[k].color), bga:s0(o[k] && o[k].bga, 40).trim(), bgaId:okBgaId(o[k] && o[k].bgaId)}; profiles = n; ensureProfile(); { const mc = me && profiles[me.uid] && profiles[me.uid].color; if (mc) try { localStorage.setItem(MPKEY, mc); } catch (e) {} } $("#meN").textContent = myName(); $("#meI").textContent = first(myName()); setMp(myColor()); refresh(); }, err));
   subs.push(api.watchColl("places", o => { setPL(o); buildComm(); refresh(); if (!plD.contains(document.activeElement) || !/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)) paintPL(); }, e => console.error(e)));
   subs.push(api.watchColl("shelves", o => { const n = {}; for (const k in o) n[k] = normShelf(o[k]); SHELVES = n; shelvesOK = true; shelvesErr = false;
     const mf = spfByKey(n[u.uid] && n[u.uid].font); if (mf && mf !== SPF) setMyFont(mf);   // 帳號上存的字體（別的裝置選的）優先

@@ -8,6 +8,7 @@
 //   window.__FAIL = 'auth/xxx'  Google 登入失敗
 //   window.__FSHELF = 1    小美多玩過幾款、書櫃有自己排的順序（測朋友的書櫃）
 //   window.__SHOPS = 1     朋友把同一家店打成「卡卡城／卡卡城桌遊／KKC」，還有一家「asdf」（測管理者整理桌遊店）
+//   window.__BGA = 1       小美填了 BGA 帳號和個人頁、阿肯只填名稱（很長）（測朋友的 BGA 帳號）
 // 讀資料：await window.BGB_MOCK.get('users','u-me','games','orloj')
 window.BGB_MOCK = (() => {
   const store = {}, listeners = []; let authCb = null, user = null;
@@ -39,6 +40,10 @@ window.BGB_MOCK = (() => {
     store['reviews/codenames__u-ken'] = {gameId: 'codenames', uid: 'u-ken', zh: '機密代號', en: 'Codenames', rating: 3.5, note: '', tags: [], played: true, want: false, upd: now - 8000, shops: [{n: '卡卡城桌遊', c: 1}, {n: 'asdf', c: 1}], has: ['KKC']};
     store['reviews/barrage__u-amy'].shops = [{n: '貓頭鷹桌遊', c: 3}];
   }
+  if (window.__BGA) {
+    Object.assign(store['profiles/u-amy'], {bga: 'amy_meeple', bgaId: '84467469'});
+    Object.assign(store['profiles/u-ken'], {bga: 'KenTheVeryLongBoardGamerName_TW2026'});
+  }
   if (window.__FSHELF) {
     const fr = (id, zh, o) => { store['reviews/' + id + '__u-amy'] = Object.assign({gameId: id, uid: 'u-amy', zh, en: '', rating: null, note: '', tags: [], played: true, want: false, upd: now - 50000}, o); };
     fr('codenames', '機密代號', {rating: 3.5}); fr('azul', '花磚物語', {rating: 4}); fr('terraforming-mars', '殖民火星', {}); fr('orloj', '天文鐘', {played: false, want: true});
@@ -65,7 +70,12 @@ window.BGB_MOCK = (() => {
     watchMine: (uid, cb) => watch('users/' + uid + '/games', cb), watchReviews: cb => watch('reviews', cb),
     watchProfiles: cb => watch('profiles', cb), watchGames: cb => watch('games', cb), watchColl: (n, cb) => watch(n, cb),
     async get(...p) { const k = p.join('/'); return store[k] ? JSON.parse(JSON.stringify(store[k])) : null; },
-    async saveProfile(uid, o) { store['profiles/' + uid] = o; emit(); },
+    async saveProfile(uid, o) {   // 跟 firestore.rules 的 profiles 一樣檢查
+      const bad = !user || uid !== user.uid || Object.keys(o).some(k => !['name', 'created', 'upd', 'color', 'bga', 'bgaId'].includes(k))
+        || typeof o.name !== 'string' || !o.name || o.name.length > 20 || ('color' in o && !/^#[0-9a-fA-F]{6}$/.test(o.color))
+        || ('bga' in o && (typeof o.bga !== 'string' || !o.bga || o.bga.length > 40)) || ('bgaId' in o && !/^[0-9]{1,12}$/.test(o.bgaId));
+      if (bad) throw Object.assign(new Error('perm'), {code: 'permission-denied'});
+      store['profiles/' + uid] = o; emit(); },
     async commit(ops) {
       for (const o of ops) {
         const p = o.p.join('/');
