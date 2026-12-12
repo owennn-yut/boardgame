@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "130";
+const APP_VERSION = "131";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -582,28 +582,46 @@ function renderTabs(){
 // 總覽最上面：玩過的遊戲（照最近一次的日期排，標題是玩過幾款）和想玩
 const lastPlay = g => (g.log && g.log.find(x => x.d)) || (g.last ? {d:g.last} : null);
 // 書背：名字直排在書背上；越重的遊戲書背越厚，高度依遊戲微調，看起來像一排真的書。
-// 有封面就在書背上方放一小塊縮圖，評分像圖書館的標籤貼在書背下面
-// 書背的書名：中文書名裡的英文、數字（例如 221b）直著排，不要躺著；全英文的書名照書背習慣躺著排。
-// 字太多放不下時把字縮小（最小 10px），還是放不下才用「…」
+// 書背上方固定一條色帶（有封面就放封面的一段），評分像圖書館的標籤貼在書背下面。
+// 書名每一本都一樣：同一個字型（Noto Serif TC）、同一個字級（SP_FS）、從同一個位置（書背頂端往下 SP_TOP）開始寫，放不下就用「…」，不再縮小字。
+// 中文書名直著寫，裡面的英文、數字也一個一個直著排（例如 221b、SETI），只有兩位數以內的數字橫著併成一格（例如 7、12）；
+// 全英文的書名照書背習慣整行躺著寫。網頁和存成圖片用同一套切法，兩邊斷在同一個字
 const CJK_CH = /[\u3000-\u303f\u3400-\u9fff\uff00-\uffef]/;
-const spineU = (ch, cjk) => CJK_CH.test(ch) ? 1 : ch === " " ? (cjk ? .3 : .25) : /[A-Za-z0-9]/.test(ch) ? (cjk ? 1.05 : /[A-Z]/.test(ch) ? .52 : .45) : .5;
-function spineTitle(name, room){
-  const t = String(name || ""), cjk = CJK_CH.test(t);
-  // 每個字大約佔幾個字高：中文 1；中文書名裡直排的英數 1；躺著排的英文（Cinzel 大寫字型）窄很多
-  const units = [...t].reduce((n, ch) => n + spineU(ch, cjk), 0) || 1;
-  let fs = Math.floor(room / units - 1);              // 每個字多 1px 字距
-  if (fs < 13) fs = Math.floor(room / units);        // 13px 以下拿掉字距（見 boxHTML），可以再大一點
-  fs = Math.max(10, Math.min(15, fs));
-  const html = cjk ? t.split(/([A-Za-z0-9]+)/).map((x, i) => i % 2 ? `<span class="up">${esc(x)}</span>` : esc(x)).join("") : esc(t);
-  return {fs, html, cjk};
+const SP_FS = 13, SP_LS = 1, SP_TOP = 37, SP_BOT = 10, SP_RATE = 22;
+// 躺著寫的英文每個字大約多寬（Noto Serif TC Black 量的，取寬一點，確保放得下）
+const sideU = ch => /[MW]/.test(ch) ? 1.1 : /[A-Z]/.test(ch) ? .8 : /[mw]/.test(ch) ? 1 : /[ijlftr]/.test(ch) ? .45 : /[a-z0-9]/.test(ch) ? .62 : ch === " " ? .26 : CJK_CH.test(ch) ? 1 : .5;
+function spineSegs(name){
+  const t = String(name || "").trim();
+  if (!CJK_CH.test(t)) return [{k:"side", t}];
+  const out = [];
+  t.split(/([A-Za-z0-9]+)/).forEach((x, i) => { if (!x) return;
+    if (i % 2 === 0) { for (const ch of x) out.push({k:"c", t:ch}); }
+    else if (/^\d{1,2}$/.test(x)) out.push({k:"tcy", t:x});
+    else for (const ch of x) out.push({k:"up", t:ch}); });
+  return out;
 }
+// 每段佔多高（px）；中文、直排英數、併成一格的數字都是一格；空白算三分之一格
+const segH = sg => sg.k === "side" ? [...sg.t].reduce((n, ch) => n + sideU(ch) * SP_FS + SP_LS, 0) : (sg.t === " " ? .3 : 1) * SP_FS + SP_LS;
+function spineTitle(name, room){
+  let segs = spineSegs(name);
+  const total = L => L.reduce((n, sg) => n + segH(sg), 0), ell = SP_FS + SP_LS;
+  if (total(segs) > room) {
+    // 斷在標點或空白後面的話，先把它拿掉再加「…」（不會變成「七大奇蹟：…」）
+    if (segs.length === 1 && segs[0].k === "side") { let t = segs[0].t; while (t.length > 1 && segH({k:"side", t}) + ell > room) t = t.slice(0, -1); segs = [{k:"side", t:(t.replace(/[\s:;,.\-–—&/]+$/, "") || t) + "…"}]; }
+    else { while (segs.length > 1 && total(segs) + ell > room) segs.pop(); while (segs.length > 1 && SP_CUT.test(segs[segs.length - 1].t)) segs.pop(); segs.push({k:"c", t:"…"}); }
+  }
+  const html = segs.map(sg => sg.k === "tcy" ? `<span class="tcy">${esc(sg.t)}</span>` : sg.k === "up" ? `<span class="up">${esc(sg.t)}</span>` : esc(sg.t)).join("");
+  return {segs, html};
+}
+const SP_CUT = /^[\s：:；;，,、。．.\-－—–~～·・（(「『【《〈]$/;
+const spineRoom = (g, h) => h - SP_TOP - SP_BOT - (g.rating ? SP_RATE : 0);
 // 厚度＝重度（1～5 分 → 28～64px，重度差 1 分就差 9px），高度＝遊戲時間（15 分鐘以下最矮、180 分鐘以上最高，中間照比例取對數，短遊戲之間也分得出來）；沒有資料的用中間值
 const spineSize = g => ({w:g.wt ? Math.round(28 + (Math.min(5, Math.max(1, g.wt)) - 1) * 9) : 40,
   h:g.time > 0 ? Math.round(150 + (Math.log(Math.min(180, Math.max(15, g.time))) - Math.log(15)) / (Math.log(180) - Math.log(15)) * 44) : 172});
 function boxHTML(g, cls, arranging, demo, link){
   const {w, h} = spineSize(g);
-  const tt = spineTitle(g.zh, h - 23 - (g.cover ? w - 2 : 0) - (g.rating ? 23 : 0));
-  return `<button type="button" class="bk ${cls}" style="--c:${bookColor(g.id)};--w:${w}px;--h:${h}px" ${demo ? 'tabindex="-1"' : arranging ? `data-sid="${esc(g.id)}"` : `data-${link ? "game" : "open"}="${esc(g.id)}"`} aria-label="${esc(g.zh)}${g.rating ? "，" + g.rating + " 分" : ""}">${g.cover ? `<img class="cv" src="${esc(g.cover)}" alt="" loading="lazy" draggable="false" onerror="this.remove()">` : ""}<span class="t" style="font-size:${tt.fs}px${tt.fs < 13 ? ";letter-spacing:0" : ""}">${tt.html}</span>${g.rating ? `<i class="r">${g.rating}</i>` : ""}</button>`;
+  const tt = spineTitle(g.zh, spineRoom(g, h));
+  return `<button type="button" class="bk ${cls}" style="--c:${bookColor(g.id)};--w:${w}px;--h:${h}px" ${demo ? 'tabindex="-1"' : arranging ? `data-sid="${esc(g.id)}"` : `data-${link ? "game" : "open"}="${esc(g.id)}"`} aria-label="${esc(g.zh)}${g.rating ? "，" + g.rating + " 分" : ""}">${g.cover ? `<img class="cv" src="${esc(g.cover)}" alt="" loading="lazy" draggable="false" onerror="this.outerHTML='<i class=&quot;cv cv0&quot;></i>'">` : '<i class="cv cv0"></i>'}<span class="t">${tt.html}</span>${g.rating ? `<i class="r">${g.rating}</i>` : ""}</button>`;
 }
 // 書櫃自己排：順序存在 users/{uid}/games/__shelf，只有自己看得到（id 有「__」，不會被當成一款遊戲）。
 // 沒排過就照預設（玩過照最近玩、想玩照大家評分）；排過之後新加的書放最左邊
@@ -822,7 +840,7 @@ async function shelfImage(){
   const all2 = [...P, ...Wt];
   // 字型和封面先載好（中文字型是分片載入的，要把用到的字告訴瀏覽器）
   const text = all2.map(g => g.zh).join("") + myName() + "的桌遊書櫃玩過想玩款0123456789.・" + CAT_GROUPS.map(c => c[0]).join("") + NO_GROUP[0] + "桌遊吧";
-  try { await Promise.race([Promise.all([document.fonts.load('900 40px "Noto Serif TC"', text), document.fonts.load("700 40px Cinzel", text), document.fonts.load('700 40px "Noto Sans TC"', text), document.fonts.load('400 40px "Noto Sans TC"', text), document.fonts.load("700 20px Rubik", "0123456789.")]), new Promise(r => setTimeout(r, 6000))]); } catch (_) {}
+  try { await Promise.race([Promise.all([document.fonts.load('900 40px "Noto Serif TC"', text), document.fonts.load('700 40px "Noto Sans TC"', text), document.fonts.load('400 40px "Noto Sans TC"', text), document.fonts.load("700 20px Rubik", "0123456789.")]), new Promise(r => setTimeout(r, 6000))]); } catch (_) {}
   const imgs = new Map(await Promise.all(all2.map(async g => [g.id, await loadImg(g.cover)])));
   const tiers = list => { const T = []; let row = [], x = 0;
     for (const g of list) { const w = spineSize(g).w * k + 3 * k; if (row.length && x + w > inner) { T.push(row); row = []; x = 0; } row.push(g); x += w; }
@@ -873,43 +891,40 @@ function drawSpine(ctx, g, x, base, k, dim, img){
   // 上下兩條金線
   ctx.fillStyle = `rgba(201,162,74,${dim ? .35 : .85})`;
   for (const yy of [top + 5 * k, top + 9 * k, base - 5 * k, base - 9 * k]) ctx.fillRect(x, yy, W, k);
-  let ty = top + 12 * k;
+  // 書背上方的色帶：每本一樣高、一樣的位置；有封面就放封面中間的一段，沒有就是深一點的色帶
+  const bx = x + 4 * k, bw = (w - 8) * k, bt = top + 12 * k, bh = 20 * k;
   if (img) {
-    const s = (w - 8) * k, ix = x + 4 * k, iw = img.naturalWidth, ih = img.naturalHeight, m = Math.min(iw, ih);
+    const iw = img.naturalWidth, ih = img.naturalHeight, q = Math.max(bw / iw, bh / ih), sw = bw / q, sh = bh / q;
     ctx.save(); ctx.globalAlpha = dim ? .55 : .95; ctx.globalCompositeOperation = "luminosity";
-    ctx.drawImage(img, (iw - m) / 2, (ih - m) / 2, m, m, ix, ty, s, s); ctx.restore();
-    ctx.strokeStyle = "rgba(201,162,74,.75)"; ctx.lineWidth = k; ctx.strokeRect(ix + k / 2, ty + k / 2, s - k, s - k);
-    ty += s + 6 * k;
-  }
-  let by = base - 10 * k;
+    ctx.drawImage(img, (iw - sw) / 2, (ih - sh) / 2, sw, sh, bx, bt, bw, bh); ctx.restore();
+  } else { ctx.fillStyle = mixHex(c, "#0d0704", dim ? .22 : .38); ctx.fillRect(bx, bt, bw, bh); }
+  ctx.strokeStyle = `rgba(201,162,74,${dim ? .4 : .75})`; ctx.lineWidth = k; ctx.strokeRect(bx + k / 2, bt + k / 2, bw - k, bh - k);
+  const ty = top + SP_TOP * k;
+  let by = base - SP_BOT * k;
   if (g.rating) {
     const t = String(g.rating); ctx.font = `700 ${11 * k}px Rubik, sans-serif`; const bw = Math.max(22 * k, ctx.measureText(t).width + 6 * k), bh = 17 * k;
     by -= bh; ctx.fillStyle = "#f1e2b8"; ctx.fillRect(x + (W - bw) / 2, by, bw, bh); ctx.strokeStyle = "#c9a24a"; ctx.lineWidth = k; ctx.strokeRect(x + (W - bw) / 2 + k / 2, by + k / 2, bw - k, bh - k);
-    ctx.fillStyle = "#3a2611"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(t, x + W / 2, by + bh / 2 + k * .5); by -= 6 * k;
+    ctx.fillStyle = "#3a2611"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(t, x + W / 2, by + bh / 2 + k * .5);
   }
-  // 書名：中文一個字一個字直著寫（英數也直的）；全英文的躺著寫，跟網頁上一樣
-  const room = by - ty, tt = spineTitle(g.zh, room / k), fs = tt.fs * k, ls = tt.fs < 13 ? 0 : k;
+  // 書名：跟網頁同一套切法（spineTitle），同一個字級、從同一個位置開始
+  const tt = spineTitle(g.zh, spineRoom(g, h)), fs = SP_FS * k, ls = SP_LS * k, cx = x + W / 2;
   const gold = ctx.createLinearGradient(x, 0, x + W, 0); [[0, "#b8862b"], [.45, "#f7e7a6"], [.6, "#d9ad45"], [1, "#9c7023"]].forEach(([o, col]) => gold.addColorStop(o, col));
   ctx.fillStyle = gold; ctx.globalAlpha = dim ? .75 : 1; ctx.shadowColor = "rgba(0,0,0,.8)"; ctx.shadowOffsetY = k; ctx.shadowBlur = k;
-  ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  if (tt.cjk) {
-    const adv = ch => spineU(ch, true) * fs + ls;
-    let chars = [...g.zh];
-    if (chars.reduce((n, ch) => n + adv(ch), 0) > room) { while (chars.length > 1 && chars.reduce((n, ch) => n + adv(ch), 0) + fs > room) chars.pop(); chars.push("…"); }
-    let cy = ty;
-    for (const ch of chars) {
-      const a = ch === "…" ? fs : adv(ch); cy += a / 2;
-      ctx.font = `900 ${fs}px ${CJK_CH.test(ch) || /[0-9A-Za-z]/.test(ch) ? '"Noto Serif TC"' : 'Cinzel,"Noto Serif TC"'}, serif`;
-      if (ROT.has(ch) || ch === "…") { ctx.save(); ctx.translate(x + W / 2, cy); ctx.rotate(Math.PI / 2); ctx.fillText(ch, 0, 0); ctx.restore(); }
-      else if (ch !== " ") ctx.fillText(ch, x + W / 2, cy);
-      cy += a / 2;
+  ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.font = `900 ${fs}px "Noto Serif TC", serif`;
+  let cy = ty;
+  for (const sg of tt.segs) {
+    if (sg.k === "side") {
+      // 整行躺著寫：轉 90 度，一個字一個字畫（每個字後面多 1px 字距，跟網頁一樣）
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate(Math.PI / 2); ctx.textAlign = "left";
+      const g2 = ctx.createLinearGradient(0, -W / 2, 0, W / 2); [[0, "#9c7023"], [.4, "#d9ad45"], [.55, "#f7e7a6"], [1, "#b8862b"]].forEach(([o, col]) => g2.addColorStop(o, col));
+      ctx.fillStyle = g2; let px = 0; for (const ch of sg.t) { ctx.fillText(ch, px, 0); px += ctx.measureText(ch).width + ls; }
+      ctx.restore(); cy += px; continue;
     }
-  } else {
-    ctx.font = `900 ${fs}px Cinzel,"Noto Serif TC",serif`;
-    let t = g.zh; while (t.length > 1 && ctx.measureText(t).width + ls * t.length > room) t = t.slice(0, -2) + "…";
-    ctx.save(); ctx.translate(x + W / 2, ty); ctx.rotate(Math.PI / 2); ctx.textAlign = "left";
-    const g2 = ctx.createLinearGradient(0, -W / 2, 0, W / 2); [[0, "#9c7023"], [.4, "#d9ad45"], [.55, "#f7e7a6"], [1, "#b8862b"]].forEach(([o, col]) => g2.addColorStop(o, col));
-    ctx.fillStyle = g2; ctx.fillText(t, 0, 0); ctx.restore();
+    const a = (sg.t === " " ? .3 : 1) * fs + ls, my = cy + (a - ls) / 2;
+    if (sg.k === "tcy") { const tw = ctx.measureText(sg.t).width, sx = Math.min(1, fs * .95 / tw); ctx.save(); ctx.translate(cx, my); ctx.scale(sx, 1); ctx.fillText(sg.t, 0, 0); ctx.restore(); }
+    else if (ROT.has(sg.t) || sg.t === "…") { ctx.save(); ctx.translate(cx, my); ctx.rotate(Math.PI / 2); ctx.fillText(sg.t, 0, 0); ctx.restore(); }
+    else if (sg.t !== " ") ctx.fillText(sg.t, cx, my);
+    cy += a;
   }
   ctx.restore();
 }

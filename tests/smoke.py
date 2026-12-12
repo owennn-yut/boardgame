@@ -275,6 +275,21 @@ with server() as url, sync_playwright() as p:
     shelf = lambda: pg.evaluate("window.BGB_MOCK.get('shelves','u-me')") or {}
     ck(pg.is_checked("#shPub") and "朋友在「朋友」分頁看得到" in pg.inner_text("#shelf .shfoot"), "書櫃的「開放給朋友看」預設打勾")
     ck(shelf().get("open") is True and shelf().get("played") == order() and shelf().get("want") == ["orloj"], "開放時，書櫃上的順序存進 shelves", shelf())
+    # 書背的字統一：同一個字級、每本的第一個字都從書背頂端往下同一個位置開始；兩位數以內的數字橫著併成一格；太長的用「…」
+    pg.evaluate("""async () => { const s = window.BGB_MOCK._store, now = Date.now();
+      const mk = (id, o) => { s['users/u-me/games/' + id] = Object.assign({tags:[], played:true, plays:1, last:'', want:false, rating:null, note:'', own:'', price:null, bought:'', shop:'', budget:null, prio:2, added:now, upd:now, cover:''}, o); };
+      mk('c-p12', {zh:'12個人的超級派對大亂鬥', time:15, wt:1, rating:3}); mk('c-en', {zh:'Hues and Cues', time:30, wt:1.2});
+      await window.BGB_MOCK.commit([]); }""")
+    pg.wait_for_timeout(400)
+    sp = pg.evaluate("""[...document.querySelectorAll('#shelf .bk')].map(b => { const t = b.querySelector('.t'), r = document.createRange(), n = t.firstChild.firstChild || t.firstChild;
+      r.setStart(n, 0); r.setEnd(n, 1); return {fs: getComputedStyle(t).fontSize, top: Math.round(r.getBoundingClientRect().top - b.getBoundingClientRect().top), tx: t.textContent, fit: t.scrollHeight <= t.clientHeight + 1}; })""")
+    ck(len({x["fs"] for x in sp}) == 1 and sp[0]["fs"] == "13px", "書背的字都一樣大（13px）", {x["fs"] for x in sp})
+    ck(max(x["top"] for x in sp) - min(x["top"] for x in sp) <= 3, "每本書名都從書背上同一個位置開始", [x["top"] for x in sp])
+    p12 = next(x for x in sp if x["tx"].startswith("12"))
+    ck(pg.locator("#shelf .bk[data-open='c-p12'] .tcy").inner_text() == "12" and p12["tx"].endswith("…") and all(x["fit"] for x in sp), "兩位數橫著併成一格，太長的用「…」而且都放得下", p12["tx"])
+    pg.click("#shImg"); pg.wait_for_timeout(2500)
+    ck(pg.evaluate("document.getElementById('shPic').naturalWidth") == 1080, "書櫃存成圖片還是正常")
+    pg.click("#imgD [data-close]"); pg.wait_for_timeout(200)
     pg.click("[data-arr=played]"); pg.click("[data-sort=name]"); pg.click("[data-arrok]"); pg.wait_for_timeout(300)
     ck(shelf().get("played") == order() and order()[0] != "terraforming-mars", "整理完成馬上同步，朋友看到的順序跟著改", [order(), shelf().get("played")])
     pg.evaluate("location.hash='friends'"); pg.wait_for_timeout(400)
