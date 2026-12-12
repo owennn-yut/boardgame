@@ -53,6 +53,13 @@ with server() as url, sync_playwright() as p:
     # 每場紀錄
     pg.click("#firstList [data-memo]"); pg.keyboard.type("我 82 分，走時間軸")
     pg.click("#logAdd"); pg.wait_for_timeout(100)
+    # 地點選單和「＋ 其他地點」都寫「個人」，不寫「家裡」
+    groups = pg.evaluate("[...document.querySelectorAll('#logList .lp optgroup')].map(g => g.label)")
+    ck("家裡" not in groups and "個人" in groups, "地點選單分組寫「個人」不寫「家裡」", groups)
+    pg.select_option("#logList .lp", "new"); pg.wait_for_timeout(100)
+    segs = pg.locator("#logList .nwp [data-w]").all_inner_texts()
+    ck(segs == ["桌遊店", "個人"], "其他地點的類型是桌遊店／個人", segs)
+    pg.select_option("#logList .lp", ""); pg.wait_for_timeout(100)
     pg.click("#logList [data-memo]"); pg.keyboard.type("太晚蓋塔")
     pg.click("#edF button[type=submit]"); pg.wait_for_timeout(500)
     d = pg.evaluate("window.BGB_MOCK.get('users','u-me','games','orloj')")

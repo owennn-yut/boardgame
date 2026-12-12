@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "147";
+const APP_VERSION = "148";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -157,7 +157,7 @@ const bggOf = id => { const b = BGG[id]; return b ? {bggId:b[0], bggRating:b[1],
 
 const validCover = x => typeof x === "string" && ((x.length < 200000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(x)) || (x.length < 1000 && /^https:\/\/[^\s"'<>]+$/.test(x))) ? x : "";
 const s0 = (x, m) => typeof x === "string" ? x.slice(0, m || 200) : "";
-const WHERE = {shop:"桌遊店", home:"家裡"};
+const WHERE = {shop:"桌遊店", home:"個人"};
 // 管理者整理過的桌遊店名字（places/{id}：f＝記錄裡的寫法，t＝大家看到的名字，h＝不顯示）。
 // 只換畫面上的名字，不改任何人的記錄；拿掉那筆就恢復原樣
 let PL = new Map();
@@ -185,7 +185,7 @@ function avail0(a){
     .filter(x => { if (!x.n) return false; const k = x.w + "|" + (x.w === "home" ? x.n.replace(/家$/, "") : x.n).toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 30);
 }
 const availText = x => x.w === "home" ? x.n.replace(/家$/, "") + "有" : shopCanon(x.n);
-const placeText = x => x.w === "shop" ? (x.n ? shopCanon(x.n) || x.n : "桌遊店") : x.w === "home" ? (x.n ? (/家$/.test(x.n) ? x.n : x.n + "家") : "家裡") : x.n;
+const placeText = x => x.w === "shop" ? (x.n ? shopCanon(x.n) || x.n : "桌遊店") : x.w === "home" ? (x.n ? (/家$/.test(x.n) ? x.n : x.n + "家") : "個人") : x.n;
 function rate0(x){ let r = numv(x); if (r !== null){ r = Math.round(r*2)/2; if (r < .5 || r > 5) r = null; } return r; }
 function norm(v){
   v = v && typeof v === "object" ? v : {};
@@ -2653,7 +2653,7 @@ const CNT_OPTS = c => `<option value="0"${c === 0 ? " selected" : ""}>n</option>
 let edLog = [], edFirstE = {d:"", w:"", n:"", c:1};
 // 一筆遊玩：日期、地點、場數（n＝不可考），每一項都可以不填。
 // 「這次在哪裡玩」和「這款在哪裡有」是兩件事：地點選單先列這款玩得到的地方（x.p 指向 edAvail 那一筆，改名會跟著變），
-// 再列我家、去過的桌遊店和朋友家（edKnown），最後「＋ 其他地點」直接輸入（x.nw）。選後兩種不會加進「哪裡玩得到」
+// 再分「個人」（我家、朋友家）和去過的桌遊店（edKnown），最後「＋ 其他地點」直接輸入（x.nw）。選後兩種不會加進「哪裡玩得到」
 let edKnown = [];
 const ME_HOME = {w:"home", n:"我"};
 function knownPlaces(){
@@ -2680,7 +2680,7 @@ function placeOpts(x){
   const grp = (label, L) => L.length ? `<optgroup label="${label}">${L.join("")}</optgroup>` : "";
   return o("", "地點")
     + grp("這款玩得到", av.map(([a, i]) => o("a" + i, placeText(a))))
-    + grp("家裡", kn.filter(([y]) => y.w === "home").map(([y, i]) => o("k" + i, placeText(y))))
+    + grp("個人", kn.filter(([y]) => y.w === "home").map(([y, i]) => o("k" + i, placeText(y))))
     + grp("桌遊店", kn.filter(([y]) => y.w === "shop").map(([y, i]) => o("k" + i, placeText(y))))
     + grp("其他", kn.filter(([y]) => y.w !== "home" && y.w !== "shop").map(([y, i]) => o("k" + i, placeText(y))))
     + o("new", "＋ 其他地點…");
@@ -2688,7 +2688,7 @@ function placeOpts(x){
 const rowOut = x => { const a = x.p ? (x.p.n.trim() ? {w:x.p.w, n:x.p.n.trim()} : {w:"", n:""}) : x.nw && !x.n.trim() ? {w:"", n:""} : {w:x.w, n:x.n.trim()}; return Object.assign({d:x.d, c:x.c}, a, x.f ? {f:1} : {}, (x.m || "").trim() ? {m:x.m.trim()} : {}); };
 const rowOf = k => k === "f" ? edFirstE : edLog[+k];
 const LPH = {shop:"店家名稱", home:"誰家？例如：阿肯"};
-const newPlaceHTML = x => x.nw ? `<span class="nwp"><span class="seg3" role="group" aria-label="地點類型">${Object.entries({shop:"桌遊店", home:"家裡"}).map(([k, t]) => `<button type="button" data-w="${k}" aria-pressed="${x.w === k}">${t}</button>`).join("")}</span><input class="ln" value="${esc(x.n)}" list="${x.w === "home" ? "dl-home" : "dl-shop"}" placeholder="${LPH[x.w] || LPH.shop}" aria-label="${LPH[x.w] || LPH.shop}" autocomplete="off" autocorrect="off" spellcheck="false"></span>` : "";
+const newPlaceHTML = x => x.nw ? `<span class="nwp"><span class="seg3" role="group" aria-label="地點類型">${Object.entries(WHERE).map(([k, t]) => `<button type="button" data-w="${k}" aria-pressed="${x.w === k}">${t}</button>`).join("")}</span><input class="ln" value="${esc(x.n)}" list="${x.w === "home" ? "dl-home" : "dl-shop"}" placeholder="${LPH[x.w] || LPH.shop}" aria-label="${LPH[x.w] || LPH.shop}" autocomplete="off" autocorrect="off" spellcheck="false"></span>` : "";
 const memoOn = x => !!(x.mo || (x.m || "").trim());
 const rowHTML = (x, key, del) => `<li class="lr plr${del ? "" : " nodel"}${x.nw ? " nw" : ""}${memoOn(x) ? " mo" : ""}" data-i="${key}"><span class="ldw${x.d ? " has" : ""}"><input type="date" class="ld" value="${esc(x.d)}" aria-label="日期"><button type="button" class="clr" data-clr="d" aria-label="清除日期">×</button></span><select class="lp${placeOn(x) || x.nw ? " on" : ""}" aria-label="地點">${placeOpts(x)}</select>${newPlaceHTML(x)}<span class="cnt"><select class="cn" aria-label="這次玩了幾場（n＝不可考）">${CNT_OPTS(x.c === 0 ? 0 : x.c || 1)}</select>場</span>${del ? `<button type="button" class="lx" aria-label="刪除這筆">×</button>` : ""}${memoOn(x) ? `<textarea class="lm" rows="2" maxlength="${MEMO_MAX}" placeholder="分數、角色、這場的策略…（只有你看得到）" aria-label="這次的紀錄">${esc(x.m || "")}</textarea>` : `<button type="button" class="mb" data-memo aria-label="寫這次的紀錄（分數、角色、策略）">紀錄</button>`}</li>`;
 function refreshPlaceSelects(){
