@@ -1,5 +1,5 @@
 """主要功能的冒煙測試：python3 tests/smoke.py（需要 Python 的 playwright）。
-登入、記錄一款遊戲（評分區間、每場紀錄、還想再玩）、心得排序與分頁、遊戲幫手（起始玩家、計分板）、排名圖、書櫃開放給朋友看、管理者整理桌遊店、使用說明。"""
+登入、記錄一款遊戲（評分區間、每場紀錄、想再玩）、想玩和想再玩分開、心得排序與分頁、遊戲幫手（起始玩家、計分板）、排名圖、書櫃開放給朋友看、管理者整理桌遊店、使用說明。"""
 import json, sys
 from playwright.sync_api import sync_playwright
 from helpers import server, launch, page, sign_in, Check, ROOT
@@ -31,12 +31,12 @@ with server() as url, sync_playwright() as p:
     sign_in(pg, url, "all")
     ck(pg.locator("#grid [data-open]").count() == 8, "全部分頁列出 8 款")
 
-    # 還想再玩：改成玩過了預設不勾，位置在第一次玩下面
+    # 想再玩：改成玩過了預設不勾，位置在第一次玩下面
     pg.click("#grid [data-open='orloj']"); pg.wait_for_timeout(400)
     ck(pg.is_checked("#f-want"), "天文鐘原本在想玩")
     pg.click("label.tog:has(input[name=pl][value=yes]) span"); pg.wait_for_timeout(150)
-    ck(not pg.is_checked("#f-want"), "改成玩過了，還想再玩預設不勾")
-    ck(pg.evaluate("document.querySelector('.wantr').nextElementSibling.classList.contains('rh')"), "還想再玩在我的評分上面")
+    ck(not pg.is_checked("#f-want"), "改成玩過了，想再玩預設不勾")
+    ck(pg.evaluate("document.querySelector('.wantr').nextElementSibling.classList.contains('rh')"), "想再玩在我的評分上面")
     pg.click("label.tog:has(input[name=fp][value=first]) span"); pg.wait_for_timeout(150)
 
     # 評分區間
@@ -56,7 +56,7 @@ with server() as url, sync_playwright() as p:
     pg.click("#edF button[type=submit]"); pg.wait_for_timeout(500)
     d = pg.evaluate("window.BGB_MOCK.get('users','u-me','games','orloj')")
     ck([x.get("m") for x in d["log"]] == ["我 82 分，走時間軸", "太晚蓋塔"], "每場紀錄存進自己的記錄", [x.get("m") for x in d["log"]])
-    ck(not d.get("want"), "沒勾還想再玩，就離開想玩")
+    ck(not d.get("want"), "沒勾想再玩，就離開想玩")
     r = pg.evaluate("window.BGB_MOCK.get('reviews','orloj__u-me')")
     ck("時間軸" not in json.dumps(r, ensure_ascii=False), "紀錄不會出現在公開的心得")
     ck(bool(r.get("at")), "新的心得有第一次寫下的時間")
@@ -260,6 +260,44 @@ with server() as url, sync_playwright() as p:
     li = pg.locator(".pc li:has(button[data-game='bgg-436205'])")
     src = li.locator(".cover img").get_attribute("src") if li.locator(".cover img").count() else ""
     ck(li.count() == 1 and "朋友說這裡有" in li.inner_text() and "pic8814760" in (src or "") and li.locator(".cover.pic").count() == 1, "地點頁：朋友提到的遊戲有 BGG 封面", [li.count(), src])
+    pg.context.close()
+
+    # 想玩和想再玩分開（v136）：想玩＝還沒玩過、想玩；想再玩＝玩過了、還想再玩。書櫃的想玩只放還沒玩過的；朋友那邊以還沒玩過的想玩為主
+    pg = page(br, flags="window.__SEED=1;window.__FSHELF=1", errors=errs)
+    sign_in(pg, url, "wantplay"); pg.wait_for_timeout(600)
+    pg.evaluate("""async () => { const s = window.BGB_MOCK._store;
+      s['users/u-me/games/codenames'].want = true;                    // 我玩過機密代號、還想再玩
+      s['reviews/terraforming-mars__u-amy'].want = true;              // 小美玩過殖民火星、還想再玩
+      s['reviews/azul__u-ken'] = {gameId:'azul', uid:'u-ken', zh:'花磚物語', en:'Azul', rating:null, note:'', tags:[], played:false, want:true, upd:1};
+      s['shelves/u-amy'].want = ['orloj', 'terraforming-mars', 'c-xyz', 'wingspan'];   // 舊版同步的想玩混了玩過的
+      await window.BGB_MOCK.commit([]); }""")
+    pg.wait_for_timeout(500)
+    sub = pg.evaluate("[...document.querySelectorAll('#subt a')].map(a => a.textContent)")
+    ck(sub == ["玩過5", "想玩1", "想再玩1"], "遊玩分成玩過、想玩、想再玩三個小分頁", sub)
+    ids = lambda: pg.evaluate("[...document.querySelectorAll('#grid .card')].map(c => c.dataset.open)")
+    ck(ids() == ["orloj"], "想玩只列還沒玩過的", ids())
+    pg.click("#subt a[href='#again']"); pg.wait_for_timeout(300)
+    ck(ids() == ["codenames"] and "想再玩" in pg.inner_text("#grid .card") and pg.input_value("#fs") == "rate", "想再玩列玩過、還想再玩的（照評分排）", ids())
+    pg.click("#tabs a[href='#home']"); pg.wait_for_timeout(300)
+    pg.click("#tabs a[href='#again']"); pg.wait_for_timeout(300)
+    ck(pg.evaluate("location.hash") == "#again", "回到遊玩記得上次看的想再玩")
+    pg.evaluate("location.hash='home'"); pg.wait_for_timeout(2600)
+    ck(pg.evaluate("[...document.querySelectorAll('#shelf .rshelf')[1].children].map(b => b.dataset.open)") == ["orloj"], "書櫃想玩那排只放還沒玩過的（想再玩的在玩過那排）")
+    ck(pg.evaluate("window.BGB_MOCK.get('shelves','u-me')").get("want") == ["orloj"], "同步給朋友的想玩也只有還沒玩過的")
+    pg.evaluate("location.hash='fs/u-amy'"); pg.wait_for_timeout(500)
+    fw = pg.evaluate("[...document.querySelectorAll('.fshv .rshelf')[1].children].map(b => b.dataset.game)")
+    ck(fw == ["orloj", "c-xyz", "wingspan"], "朋友的書櫃：想玩拿掉他玩過的（舊版同步的也是）", fw)
+    pg.evaluate("location.hash='friends'"); pg.wait_for_timeout(500)
+    amy = pg.inner_text(".fsh[href='#fs/u-amy']")
+    ck("想玩 3" in amy, "朋友名單的想玩只算還沒玩過的", amy)
+    mw = pg.evaluate("[...document.querySelectorAll('.panel')].find(p => p.querySelector('h2').textContent.startsWith('最多人想玩')).innerText")
+    ck("殖民火星" not in mw and "花磚物語" in mw and "1 人想玩" in mw, "最多人想玩只算還沒玩過的", mw)
+    pg.evaluate("location.hash='all'"); pg.wait_for_timeout(300)
+    pg.click("#grid [data-open='terraforming-mars']"); pg.wait_for_timeout(500)
+    ck("1 人想再玩" in pg.inner_text("#comm .ch"), "遊戲頁另外寫幾人想再玩", pg.inner_text("#comm .ch"))
+    pg.click("#ed .df [data-close]"); pg.wait_for_timeout(300)
+    pg.click("#grid [data-open='codenames']"); pg.wait_for_timeout(500)
+    ck(pg.is_checked("#f-want") and pg.inner_text("#f-wantL") == "想再玩", "玩過的遊戲勾的是「想再玩」")
     pg.context.close()
 
     # 還沒用新版打開過網站的朋友（沒有 shelves）：書櫃先照公開記錄排，寫出順序是暫時的

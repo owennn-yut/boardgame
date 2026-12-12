@@ -4,7 +4,7 @@ from playwright.sync_api import sync_playwright
 from helpers import server, launch, page, sign_in, Check
 
 WIDTHS = [360, 375, 390, 402, 430]
-VIEWS = ["home", "all", "played", "wantplay", "owned", "wish", "places", "friends", "fs/u-amy", "tools", "tier"]
+VIEWS = ["home", "all", "played", "wantplay", "again", "owned", "wish", "places", "friends", "fs/u-amy", "tools", "tier"]
 SCAN = """(sel => { const W = document.documentElement.clientWidth, name = e => e.id ? '#' + e.id : e.tagName.toLowerCase() + '.' + [...e.classList].join('.');
   const out = [], tracks = [];
   for (const e of document.querySelectorAll(sel)) {
