@@ -4,6 +4,7 @@
 //   window.__MANYREV = 1   另外放 37 則別人的心得（測心得分頁）
 //   window.__UID = 'u-x'   用別的帳號登入（新朋友）
 //   window.__ADMIN = 1     u-me 可以刪共用遊戲
+//   window.__CUSTOM = 1    小美手動新增的「Got Five」（BGG 上有：五猜繽紛 453526，測管理者連到 BGG）和阿肯的「家庭自創卡牌」
 //   window.__FAIL = 'auth/xxx'  Google 登入失敗
 //   window.__FSHELF = 1    小美多玩過幾款、書櫃有自己排的順序（測朋友的書櫃）
 // 讀資料：await window.BGB_MOCK.get('users','u-me','games','orloj')
@@ -25,6 +26,13 @@ window.BGB_MOCK = (() => {
 
   const mk = (id, o) => { store['users/u-me/games/' + id] = Object.assign({tags: [], played: false, plays: null, last: '', want: false, rating: null, note: '', own: '', price: null, bought: '', shop: '', budget: null, prio: 2, added: now, upd: now, cover: ''}, o); };
   if (window.__MANYREV) for (let i = 0; i < 37; i++) { store['profiles/u-p' + i] = {name: '玩家' + i, created: 1, upd: 1}; store['reviews/barrage__u-p' + i] = {gameId: 'barrage', uid: 'u-p' + i, zh: '強國爭壩', en: 'Barrage', rating: 1 + (i % 9) / 2, note: '第 ' + i + ' 則心得', tags: [], played: true, want: false, upd: now - 100000 - i * 1000}; }
+  if (window.__CUSTOM) {
+    store['games/c-mgotfive'] = {zh: 'Got Five', en: '', year: null, pmin: 3, pmax: 6, time: 20, wt: null, cover: '', desc: '猜數字的派對遊戲', by: 'u-amy', eby: 'u-amy', eupd: now - 86400000};
+    store['reviews/c-mgotfive__u-amy'] = {gameId: 'c-mgotfive', uid: 'u-amy', zh: 'Got Five', en: '', rating: 4, note: '五個人玩最熱鬧', tags: [], played: true, want: false, upd: now - 86400000, at: now - 86400000};
+    store['games/c-nfamily'] = {zh: '家庭自創卡牌', en: '', year: null, pmin: 2, pmax: 4, time: 15, wt: null, by: 'u-ken'};
+    store['users/u-me/games/c-mgotfive'] = {zh: 'Got Five', en: '', tags: [], played: true, plays: 2, last: '', want: false, rating: 3.5, note: '我的心得', own: '', price: null, bought: '', shop: '', budget: null, prio: 2, added: now, upd: now, cover: ''};
+    store['reviews/c-mgotfive__u-me'] = {gameId: 'c-mgotfive', uid: 'u-me', zh: 'Got Five', en: '', rating: 3.5, note: '我的心得', tags: [], played: true, want: false, upd: now, at: now};
+  }
   if (window.__FSHELF) {
     const fr = (id, zh, o) => { store['reviews/' + id + '__u-amy'] = Object.assign({gameId: id, uid: 'u-amy', zh, en: '', rating: null, note: '', tags: [], played: true, want: false, upd: now - 50000}, o); };
     fr('codenames', '機密代號', {rating: 3.5}); fr('azul', '花磚物語', {rating: 4}); fr('terraforming-mars', '殖民火星', {}); fr('orloj', '天文鐘', {played: false, want: true});
@@ -61,6 +69,14 @@ window.BGB_MOCK = (() => {
         if (o.t === 'del' && p.startsWith('reviews/') && !p.endsWith('__' + user.uid)) throw Object.assign(new Error('perm'), {code: 'permission-denied'});
         const adm = (window.BGB_MOCK.admins || []).includes(user.uid), perm = () => { throw Object.assign(new Error('perm'), {code: 'permission-denied'}); };
         if (p.startsWith('config/') && !adm) perm();
+        // games：欄位要在 validGame 的名單裡；fix（管理者固定的欄位，含連到 BGG 的 bggId）和 fix 裡的欄位只有管理者能改
+        if (o.t === 'set' && p.startsWith('games/')) {
+          const GK = ['zh', 'en', 'year', 'pmin', 'pmax', 'best', 'best2', 'time', 'wt', 'cats', 'mechs', 'cover', 'desc', 'bggId', 'fix', 'by', 'eby', 'eupd'], old = store[p];
+          if (Object.keys(o.data).some(k => !GK.includes(k))) perm();
+          if (!adm && !old && (o.data.fix || []).length) perm();
+          const same = k => (k in old) === (k in o.data) && JSON.stringify(old[k]) === JSON.stringify(o.data[k]);
+          if (!adm && old && [...(old.fix || []), 'fix'].some(k => !same(k))) perm();
+        }
         if (p.startsWith('shelves/') && p !== 'shelves/' + user.uid) perm();
         if (p.startsWith('members/') && !adm && (o.t !== 'set' || p !== 'members/' + user.uid || !store['config/invite'] || o.data.code !== store['config/invite'].code)) perm();
       }

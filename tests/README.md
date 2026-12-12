@@ -12,7 +12,7 @@
 在 repo 根目錄：
 
 ```
-python3 tests/smoke.py      # 主要功能：記錄遊戲、評分區間、每場紀錄、心得排序與分頁、遊戲幫手（起始玩家、計分板）、排名圖、BGG 補資料排隊、說明
+python3 tests/smoke.py      # 主要功能：記錄遊戲、評分區間、每場紀錄、心得排序與分頁、遊戲幫手（起始玩家、計分板）、排名圖、BGG 補資料排隊、管理者把手動新增的遊戲連到 BGG、說明
 python3 tests/overflow.py   # 360–430 寬的手機上，每個分頁（含遊戲頁、計分板、排名圖）有沒有東西超出畫面或多出左右滑的區塊
 ```
 
@@ -20,7 +20,7 @@ python3 tests/overflow.py   # 360–430 寬的手機上，每個分頁（含遊�
 
 ## 檔案
 
-- `mock.js`：假的 Firebase，在 app.js 之前注入。開關寫在檔案開頭（`__SEED`、`__MANYREV`、`__UID`、`__ADMIN`、`__FAIL`），用 `window.BGB_MOCK.get(...)` 讀存進去的資料
+- `mock.js`：假的 Firebase，在 app.js 之前注入。開關寫在檔案開頭（`__SEED`、`__MANYREV`、`__UID`、`__ADMIN`、`__FAIL`、`__FSHELF`、`__CUSTOM`），用 `window.BGB_MOCK.get(...)` 讀存進去的資料
 - `helpers.py`：開伺服器、開好注入 mock 的分頁、模擬 BGG 封面、PASS/FAIL 清單
 - 測試環境連不到 BGG 圖片和 Google 字型，封面會換成單色圖、字型用系統預設，所以截圖的字寬和真的手機可能差一點
 

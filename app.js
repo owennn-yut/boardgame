@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "126";
+const APP_VERSION = "127";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -79,8 +79,17 @@ let BGG_DATE = "2026/12/7";
 const BGG = {"terraforming-mars":[167791, 8.33, 9, 116147],"gaia-project":[220308, 8.35, 13, 32182],"barrage":[251247, 8.13, 38, 22618],"brass-birmingham":[224517, 8.56, 1, 61369],"orloj":[429405, 7.93, 878, 2621],"ark-nova":[342942, 8.54, 2, 64425],"nucleum":[396790, 8.11, 128, 9346],"lisboa":[161533, 8.16, 71, 13276],"seti-search-for-extraterrestrial-intelligence":[418059, 8.41, 14, 23568],"endeavor-deep-sea":[367966, 8.2, 62, 12527],"terra-mystica":[120677, 8.03, 36, 51649],"agricola":[31260, 7.85, 66, 77607],"a-feast-for-odin":[177736, 8.16, 26, 34589],"great-western-trail":[193738, 8.14, 21, 44363],"through-the-ages-a-new-story-of-civilization":[182028, 8.24, 19, 35395],"power-grid":[2651, 7.8, 76, 70466],"puerto-rico":[3076, 7.9, 58, 75078],"concordia":[124361, 8.07, 30, 46878],"the-castles-of-burgundy":[84876, 8.16, 17, 71198],"scythe":[169786, 8.09, 27, 95410],"root":[237182, 8.07, 34, 67294],"dune-imperium":[316554, 8.41, 6, 60752],"lost-ruins-of-arnak":[312484, 8.09, 29, 59909],"spirit-island":[162886, 8.34, 11, 65723],"gloomhaven":[174430, 8.53, 4, 68095],"eclipse-second-dawn-for-the-galaxy":[246900, 8.38, 23, 18180],"twilight-struggle":[12333, 8.22, 16, 52715],"hansa-teutonica":[43015, 7.76, 146, 17753],"stone-age":[34635, 7.51, 191, 56547],"wingspan":[266192, 7.99, 40, 117124],"7-wonders":[68448, 7.66, 118, 114459],"7-wonders-duel":[173346, 8.07, 24, 111709],"dominion":[36218, 7.6, 147, 97947],"catan":[13, 7.09, 623, 145850],"carcassonne":[822, 7.42, 240, 142730],"ticket-to-ride":[9209, 7.38, 264, 100269],"splendor":[148228, 7.42, 245, 92505],"splendor-duel":[364073, 7.88, 110, 21268],"azul":[230802, 7.71, 101, 112550],"pandemic":[30549, 7.51, 176, 137138],"cartographers":[263918, 7.54, 187, 37466],"patchwork":[163412, 7.57, 150, 75638],"lost-cities":[50, 7.26, 351, 51921],"machi-koro":[143884, 6.59, 1419, 36477],"kingdomino":[204583, 7.29, 337, 54204],"sushi-go":[133473, 6.98, 667, 53636],"citadels":[478, 7.05, 594, 57683],"coup":[131357, 6.97, 729, 53488],"love-letter":[129622, 7.23, 377, 72699],"hanabi":[98778, 7.03, 606, 53519],"the-crew-the-quest-for-planet-nine":[284083, 7.74, 98, 49950],"codenames":[178900, 7.52, 162, 106749],"decrypto":[225694, 7.76, 116, 28575],"the-resistance-avalon":[128882, 7.49, 241, 37329],"one-night-ultimate-werewolf":[147949, 7.03, 698, 31627],"dixit":[39856, 7.18, 444, 72758],"saboteur":[9220, 6.54, 1583, 37224],"incan-gold":[15512, 6.85, 909, 24823],"6-nimmt":[432, 6.99, 672, 33444],"halli-galli":[2944, 5.8, 8129, 3828],"coda":[8946, 6.13, 5102, 2366],"rummikub":[811, 6.54, 1741, 22776],"exploding-kittens":[172225, 6.07, 4077, 43225],"deception-murder-in-hong-kong":[156129, 7.41, 303, 25698],"cluedo":[1294, 5.69, 11096, 22958],"orapa-mine":[424152, 7.52, 1443, 2231],"orapa-space":[448740, 7.95, 3097, 658],"orapa-221b":[482386, 0, 0, 0]};
 // 早期記錄的一些遊戲用英文代號當編號（例如 terraforming-mars，見 const BGG），BGG 編號對到這些代號時沿用舊編號，大家的評分才接得上
 const LEGACY = Object.fromEntries(Object.entries(BGG).map(([s, b]) => [b[0], s]));
-const gidOf = bid => LEGACY[bid] || "bgg-" + bid;
+// 管理者把朋友手動新增的遊戲（c-）連到 BGG 上的同一款：games/{c-id} 寫上 bggId，fix 裡放 "bggId" 鎖住（只有管理者能改，規則本來就擋）。
+// 遊戲 ID 不變，所以大家的評分、心得、遊玩記錄一筆都不用動；遊戲資料（封面、人數、時間…）改用 BGG 的。
+// C2B：c-id → BGG 編號；B2C：BGG 編號 → c-id（跟舊英文代號一樣，搜尋到 BGG 的那一款就對到這個 ID，遊戲庫裡不會重複）
+let C2B = {}, B2C = {};
+const linkBid = id => C2B[id] || 0;
+const gidOf = bid => LEGACY[bid] || B2C[bid] || "bgg-" + bid;
 const bidOf = id => BGG[id] ? BGG[id][0] : /^bgg-\d+$/.test(id) ? +id.slice(4) : (shared[id] && shared[id].bggId) || 0;
+// 讀 BGG 分片用的編號：bgg-編號，或管理者連到 BGG 的手動新增遊戲
+const bxBid = id => /^bgg-\d+$/.test(id) ? +id.slice(4) : linkBid(id);
+// 分片裡的一款 → BX 的格式；連到 BGG 的 c- 遊戲記下是哪個編號（_b），改連別款或取消連結時才知道要丟掉
+const bxOf = (d, id, b) => { const {d:_, ...x} = d; if (/^c-/.test(id)) x._b = b; return x; };
 // BGG 每週更新的資料：data/bgg.json 由 GitHub Actions 抓（BGG 規定要從伺服器呼叫並快取，token 不能放進網頁）。
 // 這些遊戲除了中文名，其他資料都用這份：年份、人數、時間、重度、最佳人數（玩家投票）、類型、機制、封面、評分和排名
 let BX = {}, BGG_LIVE = false;
@@ -91,15 +100,15 @@ Object.assign(BX, BXC);
 const BXasked = new Set();
 // quiet：只是要畫封面（例如地點頁裡朋友提到、我沒記錄的遊戲），沒有資料也不登記補資料
 function needBX(ids, quiet){
-  const L = ids.filter(id => /^bgg-/.test(id) && !BXasked.has(id)); if (!L.length) return;
+  const L = ids.filter(id => bxBid(id) && !BXasked.has(id)); if (!L.length) return;
   L.forEach(id => BXasked.add(id));
-  Promise.all(L.map(id => loadShard(+id.slice(4)).then(d => {
+  Promise.all(L.map(id => { const b = bxBid(id); return loadShard(b).then(d => {
     if (!d && quiet) { BXasked.delete(id); return false; }
-    if (!d) { const b = +id.slice(4); askBGG(b).catch(() => {}); watchPending(id, b); return false; }   // 還沒有資料：請 BGG 補，補好就自動換上
-    const {d:_, ...x} = d, was = JSON.stringify(BXC[id] || null);
+    if (!d) { askBGG(b).catch(() => {}); watchPending(id, b); return false; }   // 還沒有資料：請 BGG 補，補好就自動換上
+    const x = bxOf(d, id, b), was = JSON.stringify(BXC[id] || null);
     BX[id] = x; BXC[id] = x;
     return JSON.stringify(x) !== was;
-  }))).then(ch => {
+  }); })).then(ch => {
     if (!ch.some(Boolean)) return;
     try { localStorage.setItem("bggx.v1", JSON.stringify(BXC)); } catch (_) {}
     refresh();
@@ -185,7 +194,7 @@ function normMeta(v){
   const n = norm(v), list = a => Array.isArray(a) ? [...new Set(a.filter(x => typeof x === "string" && x).map(x => x.slice(0, 12)))].slice(0, 30) : [];
   let best = numv(v && v.best), best2 = numv(v && v.best2); if (best === null && best2 !== null) [best, best2] = [best2, null];
   if (best !== null && (best < 1 || best > 100)) best = null; if (best === null || best2 === null || best2 <= best || best2 > 100) best2 = null;
-  return {zh:n.zh,en:n.en,year:n.year,pmin:n.pmin,pmax:n.pmax,best,best2,time:n.time,wt:n.wt,cats:list(v && v.cats),mechs:list(v && v.mechs),cover:validCover(v && v.cover),desc:s0(v && v.desc,300).trim(),fix:Array.isArray(v && v.fix) ? [...new Set(v.fix.filter(k => FIXABLE.includes(k)))] : [],bggId:(() => { const b = numv(v && v.bggId); return b && b > 0 && b < 1e7 ? Math.round(b) : null; })(),by:s0(v&&v.by,128),eby:s0(v&&v.eby,128),eupd:numv(v&&v.eupd)||0};
+  return {zh:n.zh,en:n.en,year:n.year,pmin:n.pmin,pmax:n.pmax,best,best2,time:n.time,wt:n.wt,cats:list(v && v.cats),mechs:list(v && v.mechs),cover:validCover(v && v.cover),desc:s0(v && v.desc,300).trim(),fix:Array.isArray(v && v.fix) ? [...new Set(v.fix.filter(k => FIXABLE.includes(k) || k === "bggId"))] : [],bggId:(() => { const b = numv(v && v.bggId); return b && b > 0 && b < 1e7 ? Math.round(b) : null; })(),by:s0(v&&v.by,128),eby:s0(v&&v.eby,128),eupd:numv(v&&v.eupd)||0};
 }
 
 /* ---------- state ---------- */
@@ -193,7 +202,7 @@ let api = null, me = null, mine = {}, reviews = {}, profiles = {}, shared = {}, 
 let ready = {mine:false, rev:false}, online = false, view = "home", fl = {}, tt = null, subs = [];
 const CORE = ["zh","en","year","pmin","pmax","time","wt"];
 function core(id){ const s = CATI[id] || shared[id] || /^bgg-/.test(id) ? introFor(id) : null; const o = {}; if (s) CORE.forEach(k => { if (s[k] != null && s[k] !== "") o[k] = s[k]; }); return o; }
-const all = () => Object.keys(mine).map(id => { const o = Object.assign({id}, mine[id], core(id)); if (!o.cover && shared[id] && shared[id].cover) o.cover = shared[id].cover; if (!o.cover) o.cover = bxCover(id); return o; });
+const all = () => Object.keys(mine).map(id => { const o = Object.assign({id}, mine[id], core(id)); if (!o.cover && linkBid(id)) o.cover = (introFor(id) || {}).cover || ""; if (!o.cover && shared[id] && shared[id].cover) o.cover = shared[id].cover; if (!o.cover) o.cover = bxCover(id); return o; });
 // BGG 的類型、機制是英文，這裡只把 BGG 的分類名稱翻成中文；每款有哪些類型、機制都照 BGG
 const TZ = {
   // 類型
@@ -317,7 +326,7 @@ const amAdmin = () => !!(me && isAdmin(me.uid));
 // src：bgg＝BGG 上的遊戲（中文名大家可以改，其他資料照 BGG）、custom＝大家自己新增的（資料都是大家填的）
 function introFor(id){
   const s = shared[id] || {}, c = CATI[id];
-  if (BGG[id] || (/^bgg-/.test(id) && (shared[id] || BX[id]))) return bggView(id, s);
+  if (BGG[id] || (/^bgg-/.test(id) && (shared[id] || BX[id])) || linkBid(id)) return bggView(id, s);
   if (shared[id]) return Object.assign({id}, shared[id], {cats:tags0(shared[id].cats), mechs:tags0(shared[id].mechs), src:"custom"});
   if (c) return Object.assign({}, c, {src:"custom"});
   if (mine[id]) { const m = mine[id]; return {id, zh:m.zh, en:m.en, year:m.year, pmin:m.pmin, pmax:m.pmax, time:m.time, wt:m.wt, src:"custom", by:me && me.uid}; }
@@ -368,6 +377,20 @@ function buildComm(){
   }
   for (const g of Object.values(m)){ g.n = g.rs.length; g.avg = g.n ? g.rs.reduce((a,b)=>a+b,0)/g.n : null; g.list.sort((a,b)=>revT(b)-revT(a)); }
   COMM = m;
+}
+// 管理者連到 BGG 的手動新增遊戲（見 C2B）：共用遊戲資料有變就重算，回傳連結有沒有變
+function relink(){
+  const a = {}, b = {};
+  for (const [id, s] of Object.entries(shared)) if (/^c-/.test(id) && s.bggId) a[id] = s.bggId;
+  // 好幾款手動新增的都連到同一款 BGG：搜尋時對到最早新增的那款（c- 後面是新增時間，排序越前面越早）
+  for (const [id, x] of Object.entries(a)) if (!b[x] || id < b[x]) b[x] = id;
+  const ch = JSON.stringify(a) !== JSON.stringify(C2B);
+  C2B = a; B2C = b;
+  // 改連別款或取消連結：手機裡存的舊 BGG 資料不能再用
+  let drop = false;
+  for (const id of Object.keys(BX)) if (/^c-/.test(id) && BX[id]._b !== a[id]) { delete BX[id]; delete BXC[id]; BXasked.delete(id); drop = true; }
+  if (drop) try { localStorage.setItem("bggx.v1", JSON.stringify(BXC)); } catch (_) {}
+  return ch;
 }
 function metaFor(id){
   if (mine[id]) return mine[id];
@@ -420,6 +443,8 @@ const ownersOf = id => { const c = COMM[id]; return c && c.owners ? [...c.owners
 const hasOf = o => { const h = (o.avail || []).filter(x => x.w === "shop").map(x => x.n).slice(0, 10); return h.length ? {has:h} : {}; };
 // 有任何要給朋友看的東西，才寫公開的評分文件
 const isPub = o => !!(o.played || o.want || o.rating || o.note || o.own === "owned" || hasOf(o).has);
+// games/{id} 要存的內容（欄位要跟 firestore.rules 的 validGame 對得上）
+const gameDoc = (id, meta) => ({zh:meta.zh, en:meta.en, year:meta.year, pmin:meta.pmin, pmax:meta.pmax, best:meta.best, ...(meta.best2 ? {best2:meta.best2} : {}), time:meta.time, wt:meta.wt, cats:meta.cats, mechs:meta.mechs, cover:meta.cover, ...(meta.desc ? {desc:meta.desc} : {}), ...(meta.bggId ? {bggId:meta.bggId} : {}), ...(meta.fix && meta.fix.length ? {fix:meta.fix} : {}), by:(shared[id] && shared[id].by) || me.uid, eby:me.uid, eupd:Date.now()});
 function opsFor(id, o, meta){
   const ops = [{t:"set", p:["users", me.uid, "games", id], data:o}];
   const rid = id + "__" + me.uid;
@@ -429,7 +454,7 @@ function opsFor(id, o, meta){
   if (isPub(o))
     ops.push({t:"set", p:["reviews", rid], data:{gameId:id, uid:me.uid, zh:o.zh, en:o.en, rating:o.rating, note:o.note, tags:o.tags, played:o.played, want:o.want, upd:o.upd, ...(at ? {at} : {}), shops:shopsOf(o.log), ...hasOf(o), ...(o.own === "owned" ? {own:true} : {})}});
   else if (reviews[rid]) ops.push({t:"del", p:["reviews", rid]});
-  if (meta) ops.push({t:"set", p:["games", id], data:{zh:meta.zh, en:meta.en, year:meta.year, pmin:meta.pmin, pmax:meta.pmax, best:meta.best, ...(meta.best2 ? {best2:meta.best2} : {}), time:meta.time, wt:meta.wt, cats:meta.cats, mechs:meta.mechs, cover:meta.cover, ...(meta.desc ? {desc:meta.desc} : {}), ...(meta.bggId ? {bggId:meta.bggId} : {}), ...(meta.fix && meta.fix.length ? {fix:meta.fix} : {}), by:(shared[id] && shared[id].by) || me.uid, eby:me.uid, eupd:Date.now()}});
+  if (meta) ops.push({t:"set", p:["games", id], data:gameDoc(id, meta)});
   else if (id.startsWith("c-") && !shared[id] && !COMM[id])
     ops.push({t:"set", p:["games", id], data:{zh:o.zh, en:o.en, year:o.year, pmin:o.pmin, pmax:o.pmax, time:o.time, wt:o.wt, by:me.uid, eby:me.uid, eupd:Date.now()}});
   return ops;
@@ -1567,7 +1592,7 @@ function tileHTML(g, sz, pool){
 const tierQ = () => normQ((($("#tQ") || {}).value || "").trim());
 const tierHit = (g, q) => normQ(g.zh).includes(q) || normQ(g.en).includes(q);
 // 遊戲庫的遊戲（還沒記錄過）：lib 標記，只在搜尋時列出；排上去以後名字和封面記在 TIER.x
-const libCover = id => { const it = introFor(id) || {}, b = bidOf(id); return (shared[id] && validCover(shared[id].cover)) || validCover(it.cover) || bxCover(id) || (b && THUMB[b]) || ""; };
+const libCover = id => { const it = introFor(id) || {}, b = bidOf(id); return (!linkBid(id) && shared[id] && validCover(shared[id].cover)) || validCover(it.cover) || bxCover(id) || (b && THUMB[b]) || ""; };
 function libTG(id, zh, cover){
   if (mine[id]) return tierG[id];
   const g = tierG[id] && tierG[id].lib ? tierG[id] : (tierG[id] = {id, zh:zh || id, en:"", lib:true, cover:""});
@@ -1949,12 +1974,15 @@ function renderIntro(){
   const admin = me && isAdmin(me.uid);
   const btns = (canEditIntro && $("#introEdit").hidden ? '<button type="button" class="lnk" id="introEditBtn">編輯遊戲資料</button>' : "")
     + (admin && t.src === "bgg" && t.bggId ? (FORCED.has(t.bggId) ? '<button type="button" class="lnk ok" disabled>✓ 已登記重新抓資料</button>' : '<button type="button" class="lnk" id="introBggBtn">從 BGG 重新抓資料</button>') : "")
+    // 朋友手動新增的遊戲：管理者找到 BGG 上的同一款就連過去（遊戲資料改用 BGG 的，大家的評分、記錄不動）
+    + (admin && /^c-/.test(id) && (shared[id] || COMM[id]) ? (linkBid(id) ? '<button type="button" class="lnk" id="introLinkBtn">改連別款</button><button type="button" class="lnk" id="introUnlinkBtn">取消連結 BGG</button>' : '<button type="button" class="lnk" id="introLinkBtn">連到 BGG</button>') : "")
     + (shared[id] && admin ? '<button type="button" class="lnk" id="introDelBtn">刪除這款遊戲</button>' : "");
   const qa = t.src === "bgg" ? ASKED.get(t.bggId) : 0;    // 負的＝那次登記已經處理過了，還是沒資料
   const asked = !qa ? "" : qa < 0 ? `<span class="askd">已在 ${hhmm(-qa)} 請 BGG 補資料，但 BGG 上沒有這款的詳細資料。管理者可以按「從 BGG 重新抓資料」再試一次。</span>`
     : `<span class="askd">已在 ${hhmm(qa)} 請 BGG ${FORCED.has(t.bggId) ? "重新抓資料" : "補資料"}，還在排隊。通常 1–2 小時內會補上，補好會自動換上${admin ? `<a class="ghq" href="${QURL}" target="_blank" rel="noopener">到 GitHub 立刻補 ↗</a>` : ""}</span>`;
   // 來源：BGG 的遊戲看上面的 BGG 那格；自己新增的寫出是哪個帳號新增的
-  const act = t.src === "bgg" && !btns && !asked ? "" : `<p class="iact">${t.src === "custom" && byLine ? `<span>${byLine}</span>` : ""}${asked}${btns}</p>`;
+  const lkd = linkBid(id) && byLine ? `<span>${byLine}・已連到 BGG</span>` : "";
+  const act = t.src === "bgg" && !btns && !asked && !lkd ? "" : `<p class="iact">${t.src === "custom" && byLine ? `<span>${byLine}</span>` : lkd}${asked}${btns}</p>`;
   // 簡介只有自己新增的遊戲才有（大家填的）；BGG 的英文介紹不放
   const ds = t.src === "custom" || (t.fix || []).includes("desc") ? (t.desc || "").trim() : "";
   const desc = ds ? `<p class="idesc">${esc(ds)}</p>` : "";
@@ -1985,6 +2013,7 @@ function readIntroForm(){
     for (const k of ["cats", "mechs"]) { if (m[k].length && !same(sset(m[k]), sset(B[k]))) fix.push(k); else m[k] = []; }
     if (m.cover && m.cover !== (B.cover || "")) fix.push("cover"); else m.cover = B.cover || "";
     if (m.desc) fix.push("desc");
+    if (linkBid(cur)) fix.push("bggId");      // 連到 BGG 的手動新增遊戲：連結一直鎖著，只有管理者能改
     m.fix = fix; return m;
   }
   return normMeta({zh:v("zh"), en:v("en"), year:v("year"), pmin:v("pmin"), pmax:v("pmax"), best:v("best"), best2:v("best2"), time:v("time"), wt:v("wt"), cats:inCats, mechs:inMechs, cover:inCover, desc:$("#f-idesc").value, bggId:curIntro.bggId, by:me.uid}); }
@@ -2198,10 +2227,11 @@ function openEd(id, base){
   curIntro = introFor(id) || {id, zh:g.zh, en:g.en, year:g.year, pmin:g.pmin, pmax:g.pmax, time:g.time, wt:g.wt, src:"custom", by:me.uid};
   canEditIntro = !!curIntro.src && okId(id);     // BGG 的遊戲只能改中文名；自己新增的都能改
   if (isNew && /^bgg-/.test(id) && !shared[id]) curIntro.zh = g.zh;   // 剛從 BGG 搜尋選的：中文名用搜尋時挑好的
-  // 從 BGG 加進來的遊戲：資料在分片裡，還沒讀過就讀
-  if (/^bgg-/.test(id) && !BX[id]) loadShard(+id.slice(4)).then(d => {
-    if (!d) { const b = +id.slice(4); if (!ASKED.has(b)) checkQueued(id, b); return; }
-    const {d:_, ...x} = d; BX[id] = x;
+  // 從 BGG 加進來的遊戲（和連到 BGG 的手動新增遊戲）：資料在分片裡，還沒讀過就讀
+  const bb = bxBid(id);
+  if (bb && !BX[id]) loadShard(bb).then(d => {
+    if (!d) { if (!ASKED.has(bb)) checkQueued(id, bb); return; }
+    BX[id] = bxOf(d, id, bb);
     if (cur === id && ed.open) { const zh = $("#introEdit").hidden ? null : $("#f-zh").value.trim(); curIntro = Object.assign(introFor(id) || curIntro, zh ? {zh} : {}); renderIntro(); }
   });
   $("#edT").textContent = isNew ? "加入我的記錄" : "遊戲";
@@ -2234,11 +2264,11 @@ function openEd(id, base){
   $("#f-prio").value = String(g.prio); $("#f-want").checked = g.want;
   document.querySelectorAll("[name=own]").forEach(r => { r.checked = r.value === g.own; });
   edRate = g.rating; edTags = [...g.tags]; edCover = (mine[id] && mine[id].cover) || ""; $("#f-cvurl").value = edCover.startsWith("https://") ? edCover : ""; paintCover(); paintRate(); paintTags(); sync(); PG.comm = 0; renderCommBox(id);
-  gDelArm = false; delArm = false; const d = $("#edDel"); d.hidden = isNew; d.textContent = "刪除"; d.classList.remove("armed");
+  gDelArm = false; gUnArm = false; delArm = false; const d = $("#edDel"); d.hidden = isNew; d.textContent = "刪除"; d.classList.remove("armed");
   ed.showModal(); ed.scrollTop = 0;
 }
 function openGame(id){ if (mine[id]) return openEd(id); const m = introFor(id); if (m && okId(id)) openEd(id, {zh:m.zh, en:m.en, year:m.year, pmin:m.pmin, pmax:m.pmax, time:m.time, wt:m.wt, tags:[]}); }
-let gDelArm = false;
+let gDelArm = false, gUnArm = false;
 $("#intro").addEventListener("click", async e => {
   const rb = e.target.closest("#introBggBtn");
   if (rb) {
@@ -2253,6 +2283,15 @@ $("#intro").addEventListener("click", async e => {
       console.error(r); ASKED.delete(bid); rb.disabled = false; rb.textContent = "登記失敗，再按一次";
       toast("登記失敗：" + ((r && r.code) || "請再試一次"));
     }
+    return;
+  }
+  if (e.target.closest("#introLinkBtn")) { openLink(cur); return; }
+  const ul = e.target.closest("#introUnlinkBtn");
+  if (ul) {
+    if (!gUnArm) { gUnArm = true; ul.textContent = "確定取消？會改回朋友填的資料"; return; }
+    gUnArm = false; ul.disabled = true;
+    try { const nm = cgName(cur); await setLink(cur, 0); toast(`「${nm}」已改回朋友填的資料`); }
+    catch (x) { console.error(x); toast(gateWhy(x) + "，沒有取消成功，請再按一次"); renderIntro(); }
     return;
   }
   const del = e.target.closest("#introDelBtn");
@@ -2312,7 +2351,8 @@ function libItems(){
   for (const g of IDX || []) { const id = gidOf(g.id); m.set(id, {id, bggId:g.id, en:g.en, year:g.year, rank:g.rank, zs:g.zs, ne:g.ne, nz:g.nz}); }
   // 索引還沒載入，或排名在 10000 名以後的：舊代號的遊戲、大家加過的 BGG 遊戲、自己新增的遊戲
   for (const c of catalog) if (BGG[c.id] && !m.has(c.id)) m.set(c.id, {id:c.id, bggId:BGG[c.id][0], en:(BX[c.id] && BX[c.id].n) || c.en, year:BX[c.id] && BX[c.id].y, rank:(BX[c.id] && BX[c.id].k) || BGG[c.id][2] || 0});
-  for (const [id, g] of Object.entries(shared)) if (!m.has(id)) m.set(id, {id, bggId:bidOf(id), en:g.en || "", year:g.year});
+  // 連到同一款 BGG 的（BGG 版本、另一款也連過去的手動新增遊戲）只列一個：搜尋 BGG 那款時對到的那個 ID
+  for (const [id, g] of Object.entries(shared)) { const b = bidOf(id); if (!m.has(id) && (!b || !/^(c|bgg)-/.test(id) || gidOf(b) === id)) m.set(id, {id, bggId:b, en:g.en || "", year:g.year}); }
   // 朋友有記錄、但不在上面的（只剩朋友記錄、遊戲本身已被管理者刪掉的自訂／BGG 遊戲不列）
   for (const g of Object.values(COMM)) if (!m.has(g.id) && !/^(c|bgg)-/.test(g.id)) m.set(g.id, {id:g.id, bggId:bidOf(g.id), en:g.en || ""});
   for (const it of m.values()) {
@@ -2326,7 +2366,7 @@ function libItems(){
 let IDX = null, IDXload = null;
 const SHARD = {};
 // BGG 上很多遊戲只有簡體中文名：顯示時逐字轉成繁體，搜尋時兩邊都先轉繁體再比
-const S2T = (() => { const p = "这這个個们們来來说說会會对對时時国國过過还還发發开開关關点點机機动動历歷么麼宝寶游遊戏戲电電纪紀号號斗鬥骑騎剑劍兽獸灵靈风風云雲黄黃钟鐘馆館乐樂联聯兰蘭尔爾维維万萬实實验驗门門问問间間闻聞阅閱马馬鸟鳥鱼魚龙龍车車东東长長张張见見页頁头頭买買卖賣读讀语語话話该該请請谁誰让讓认認记記设設许許论論识識证證红紅绿綠蓝藍纸紙织織级級给給经經结結绝絕统統线線练練组組终終罗羅岛島岁歲园園圆圓团團围圍图圖场場块塊声聲处處备備复復奖獎学學宁寧宫宮宽寬寻尋导導将將层層岭嶺币幣师師带帶帮幫广廣庆慶库庫应應庙廟废廢异異弃棄弹彈强強归歸当當录錄彻徹径徑从從态態怀懷总總恋戀恶惡悬懸惊驚惧懼惯慣战戰户戶扑撲执執扩擴扫掃扬揚扰擾抚撫抢搶护護报報担擔拟擬拥擁择擇挂掛挡擋挥揮损損换換据據掷擲摆擺摄攝摇搖无無旧舊显顯晋晉暂暫术術杀殺权權条條杨楊极極构構枪槍柜櫃标標栏欄树樹样樣桥橋档檔梦夢检檢楼樓欢歡欧歐气氣汇匯汉漢汤湯沟溝没沒泪淚泽澤洁潔浅淺测測济濟浓濃涂塗涛濤润潤涨漲渊淵渐漸渔漁湾灣湿濕满滿灭滅灯燈灾災炉爐炼煉烂爛热熱爱愛爷爺牵牽犹猶狱獄独獨猎獵猫貓献獻环環现現玛瑪画畫畅暢疗療疯瘋盐鹽监監盖蓋盘盤矿礦码碼砖磚确確礼禮祸禍离離种種积積称稱稳穩穷窮窃竊竞競笔筆笼籠筑築签簽简簡粮糧紧緊约約纯純纳納纵縱纹紋细細绍紹绕繞绘繪络絡继繼续續绳繩综綜缓緩编編缘緣缩縮网網罚罰习習职職肠腸肤膚胜勝脉脈脑腦脚腳脱脫脸臉舰艦艺藝节節苍蒼苏蘇荐薦荡蕩荣榮药藥获獲营營萨薩虑慮虚虛虫蟲补補装裝观觀规規视視览覽觉覺触觸计計订訂讨討训訓议議讯訊讲講访訪评評诉訴诗詩诚誠详詳误誤诸諸课課调調谈談谋謀谍諜谜謎谢謝谣謠谱譜财財败敗货貨质質贪貪贫貧购購贯貫贵貴费費贺賀贼賊资資赌賭赏賞赔賠赚賺赛賽赞贊赢贏赶趕跃躍践踐踪蹤轨軌转轉轮輪软軟轰轟轻輕载載较較辅輔辆輛辉輝输輸边邊达達迁遷迈邁运運进進远遠违違连連迟遲适適选選递遞逻邏遗遺邮郵邻鄰钢鋼钥鑰钱錢铁鐵铃鈴银銀锁鎖锅鍋锋鋒错錯锦錦键鍵镇鎮镜鏡闪閃闭閉闯闖闹鬧阁閣队隊阳陽阴陰阵陣阶階际際陆陸陈陳险險随隨隐隱难難雾霧须須顶頂项項顺順顾顧预預领領频頻题題颜顏额額飞飛饭飯饮飲饰飾驱驅驾駕骗騙鲁魯鲜鮮鸡雞鸣鳴鹰鷹麦麥齐齊齿齒龟龜义義亚亞伦倫侠俠仓倉优優伟偉传傳伤傷体體侦偵农農冲衝决決净淨凤鳳划劃刘劉则則刚剛创創别別剧劇劳勞势勢勋勳区區华華协協单單卢盧卫衛压壓厅廳县縣双雙变變叶葉吗嗎吴吳员員响響唤喚喷噴严嚴丧喪坛壇坚堅坝壩垒壘堕墮墙牆壮壯壳殼够夠夺奪奋奮妇婦妈媽娱娛婴嬰孙孫宠寵审審宪憲宾賓寿壽尸屍屿嶼岗崗峡峽巩鞏帅帥并並庄莊庐廬弯彎弥彌忆憶忧憂怜憐恳懇悦悅惩懲愿願抛拋拣揀挤擠挣掙捞撈捡撿搅攪携攜摊攤敌敵数數断斷旷曠昼晝晓曉杂雜杆桿杰傑枣棗枫楓柠檸栈棧栋棟桩樁椭橢歼殲残殘毁毀毕畢毙斃汹洶沦淪沧滄沪滬泼潑泻瀉洒灑浆漿浇澆浊濁涡渦涩澀渗滲温溫溃潰滞滯滤濾滥濫潜潛烛燭烟煙烦煩烧燒烫燙焕煥狮獅狰猙猪豬琼瓊疮瘡痒癢瘫癱皱皺盏盞盗盜睁睜矫矯矶磯础礎硕碩碍礙祷禱禅禪秃禿稣穌竖豎笃篤筛篩筹籌篮籃类類纠糾纤纖纬緯纱紗纲綱纷紛纽紐绅紳绑綁绒絨绢絹绣繡绩績绪緒绵綿绸綢缀綴缅緬缆纜缔締缠纏缴繳罢罷羁羈翘翹耸聳聂聶聋聾聪聰肃肅肾腎肿腫胀脹胆膽胁脅胶膠脐臍脓膿腊臘舆輿舱艙艳豔芜蕪芦蘆苇葦苹蘋茧繭荆荊荞蕎荤葷荧熒莱萊莲蓮莹瑩萤螢萧蕭蓟薊虏虜虽雖蚀蝕蚁蟻蚕蠶蛎蠣蛮蠻蛰蟄蜗蝸蝇蠅蝉蟬蝼螻衅釁衔銜衬襯袄襖袜襪袭襲裤褲觅覓誉譽誊謄讣訃讥譏讳諱讶訝讽諷诀訣诅詛诈詐诊診词詞译譯试試诞誕诡詭询詢诫誡诬誣诱誘诵誦诺諾谅諒谊誼谎謊谐諧谓謂谦謙谨謹贝貝贞貞负負贡貢责責贤賢账賬贩販贱賤贴貼贷貸贸貿贿賄赁賃赋賦赎贖赐賜赖賴赠贈赵趙趋趨踊踴轩軒辈輩辑輯辖轄辽遼逊遜邓鄧郑鄭酱醬酿釀释釋鉴鑒针針钉釘钓釣钩鉤钻鑽铅鉛铸鑄铺鋪链鏈销銷锄鋤锈鏽锐銳锡錫锤錘锻鍛镰鐮闰閏闲閒闷悶闸閘阀閥阔闊陇隴隶隸雏雛雳靂静靜韦韋韩韓顽頑顿頓颁頒颂頌颇頗颗顆颠顛飘飄饥饑饱飽饲飼饺餃饼餅馒饅驭馭驯馴驰馳驳駁驴驢驶駛驹駒驻駐驼駝骂罵骄驕骆駱骇駭骚騷骤驟鲸鯨鸦鴉鸭鴨鸽鴿鹅鵝鹏鵬鹤鶴与與乱亂争爭亲親圣聖尽盡庞龐灿燦烬燼铠鎧魇魘镖鏢业業奥奧丝絲乡鄉冈岡岚嵐迹跡虾蝦赃贓浒滸峦巒尘塵粤粵炽熾烁爍筝箏拦攔揽攬栖棲涌湧狞獰珑瓏窝窩窥窺篱籬胧朧艰艱荫蔭莺鶯蔷薔蛊蠱蜡蠟袅裊谒謁谴譴赈賑赘贅轿轎辐輻辗輾辙轍辞辭钝鈍钞鈔钧鈞钮鈕钳鉗铜銅铭銘铲鏟锣鑼镀鍍镶鑲闺閨阎閻阐闡霁霽韧韌韵韻颈頸颖穎饪飪馅餡骏駿髅髏鲨鯊鳄鱷鸥鷗鸾鸞鹦鸚鹉鵡龛龕军軍击擊帐帳帜幟儿兒兴興养養冻凍凉涼减減凯凱剂劑劝勸办辦务務劲勁励勵医醫却卻厉厲厨廚参參叹嘆吓嚇听聽启啟坏壞坟墳夸誇娇嬌寝寢岂豈帘簾产產洼窪滩灘滨濱潇瀟瑶瑤瓮甕砚硯谬謬蹒蹣轶軼辕轅鸿鴻龄齡怼懟愤憤懒懶拨撥拧擰搂摟敛斂涤滌渍漬犷獷狈狽猕獼玮瑋畴疇皑皚", m = new Map(); for (let i = 0; i < p.length; i += 2) m.set(p[i], p[i + 1]); return m; })();
+const S2T = (() => { const p = "这這个個们們来來说說会會对對时時国國过過还還发發开開关關点點机機动動历歷么麼宝寶游遊戏戲电電纪紀号號斗鬥骑騎剑劍兽獸灵靈风風云雲黄黃钟鐘馆館乐樂联聯兰蘭尔爾维維万萬实實验驗门門问問间間闻聞阅閱马馬鸟鳥鱼魚龙龍车車东東长長张張见見页頁头頭买買卖賣读讀语語话話该該请請谁誰让讓认認记記设設许許论論识識证證红紅绿綠蓝藍纸紙织織级級给給经經结結绝絕统統线線练練组組终終罗羅岛島岁歲园園圆圓团團围圍图圖场場块塊声聲处處备備复復奖獎学學宁寧宫宮宽寬寻尋导導将將层層岭嶺币幣师師带帶帮幫广廣庆慶库庫应應庙廟废廢异異弃棄弹彈强強归歸当當录錄彻徹径徑从從态態怀懷总總恋戀恶惡悬懸惊驚惧懼惯慣战戰户戶扑撲执執扩擴扫掃扬揚扰擾抚撫抢搶护護报報担擔拟擬拥擁择擇挂掛挡擋挥揮损損换換据據掷擲摆擺摄攝摇搖无無旧舊显顯晋晉暂暫术術杀殺权權条條杨楊极極构構枪槍柜櫃标標栏欄树樹样樣桥橋档檔梦夢检檢楼樓欢歡欧歐气氣汇匯汉漢汤湯沟溝没沒泪淚泽澤洁潔浅淺测測济濟浓濃涂塗涛濤润潤涨漲渊淵渐漸渔漁湾灣湿濕满滿灭滅灯燈灾災炉爐炼煉烂爛热熱爱愛爷爺牵牽犹猶狱獄独獨猎獵猫貓献獻环環现現玛瑪画畫畅暢疗療疯瘋盐鹽监監盖蓋盘盤矿礦码碼砖磚确確礼禮祸禍离離种種积積称稱稳穩穷窮窃竊竞競笔筆笼籠筑築签簽简簡粮糧紧緊约約纯純纳納纵縱纹紋细細绍紹绕繞绘繪络絡继繼续續绳繩综綜缓緩编編缘緣缩縮网網罚罰习習职職肠腸肤膚胜勝脉脈脑腦脚腳脱脫脸臉舰艦艺藝节節苍蒼苏蘇荐薦荡蕩荣榮药藥获獲营營萨薩虑慮虚虛虫蟲补補装裝观觀规規视視览覽觉覺触觸计計订訂讨討训訓议議讯訊讲講访訪评評诉訴诗詩诚誠详詳误誤诸諸课課调調谈談谋謀谍諜谜謎谢謝谣謠谱譜财財败敗货貨质質贪貪贫貧购購贯貫贵貴费費贺賀贼賊资資赌賭赏賞赔賠赚賺赛賽赞贊赢贏赶趕跃躍践踐踪蹤轨軌转轉轮輪软軟轰轟轻輕载載较較辅輔辆輛辉輝输輸边邊达達迁遷迈邁运運进進远遠违違连連迟遲适適选選递遞逻邏遗遺邮郵邻鄰钢鋼钥鑰钱錢铁鐵铃鈴银銀锁鎖锅鍋锋鋒错錯锦錦键鍵镇鎮镜鏡闪閃闭閉闯闖闹鬧阁閣队隊阳陽阴陰阵陣阶階际際陆陸陈陳险險随隨隐隱难難雾霧须須顶頂项項顺順顾顧预預领領频頻题題颜顏额額飞飛饭飯饮飲饰飾驱驅驾駕骗騙鲁魯鲜鮮鸡雞鸣鳴鹰鷹麦麥齐齊齿齒龟龜义義亚亞伦倫侠俠仓倉优優伟偉传傳伤傷体體侦偵农農冲衝决決净淨凤鳳划劃刘劉则則刚剛创創别別剧劇劳勞势勢勋勳区區华華协協单單卢盧卫衛压壓厅廳县縣双雙变變叶葉吗嗎吴吳员員响響唤喚喷噴严嚴丧喪坛壇坚堅坝壩垒壘堕墮墙牆壮壯壳殼够夠夺奪奋奮妇婦妈媽娱娛婴嬰孙孫宠寵审審宪憲宾賓寿壽尸屍屿嶼岗崗峡峽巩鞏帅帥并並庄莊庐廬弯彎弥彌忆憶忧憂怜憐恳懇悦悅惩懲愿願抛拋拣揀挤擠挣掙捞撈捡撿搅攪携攜摊攤敌敵数數断斷旷曠昼晝晓曉杂雜杆桿杰傑枣棗枫楓柠檸栈棧栋棟桩樁椭橢歼殲残殘毁毀毕畢毙斃汹洶沦淪沧滄沪滬泼潑泻瀉洒灑浆漿浇澆浊濁涡渦涩澀渗滲温溫溃潰滞滯滤濾滥濫潜潛烛燭烟煙烦煩烧燒烫燙焕煥狮獅狰猙猪豬琼瓊疮瘡痒癢瘫癱皱皺盏盞盗盜睁睜矫矯矶磯础礎硕碩碍礙祷禱禅禪秃禿稣穌竖豎笃篤筛篩筹籌篮籃类類纠糾纤纖纬緯纱紗纲綱纷紛纽紐绅紳绑綁绒絨绢絹绣繡绩績绪緒绵綿绸綢缀綴缅緬缆纜缔締缠纏缴繳罢罷羁羈翘翹耸聳聂聶聋聾聪聰肃肅肾腎肿腫胀脹胆膽胁脅胶膠脐臍脓膿腊臘舆輿舱艙艳豔芜蕪芦蘆苇葦苹蘋茧繭荆荊荞蕎荤葷荧熒莱萊莲蓮莹瑩萤螢萧蕭蓟薊虏虜虽雖蚀蝕蚁蟻蚕蠶蛎蠣蛮蠻蛰蟄蜗蝸蝇蠅蝉蟬蝼螻衅釁衔銜衬襯袄襖袜襪袭襲裤褲觅覓誉譽誊謄讣訃讥譏讳諱讶訝讽諷诀訣诅詛诈詐诊診词詞译譯试試诞誕诡詭询詢诫誡诬誣诱誘诵誦诺諾谅諒谊誼谎謊谐諧谓謂谦謙谨謹贝貝贞貞负負贡貢责責贤賢账賬贩販贱賤贴貼贷貸贸貿贿賄赁賃赋賦赎贖赐賜赖賴赠贈赵趙趋趨踊踴轩軒辈輩辑輯辖轄辽遼逊遜邓鄧郑鄭酱醬酿釀释釋鉴鑒针針钉釘钓釣钩鉤钻鑽铅鉛铸鑄铺鋪链鏈销銷锄鋤锈鏽锐銳锡錫锤錘锻鍛镰鐮闰閏闲閒闷悶闸閘阀閥阔闊陇隴隶隸雏雛雳靂静靜韦韋韩韓顽頑顿頓颁頒颂頌颇頗颗顆颠顛飘飄饥饑饱飽饲飼饺餃饼餅馒饅驭馭驯馴驰馳驳駁驴驢驶駛驹駒驻駐驼駝骂罵骄驕骆駱骇駭骚騷骤驟鲸鯨鸦鴉鸭鴨鸽鴿鹅鵝鹏鵬鹤鶴与與乱亂争爭亲親圣聖尽盡庞龐灿燦烬燼铠鎧魇魘镖鏢业業奥奧丝絲乡鄉冈岡岚嵐迹跡虾蝦赃贓浒滸峦巒尘塵粤粵炽熾烁爍筝箏拦攔揽攬栖棲涌湧狞獰珑瓏窝窩窥窺篱籬胧朧艰艱荫蔭莺鶯蔷薔蛊蠱蜡蠟袅裊谒謁谴譴赈賑赘贅轿轎辐輻辗輾辙轍辞辭钝鈍钞鈔钧鈞钮鈕钳鉗铜銅铭銘铲鏟锣鑼镀鍍镶鑲闺閨阎閻阐闡霁霽韧韌韵韻颈頸颖穎饪飪馅餡骏駿髅髏鲨鯊鳄鱷鸥鷗鸾鸞鹦鸚鹉鵡龛龕军軍击擊帐帳帜幟儿兒兴興养養冻凍凉涼减減凯凱剂劑劝勸办辦务務劲勁励勵医醫却卻厉厲厨廚参參叹嘆吓嚇听聽启啟坏壞坟墳夸誇娇嬌寝寢岂豈帘簾产產洼窪滩灘滨濱潇瀟瑶瑤瓮甕砚硯谬謬蹒蹣轶軼辕轅鸿鴻龄齡怼懟愤憤懒懶拨撥拧擰搂摟敛斂涤滌渍漬犷獷狈狽猕獼玮瑋畴疇皑皚缤繽", m = new Map(); for (let i = 0; i < p.length; i += 2) m.set(p[i], p[i + 1]); return m; })();
 const toTrad = s => String(s || "").replace(/[\u4e00-\u9fff]/g, c => S2T.get(c) || c);
 const normQ = s => toTrad(s).toLowerCase().replace(/[\s\p{P}\p{S}]/gu, "");
 function loadIndex(){
@@ -2334,6 +2374,7 @@ function loadIndex(){
   IDXload = fetch("data/bgg-index.json").then(r => r.ok ? r.json() : null).then(d => {
     IDX = (d && d.games || []).map(r => ({id:r[0], en:r[1], year:r[2], rank:r[3], zs:r[4] || "", ne:normQ(r[1]), nz:normQ(r[4] || "")}));
     if (add.open) renderAdd();
+    paintCG(); if (lkD.open && LK && !LK.bid) paintLKRes();
   }).catch(() => { IDXload = null; });
   return IDXload;
 }
@@ -2362,7 +2403,7 @@ async function checkQueued(id, b){
     if ((q[String(b)] || 0) >= (ASKED.get(b) || Infinity)) {
       const n = String(b % 64).padStart(2, "0"); delete SHARD[n];
       const d = await loadShard(b);
-      if (d) { const {d:_, ...x} = d; BX[id] = x; ASKED.delete(b); }
+      if (d) { BX[id] = bxOf(d, id, b); ASKED.delete(b); }
       else ASKED.set(b, -ASKED.get(b));
     } else watchPending(id, b);
   } catch (e) { console.error(e); }
@@ -2386,7 +2427,7 @@ async function pollPending(){
       if (!done || (at && done < at)) continue;                       // 還沒做到這次登記
       delete SHARD[String(bid % 64).padStart(2, "0")];
       const d = await loadShard(bid); PENDING.delete(id);
-      if (d) { const {d:_, ...x} = d; BX[id] = x; BXC[id] = x; ASKED.delete(bid); got.push(id); }
+      if (d) { const x = bxOf(d, id, bid); BX[id] = x; BXC[id] = x; ASKED.delete(bid); got.push(id); }
       else if (ASKED.has(bid)) ASKED.set(bid, -at);                  // 做完了還是沒有：BGG 上沒有這款的資料
     }
     if (got.length) {
@@ -2415,7 +2456,7 @@ function wantThumbs(ids){
   const need = ids.filter(id => !(id in THUMB)); if (!need.length) return;
   need.forEach(id => { THUMB[id] = ""; });
   Promise.all(need.map(id => loadShard(id).then(d => { if (d && d.img) THUMB[id] = d.img; return !!(d && d.img); })))
-    .then(got => { if (!got.some(Boolean)) return; if (add.open) renderAdd(); if (view === "tier" && !TD) renderTier(); });
+    .then(got => { if (!got.some(Boolean)) return; if (add.open) renderAdd(); if (view === "tier" && !TD) renderTier(); if (lkD.open && LK && !LK.bid) paintLKRes(); });
 }
 async function pickBGG(bid){
   const id = gidOf(bid); add.close();
@@ -2429,19 +2470,20 @@ async function pickBGG(bid){
 // 沒打字：只列朋友評過分的遊戲（評的人多的先）；有打字：搜尋全部（BGG 前 10000 名＋大家自己新增的），名字對得越準的越前面，再來是朋友評過的、BGG 排名
 const LIB_N = 50;
 function libMatches(){ return libMatch($("#a-q").value.trim()); }
+// 名字對得多準：0 開頭或包含、1 英文名中間有、2 中文字照順序都有、-1 不符合
+function libFit(it, q, cj){
+  if (!q) return 0;
+  const nzh = it.zh !== it.en ? normQ(it.zh) : "", ne = it.ne ?? normQ(it.en), nz = it.nz ?? "";   // 中文名常常很短，有包含就算對得準
+  return ne.startsWith(q) || (nzh && nzh.includes(q)) || nz.includes(q) ? 0 : ne.includes(q) ? 1 : cj && ((nzh && subseq(q, nzh)) || (nz && subseq(q, nz))) ? 2 : -1;
+}
 function libMatch(raw){
-  const q = normQ(raw), cj = isCJK(q);
-  const fit = it => {
-    if (!q) return 0;
-    const nzh = it.zh !== it.en ? normQ(it.zh) : "", ne = it.ne ?? normQ(it.en), nz = it.nz ?? "";   // 中文名常常很短，有包含就算對得準
-    return ne.startsWith(q) || (nzh && nzh.includes(q)) || nz.includes(q) ? 0 : ne.includes(q) ? 1 : cj && ((nzh && subseq(q, nzh)) || (nz && subseq(q, nz))) ? 2 : -1;
-  };
+  const q = normQ(raw), cj = isCJK(q), fit = it => libFit(it, q, cj);
   const rated = id => (COMM[id] && COMM[id].n) || 0, L = [];
   for (const it of libItems()) { if (mine[it.id] || (!q && !rated(it.id))) continue; const f = fit(it); if (f >= 0) { it.fit = f; L.push(it); } }
   return L.sort((a, b) => a.fit - b.fit || (rated(b.id) > 0) - (rated(a.id) > 0) || rated(b.id) - rated(a.id) || ((COMM[b.id] && COMM[b.id].avg) || 0) - ((COMM[a.id] && COMM[a.id].avg) || 0) || (a.rank || 1e9) - (b.rank || 1e9));
 }
 function libRow(it, q){
-  const sh = shared[it.id], cv = (sh && sh.cover) || bxCover(it.id) || THUMB[it.bggId] || "";
+  const sh = shared[it.id], lk = linkBid(it.id), cv = (sh && !lk && sh.cover) || bxCover(it.id) || THUMB[it.bggId] || (sh && sh.cover) || "";
   // 是靠別的中文名對到的（例如《星球大戰：叛亂》又叫「起義軍」），就把那個名字也列出來
   const aka = q && isCJK(q) && it.zs ? it.zs.split("|").map(toTrad).find(v => v !== it.zh && (normQ(v).includes(q) || subseq(q, normQ(v)))) : "";
   const meta = introFor(it.id) || {};
@@ -2472,7 +2514,7 @@ function renderAdd(){
   let h = mineHit.map(g => `<li><button type="button" data-open="${esc(g.id)}">${coverHTML(g, "sm")}<span><b>${esc(g.zh)}</b><small>${esc(sub(g))}</small></span><em class="have">已在記錄裡</em></button></li>`).join("");
   h += show.map(it => libRow(it, q)).join("");
   if (raw && !IDX) h += '<li class="none">正在載入 BGG 遊戲清單…</li>';
-  wantThumbs(show.filter(it => it.bggId && !(shared[it.id] && shared[it.id].cover) && !bxCover(it.id)).map(it => it.bggId));
+  wantThumbs(show.filter(it => it.bggId && !(shared[it.id] && shared[it.id].cover && !linkBid(it.id)) && !bxCover(it.id)).map(it => it.bggId));
   $("#addCustom").innerHTML = raw ? `<b>找不到「${esc(raw)}」？</b>自己新增這款遊戲` : "<b>BGG 上找不到？</b>自己新增一款遊戲";
   $("#a-res").innerHTML = h || `<li class="none">${raw ? "沒有符合的遊戲。" : Object.values(COMM).some(c => c.n) ? "朋友評過的遊戲你都加過了，用上面的搜尋找其他遊戲。" : "朋友還沒評過遊戲，用上面的搜尋找 BGG 上的遊戲。"}</li>`;
   $("#a-hd").textContent = raw ? `符合的遊戲 ${L.length.toLocaleString("en-US")} 款` + (L.length > LIB_N ? `，先列前 ${LIB_N} 款` : "") : L.length ? `朋友評過分的遊戲 ${L.length} 款，其他用上面的搜尋找` : "朋友評過分的遊戲";
@@ -2518,7 +2560,8 @@ document.addEventListener("click", e => {
 $("#q").addEventListener("input", () => { if (view === "home") { if ($("#q").value.trim()) location.hash = "all"; } else if (view === "fshelf") { if ($("#q").value.trim()) location.hash = "friends"; } else if (view === "friends") { PG.feed = 0; renderFriends(); } else if (view === "places") renderPlaces(); else renderList(); });
 
 /* ---------- account ---------- */
-$("#meBtn").addEventListener("click", () => { $("#ac-name").value = myName(); $("#ac-email").textContent = me.email + (isAdmin(me.uid) ? "・管理者" : ""); $("#ac-uid").textContent = me.uid; acct.showModal(); });
+$("#meBtn").addEventListener("click", () => { $("#ac-name").value = myName(); $("#ac-email").textContent = me.email + (isAdmin(me.uid) ? "・管理者" : ""); $("#ac-uid").textContent = me.uid; acct.showModal();
+  if (amAdmin()) { paintCG(); loadIndex(); } });
 $("#ac-save").addEventListener("click", async () => {
   const n = $("#ac-name").value.trim().slice(0,20); if (!n) return;
   try { await api.saveProfile(me.uid, profileDoc({name:n})); toast("暱稱已更新"); acct.close(); }
@@ -2582,9 +2625,9 @@ function ensureProfile(){
 function signedOut(){
   subs.forEach(u => { try { u(); } catch (e) {} }); subs = [];
   setMp(MP0); $("#mpBtn").disabled = true;
-  me = null; madeProfile = false; mine = {}; SHELF = {played:[], want:[]}; arr = null; SHELVES = {}; shelvesOK = shelvesErr = false; clearTimeout(shSyncT); reviews = {}; profiles = {}; shared = {}; COMM = {}; ready = {mine:false, rev:false}; online = false;
+  me = null; madeProfile = false; mine = {}; SHELF = {played:[], want:[]}; arr = null; SHELVES = {}; shelvesOK = shelvesErr = false; clearTimeout(shSyncT); reviews = {}; profiles = {}; shared = {}; COMM = {}; C2B = {}; B2C = {}; ready = {mine:false, rev:false}; online = false;
   document.querySelectorAll(".in-only").forEach(x => { x.hidden = true; });
-  $("#gateBand").hidden = true; REQS = {}; MEMBERS = {}; INVITE = ""; $("#meBtn").classList.remove("dot"); $("#ac-gate").hidden = true;
+  $("#gateBand").hidden = true; REQS = {}; MEMBERS = {}; INVITE = ""; $("#meBtn").classList.remove("dot"); $("#ac-gate").hidden = true; $("#ac-cg").hidden = true;
   $("#authBand").hidden = false; $("#shelfBand").hidden = true; $("#view").innerHTML = ""; warn(""); setMode();
   renderDemo();
 }
@@ -2647,9 +2690,10 @@ function startApp(u){
   subs.push(api.watchReviews(o => { const n = {}; for (const k in o) n[k] = normRev(o[k]); reviews = n; ready.rev = true; buildComm(); refresh(); }, err));
   subs.push(api.watchProfiles(o => { const n = {}; for (const k in o) n[k] = {name:s0(o[k] && o[k].name, 20), created:numv(o[k] && o[k].created) || 0, color:okColor(o[k] && o[k].color)}; profiles = n; ensureProfile(); { const mc = me && profiles[me.uid] && profiles[me.uid].color; if (mc) try { localStorage.setItem(MPKEY, mc); } catch (e) {} } $("#meN").textContent = myName(); $("#meI").textContent = first(myName()); setMp(myColor()); refresh(); }, err));
   subs.push(api.watchColl("shelves", o => { const n = {}; for (const k in o) n[k] = normShelf(o[k]); SHELVES = n; shelvesOK = true; shelvesErr = false; refresh(); }, e => { console.error(e); shelvesOK = false; shelvesErr = true; refresh(); }));
-  subs.push(api.watchGames(o => { const n = {}; for (const k in o) if (okId(k)) n[k] = normMeta(o[k]); shared = n; }, err));
+  subs.push(api.watchGames(o => { const n = {}; for (const k in o) if (okId(k)) n[k] = normMeta(o[k]); shared = n; if (relink()) { refresh(); paintCG(); } }, err));
   $("#meN").textContent = myName(); $("#meI").textContent = first(myName()); setMp(myColor()); $("#mpBtn").disabled = false;
   if (isAdmin(u.uid)) watchGate(err);
+  $("#ac-cg").hidden = !isAdmin(u.uid);
   route();
 }
 // 管理者：看申請和朋友名單（我的帳號裡），有人申請時頭像上出現紅點
@@ -2729,6 +2773,155 @@ $("#ac-gate").addEventListener("click", async e => {
       REMOVED.add(uid); toast("已移除，他之後要用邀請碼或等你核准才能再加入"); }
   } catch (x) { console.error(x); toast(gateWhy(x) + "，沒有成功，請再按一次"); paintGate(); }
 });
+
+/* ---------- 管理者：整理朋友手動新增的遊戲 ----------
+   朋友在遊戲庫找不到就會自己新增（c-），常常跟 BGG 上的遊戲重複（例如「Got Five」跟 BGG 的「五猜繽紛 Got Five!」）。
+   管理者找到 BGG 上的同一款就「連到 BGG」：只改 games/{c-id}（寫上 bggId，fix 裡放 "bggId" 鎖住），遊戲 ID 不變，
+   所以大家的評分、心得、遊玩記錄都不動；原本朋友填的資料留在文件裡，取消連結就恢復 */
+const cgD = $("#cgD"), lkD = $("#lkD");
+let CGTAB = "todo", LK = null, cgArm = "";
+// 手動新增的遊戲：共用遊戲資料裡的 c-，加上只剩朋友記錄的 c-
+const customIds = () => [...new Set([...Object.keys(shared), ...Object.keys(COMM)])].filter(id => /^c-/.test(id) && okId(id));
+const recN = id => (COMM[id] && COMM[id].list.length) || 0;
+const cgName = id => (shared[id] && shared[id].zh) || (COMM[id] && COMM[id].zh) || "未命名";
+const rankTxt = k => k ? "BGG 第 " + k.toLocaleString("en-US") + " 名" : "";
+// 建議：名字一模一樣（不分大小寫、空白、標點，簡體當繁體）的 BGG 遊戲
+let IDXN = null;
+function nameIndex(){
+  if (IDXN || !IDX) return IDXN;
+  IDXN = new Map(); const put = (k, g) => { if (k.length < 2) return; const L = IDXN.get(k) || []; if (!L.includes(g)) L.push(g); IDXN.set(k, L); };
+  for (const g of IDX) { put(g.ne, g); for (const z of (g.zs || "").split("|")) put(normQ(z.replace(/[(（].*?[)）]/g, "")), g); }
+  return IDXN;
+}
+function suggestBGG(id){
+  const ix = nameIndex(); if (!ix) return null;
+  const s = shared[id] || COMM[id] || {}, keys = [...new Set([s.zh, s.en].map(normQ).filter(k => k.length >= 2))];
+  return keys.flatMap(k => ix.get(k) || []).filter(g => gidOf(g.id) !== id).sort((a, b) => (a.rank || 1e9) - (b.rank || 1e9))[0] || null;
+}
+const idxRow = bid => (IDX || []).find(g => g.id === bid) || null;
+// 連到的 BGG 那款叫什麼（列表上寫「連到 BGG：…」）
+const linkedName = id => { const b = linkBid(id), x = BX[id] || {}, r = idxRow(b) || {}; return [x.n || r.en || "BGG #" + b, x.y || r.year].filter(Boolean).join("，"); };
+function openCG(){ CGTAB = "todo"; cgArm = ""; cgD.showModal(); paintCG(); cgD.querySelector(".db").scrollTop = 0; loadIndex(); }
+function paintCG(){
+  if (!me || !amAdmin()) return;
+  const ids = customIds(), todo = ids.filter(id => !linkBid(id)), done = ids.filter(id => linkBid(id));
+  const sug = new Map(todo.map(id => [id, suggestBGG(id)])), ns = [...sug.values()].filter(Boolean).length;
+  $("#cg-st").textContent = !ids.length ? "朋友還沒有自己新增過遊戲。"
+    : (todo.length ? `還沒連到 BGG 的有 ${todo.length} 款${ns ? `，其中 ${ns} 款在 BGG 上有同名的遊戲` : ""}` : "都整理好了") + (done.length ? `；已連到 BGG ${done.length} 款` : "") + "。";
+  if (!cgD.open) return;
+  $("#cgTabs").innerHTML = `<button type="button" data-cgtab="todo" aria-pressed="${CGTAB === "todo"}">待整理 ${todo.length}</button><button type="button" data-cgtab="done" aria-pressed="${CGTAB === "done"}">已連到 BGG ${done.length}</button>`;
+  const upd = id => (shared[id] && shared[id].eupd) || 0;
+  const head = (id, info, cover) => `<button type="button" class="cgo" data-game="${esc(id)}">${coverHTML({id, zh:cgName(id), cover}, "sm")}<span><b>${esc(cgName(id))}</b><small>${esc(info.filter(Boolean).join(" · "))}</small></span></button>`;
+  const who = id => { const by = adderOf(id), n = recN(id); return [by ? acctName(by) + " 新增" : "", n ? n + " 人有記錄" : "沒有人公開記錄"]; };
+  let h;
+  if (CGTAB === "todo") {
+    const L = todo.sort((a, b) => !!sug.get(b) - !!sug.get(a) || recN(b) - recN(a) || upd(b) - upd(a));
+    h = L.map(id => { const g = sug.get(id), gn = g ? zhPick(g.zs) || g.en : "";
+      return `<li>${head(id, [...who(id), upd(id) ? fmtT(upd(id)) : ""], libCover(id))}`
+        + (g ? `<div class="cgs"><span>BGG 上有同名的<b>${esc(gn)}</b><small>${esc([g.en !== gn ? g.en : "", g.year || "", rankTxt(g.rank)].filter(Boolean).join(" · "))}</small></span><button type="button" class="btn sm" data-cgpick="${esc(id)}" data-bid="${g.id}">連過去</button></div>` : "")
+        + `<div class="cga"><button type="button" class="lnk" data-cglk="${esc(id)}">${g ? "不是這款，找別款" : "找 BGG 上的這款"}</button></div></li>`; }).join("")
+      || `<li class="none">${done.length ? "都整理好了，手動新增的遊戲都已經連到 BGG。" : "朋友還沒有自己新增過遊戲。"}</li>`;
+    if (!IDX) h = '<li class="none">正在載入 BGG 遊戲清單…</li>' + h;
+  } else {
+    needBX(done, true);
+    h = done.sort((a, b) => upd(b) - upd(a)).map(id => `<li>${head(id, ["連到 BGG：" + linkedName(id), ...who(id)], libCover(id))}<div class="cga"><button type="button" class="lnk" data-cglk="${esc(id)}">改連別款</button><button type="button" class="lnk" data-cgun="${esc(id)}">${cgArm === id ? "確定取消？會改回朋友填的資料" : "取消連結"}</button></div></li>`).join("")
+      || '<li class="none">還沒有連到 BGG 的遊戲。</li>';
+  }
+  $("#cgL").innerHTML = h;
+}
+$("#cg-open").addEventListener("click", openCG);
+cgD.addEventListener("click", async e => {
+  const tb = e.target.closest("[data-cgtab]"); if (tb) { CGTAB = tb.dataset.cgtab; cgArm = ""; paintCG(); return; }
+  const pk = e.target.closest("[data-cgpick]"); if (pk) { openLink(pk.dataset.cgpick, +pk.dataset.bid); return; }
+  const lk = e.target.closest("[data-cglk]"); if (lk) { openLink(lk.dataset.cglk); return; }
+  const un = e.target.closest("[data-cgun]");
+  if (un) {
+    const id = un.dataset.cgun; if (cgArm !== id) { cgArm = id; paintCG(); return; }
+    cgArm = ""; un.disabled = true;
+    try { await setLink(id, 0); toast(`「${cgName(id)}」已改回朋友填的資料`); } catch (x) { console.error(x); toast(gateWhy(x) + "，沒有取消成功，請再按一次"); paintCG(); }
+  }
+});
+// 連到 BGG：先找 BGG 上的那一款（搜尋或貼連結），選了再確認
+function openLink(cid, bid){
+  LK = {cid, bid:0, q:cgName(cid)};
+  if (bid) pickLK(bid); else renderLK();
+  if (!lkD.open) lkD.showModal();
+  lkD.querySelector(".db").scrollTop = 0; loadIndex();
+}
+function renderLK(){
+  const {cid} = LK, by = adderOf(cid), n = recN(cid);
+  LK.bid = 0; $("#lkT").textContent = linkBid(cid) ? "改連 BGG 的哪一款？" : "連到 BGG 的哪一款？"; $("#lkF").hidden = true;
+  $("#lkB").innerHTML = `<p class="hint">「${esc(cgName(cid))}」是${by ? esc(acctName(by)) : "朋友"}自己新增的${n ? `，${n} 人有記錄` : ""}。選 BGG 上的同一款，遊戲資料就改用 BGG 的；大家的評分、心得和遊玩記錄都不會動。</p>
+<label>搜尋 BGG 上的遊戲<input id="lk-q" type="search" value="${esc(LK.q)}" placeholder="中文、英文，或貼 BGG 連結" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label>
+<p class="lkhd" id="lk-hd"></p><ul class="res" id="lk-res"></ul>`;
+  paintLKRes();
+}
+function paintLKRes(){
+  if (!$("#lk-res")) return;
+  const raw = LK.q.trim(), lk = bggLink(raw), q = normQ(raw), cj = isCJK(q);
+  let L = [];
+  if (lk) L = [libItems().find(x => x.bggId === lk.bid) || {id:"bgg-" + lk.bid, bggId:lk.bid, en:lk.name || "BGG #" + lk.bid, zh:lk.name || "BGG #" + lk.bid}];
+  else if (q) { for (const it of libItems()) { if (!it.bggId || it.id === LK.cid) continue; const f = libFit(it, q, cj); if (f >= 0) { it.fit = f; L.push(it); } }
+    L = L.sort((a, b) => a.fit - b.fit || (a.rank || 1e9) - (b.rank || 1e9)).slice(0, 30); }
+  // BGG 那款的名字：對到別的手動新增遊戲時，列 BGG 上的名字，不列朋友取的
+  const bn = it => (/^c-/.test(it.id) ? zhPick(it.zs) || it.en : it.zh) || it.en;
+  $("#lk-hd").textContent = lk ? "BGG 連結" : !raw ? "打中文或英文名，找 BGG 上的遊戲" : !IDX ? "正在載入 BGG 遊戲清單…" : L.length ? `符合的 BGG 遊戲${L.length >= 30 ? "（先列前 30 款）" : ""}` : "";
+  $("#lk-res").innerHTML = L.map(it => { const nm = bn(it), cur = it.bggId === linkBid(LK.cid);
+    const info = [it.en && it.en !== nm ? it.en : "", it.year || "", rankTxt(it.rank), recN(it.id) && it.id !== LK.cid ? recN(it.id) + " 人有記錄" : ""].filter(Boolean).join(" · ");
+    return `<li><button type="button" data-lkb="${it.bggId}">${coverHTML({id:it.id, zh:nm, cover:bxCover(it.id) || THUMB[it.bggId] || ""}, "sm")}<span><b>${esc(nm)}</b><small>${esc(info)}</small></span>${cur ? '<em class="have">現在連到這款</em>' : '<em class="src">BGG</em>'}</button></li>`; }).join("")
+    || (raw && IDX ? '<li class="none">BGG 排名前 10000 名裡沒有符合的。可以到 BGG 網站找到這款，把網址貼到上面。</li>' : "");
+  wantThumbs(L.filter(it => !bxCover(it.id)).map(it => it.bggId));
+}
+async function pickLK(bid){
+  if (bid === linkBid(LK.cid)) { toast("現在就是連到這款"); return; }
+  Object.assign(LK, {bid, d:undefined, zh:cgName(LK.cid)}); renderLKC();
+  const d = await loadShard(bid); if (!LK || LK.bid !== bid) return;
+  LK.d = d || null; LK.zh = $("#lk-zh") ? $("#lk-zh").value : LK.zh; renderLKC();
+}
+// 確認：現在的資料 → BGG 的資料、中文名要不要換、會不會跟已經有人加過的 BGG 版本分開
+function renderLKC(){
+  const {cid, bid, d} = LK, r = idxRow(bid) || {}, now = introFor(cid) || {zh:cgName(cid)};
+  const bz = zhPick(d && d.z) || zhPick(r.zs), b = d ? {zh:bz || d.n, en:d.n, year:d.y, pmin:(d.p || [])[0], pmax:(d.p || [])[1], time:d.t, wt:d.w, cover:d.img, rank:d.k}
+    : {zh:bz || r.en || "BGG #" + bid, en:r.en, year:r.year, rank:r.rank, cover:THUMB[bid] || ""};
+  const card = (g, id) => `<div class="lkx">${coverHTML({id, zh:g.zh, cover:g.cover || ""}, "sm")}<span><b>${esc(g.zh)}</b><small>${esc([g.en && g.en !== g.zh ? g.en : "", g.year || "", players(g), g.time ? g.time + " 分鐘" : "", g.wt ? wl(g.wt) + " " + g.wt.toFixed(1) : "", rankTxt(g.rank)].filter(Boolean).join(" · ") || "沒有其他資料")}</small></span></div>`;
+  const canon = LEGACY[bid] || "bgg-" + bid, cn = recN(canon), other = Object.keys(C2B).filter(x => x !== cid && C2B[x] === bid);
+  const warns = [cn || shared[canon] ? `BGG 上的這款已經有人直接用 BGG 加過${cn ? `（${cn} 人有記錄）` : ""}。連過去後兩款的遊戲資料一樣，但評分和心得還是分開，各自留在原本那款。`
+      : CATI[canon] ? "這款是網站內建的遊戲：連過去後搜尋只會找到內建那款，但兩款的評分和心得還是分開算。" : "",
+    other.length ? `手動新增的「${other.map(cgName).join("」「")}」也連到這款。` : "",
+    d === null ? "BGG 上這款的封面、人數這些資料還沒抓，連過去後會自動請 BGG 補，通常 1–2 小時內補上。" : ""].filter(Boolean);
+  $("#lkT").textContent = "確認連到 BGG";
+  $("#lkB").innerHTML = `<p class="lkl">${linkBid(cid) ? "現在連到的" : "朋友填的"}</p>${card(now, cid)}<p class="lkl">改用 BGG 的</p>${d === undefined ? '<p class="fine">讀取 BGG 資料中…</p>' : card(b, "bgg-" + bid)}
+<label class="lkz">中文名稱<input id="lk-zh" maxlength="200" value="${esc(LK.zh)}"></label>${bz && bz !== LK.zh ? `<button type="button" class="lnk" data-lkzh="${esc(bz)}">改用 BGG 的中文名「${esc(bz)}」</button>` : ""}
+${warns.map(w => `<p class="lkw">${esc(w)}</p>`).join("")}<p class="fine">大家的評分、心得和遊玩記錄都不會動。連錯了可以到遊戲頁按「取消連結 BGG」，改回朋友填的資料。</p>`;
+  $("#lkF").hidden = false; $("#lk-ok").disabled = d === undefined;
+}
+lkD.addEventListener("input", e => { if (e.target.id === "lk-q") { LK.q = e.target.value; paintLKRes(); } else if (e.target.id === "lk-zh") LK.zh = e.target.value; });
+lkD.addEventListener("click", e => {
+  const b = e.target.closest("[data-lkb]"); if (b) { pickLK(+b.dataset.lkb); return; }
+  const z = e.target.closest("[data-lkzh]"); if (z) { LK.zh = z.dataset.lkzh; $("#lk-zh").value = LK.zh; z.remove(); }
+});
+$("#lk-back").addEventListener("click", () => { renderLK(); lkD.querySelector(".db").scrollTop = 0; });
+$("#lk-ok").addEventListener("click", async () => {
+  if (!LK || !LK.bid) return;
+  const {cid, bid, d} = LK, zh = s0(($("#lk-zh").value || "").trim() || cgName(cid)), btn = $("#lk-ok");
+  btn.disabled = true; btn.textContent = "連結中…";
+  try { await setLink(cid, bid, zh, d); lkD.close(); toast(`「${zh}」已改用 BGG 的資料`); }
+  catch (x) { console.error(x); toast(gateWhy(x) + "，沒有連成功，請再按一次"); }
+  btn.disabled = false; btn.textContent = "連過去";
+});
+// 寫進 games/{c-id}：bid＝0 是取消連結。原本朋友填的欄位都留著，取消連結就恢復
+async function setLink(cid, bid, zh, d){
+  const s = shared[cid] || normMeta({zh:cgName(cid), en:(COMM[cid] && COMM[cid].en) || ""}), fix = (s.fix || []).filter(k => k !== "bggId");
+  const data = gameDoc(cid, Object.assign({}, s, {bggId:bid || null, fix:bid ? [...fix, "bggId"] : fix}, zh ? {zh} : {}));
+  await waitCloud(api.commit([{t:"set", p:["games", cid], data}]));
+  shared[cid] = normMeta(data); relink();
+  if (bid) {
+    if (d) { const x = bxOf(d, cid, bid); BX[cid] = x; BXC[cid] = x; try { localStorage.setItem("bggx.v1", JSON.stringify(BXC)); } catch (_) {} }
+    else { BXasked.delete(cid); needBX([cid]); }      // 還沒有 BGG 資料：請 BGG 補，補好自動換上
+  }
+  refresh(); paintCG();
+  if (ed.open && cur === cid) { curIntro = introFor(cid) || curIntro; renderIntro(); }
+}
 
 window.addEventListener("hashchange", route);
 function showErr(msg, src, line){ const t = $("#errbar") || Object.assign(document.body.appendChild(document.createElement("div")), {id:"errbar"}); t.textContent = `出錯了（v${APP_VERSION}）：${msg}${src ? " @" + String(src).split("/").pop() + ":" + line : ""}`; t.hidden = false; };

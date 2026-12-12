@@ -121,6 +121,19 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area
 #meBtn.dot::after{content:"";position:absolute;top:2px;right:2px;width:10px;height:10px;border-radius:50%;background:#e5483a;box-shadow:0 0 0 2px var(--bg)}#meBtn{position:relative}
 .gtl{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px}.gtl li{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 10px;border-radius:10px;background:var(--soft);font-size:14px}.gtl li span{flex:1 1 160px;min-width:0}.gtl li small{display:block;color:var(--mute)}.gtl .none{background:none;color:var(--mute);padding:4px 0}
 .gtl .btn{min-height:34px;padding:0 12px;font-size:13px}#ac-gate h4{margin:14px 0 0;font-size:15px}#ac-gate .row{margin-top:6px}
+/* 管理者整理手動新增的遊戲、連到 BGG */
+#cgTabs button{font-size:15px;white-space:nowrap}
+.cgl{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}.cgl>li{padding:4px 12px 6px;border-radius:12px;background:var(--soft);min-width:0}.cgl>li.none{background:none;padding:12px 2px;color:var(--mute);font-size:14px}
+.cgo{display:flex;gap:12px;align-items:center;width:100%;min-height:56px;padding:6px 0;border:0;background:none;color:inherit;text-align:left;cursor:pointer}.cgo>span:last-child{min-width:0}
+.cgo b,.lkx b{display:block;font:700 16px "Noto Sans TC",sans-serif;overflow-wrap:anywhere}.cgo small,.lkx small{display:block;color:var(--mute);font-size:13px;overflow-wrap:anywhere}
+.cgs{display:flex;align-items:center;gap:10px;margin:2px 0 4px;padding:8px 10px;border-radius:10px;background:var(--card);font-size:13px;color:var(--mute)}.cgs>span{flex:1 1 auto;min-width:0}.cgs b{display:block;color:var(--ink);font-size:15px;overflow-wrap:anywhere}.cgs small{display:block;overflow-wrap:anywhere}.cgs .btn{flex:none;height:38px;padding:0 14px;font-size:14px}
+.cga{display:flex;flex-wrap:wrap;gap:0 18px}.cga .lnk{min-height:38px;padding:0;font-size:14px}
+.lkhd{margin:12px 0 0;font-size:13px;font-weight:700;color:var(--mute)}
+.lkl{margin:14px 0 6px;font-size:13px;font-weight:700;color:var(--mute)}.lkl:first-child{margin-top:10px}
+.lkx{display:flex;gap:12px;align-items:center;padding:10px 12px;border-radius:12px;background:var(--soft)}.lkx>span:last-child{min-width:0}
+.lkz{margin-top:16px}#lkB>.lnk{min-height:36px;padding:4px 0 0}
+.lkw{margin:12px 0 0;padding:10px 12px;border-radius:10px;background:light-dark(#fdf1dc,#3a2e17);color:light-dark(#7a4b00,#f3cf8a);font-size:14px}
+#lkB>.fine{margin-top:12px}
 .authcard .ls{font-size:15px}
 .gbtn{height:52px;font-size:17px;width:100%}
 .inapp{margin:0;padding:10px 12px;border-radius:10px;background:var(--yel);color:#1a1a1a;font-weight:700;font-size:14px}
@@ -721,6 +734,7 @@ body[data-view=tools] .srch{display:none}
     <li><b>自己新增：</b>找不到時按最下面的「自己新增這款遊戲」，填中文、原文、簡介、封面、人數、最佳人數、時間、重度、類型和機制，都可以之後再補。遊戲庫裡會標上你的帳號暱稱。</li>
    </ul>
    <p>自己新增的遊戲大家都能補充和修改，遊戲頁上會寫是誰新增、誰最後修改。管理者可以刪除重複或錯誤的遊戲。</p>
+   <p><b>連到 BGG：</b>朋友自己新增的遊戲，BGG 上其實有的（例如自己新增了「Got Five」，遊戲庫裡也有 BGG 的「五猜繽紛」），管理者可以在「我的帳號 → 手動新增的遊戲」整理：名字一樣的會直接建議 BGG 那款，也可以自己搜尋或貼 BGG 連結。連過去後，封面、人數、時間、重度、類型和機制都改用 BGG 的，搜尋時只會出現一款；大家的評分、心得和遊玩記錄都不會動，中文名可以留著或改用 BGG 的。連錯了在遊戲頁按「取消連結 BGG」，就恢復朋友原本填的資料。BGG 那款如果已經有人直接加過，兩款的評分還是分開算。</p>
   </section>
 
   <section class="fs" id="h-rec"><h3>記錄一款遊戲</h3>
@@ -921,9 +935,27 @@ body[data-view=tools] .srch{display:none}
    <h4>朋友名單 <small id="gt-mn"></small></h4>
    <ul class="gtl" id="gt-mem"></ul>
   </section>
+  <section class="fs" id="ac-cg" hidden>
+   <h3>手動新增的遊戲<small>管理者才看得到這一區</small></h3>
+   <p class="fine">朋友在遊戲庫找不到、自己新增的遊戲。BGG 上其實有的，可以連到 BGG 那款：遊戲資料改用 BGG 的，大家的評分和記錄都不會動。</p>
+   <p class="fine" id="cg-st"></p>
+   <div class="row"><button type="button" class="btn ghost" id="cg-open">整理手動新增的遊戲</button></div>
+  </section>
   <section class="fs"><h3>使用者 ID<small>設定管理者時用得到</small></h3><div class="row"><code class="uid" id="ac-uid"></code><button type="button" class="lnk" id="ac-uidcp">複製</button></div></section>
   <section class="fs"><div class="row"><button type="button" class="btn ghost" data-help>使用說明</button><button type="button" class="btn ghost" id="ac-out">登出</button></div></section>
  </div>
+</dialog>
+
+<dialog id="cgD" aria-labelledby="cgT">
+ <div class="dh"><h2 id="cgT">手動新增的遊戲</h2><button type="button" class="x" data-close aria-label="關閉">×</button></div>
+ <div class="db"><p class="hint">朋友在遊戲庫找不到、自己新增的遊戲。找到 BGG 上的同一款就連過去：封面、人數、時間這些資料改用 BGG 的，搜尋時也只會出現一款；大家的評分、心得和遊玩記錄都不會動。</p>
+  <div class="seg2" id="cgTabs" role="group" aria-label="顯示哪些"></div>
+  <ul class="cgl" id="cgL"></ul></div>
+</dialog>
+<dialog id="lkD" aria-labelledby="lkT">
+ <div class="dh"><h2 id="lkT">連到 BGG</h2><button type="button" class="x" data-close aria-label="關閉">×</button></div>
+ <div class="db" id="lkB"></div>
+ <div class="df" id="lkF" hidden><button type="button" class="btn ghost" id="lk-back">換一款</button><span class="gap"></span><button type="button" class="btn" id="lk-ok">連過去</button></div>
 </dialog>
 
 <dialog id="flt" aria-labelledby="flT">
@@ -958,6 +990,6 @@ body[data-view=tools] .srch{display:none}
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
-<script type="module" src="app.js?v=126"></script>
+<script type="module" src="app.js?v=127"></script>
 </body>
 </html>

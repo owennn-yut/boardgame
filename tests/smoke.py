@@ -330,6 +330,61 @@ with server() as url, sync_playwright() as p:
             if adm and w == 390:
                 pg.locator("#intro").screenshot(path="/tmp/v124-queue.png")
             pg.context.close()
+
+    # 管理者整理朋友手動新增的遊戲：小美手動新增的「Got Five」BGG 上有（五猜繽紛 453526）→ 連到 BGG，評分和記錄不動
+    pg = page(br, flags="window.__SEED=1;window.__CUSTOM=1", errors=errs)
+    pg.context.add_init_script("window.BGB_MOCK.admins = ['u-me']")
+    sign_in(pg, url)
+    g = lambda: pg.evaluate("window.BGB_MOCK.get('games','c-mgotfive')")
+    before = [pg.evaluate("window.BGB_MOCK.get('users','u-me','games','c-mgotfive')"), pg.evaluate("window.BGB_MOCK.get('reviews','c-mgotfive__u-amy')"), pg.evaluate("window.BGB_MOCK.get('reviews','c-mgotfive__u-me')")]
+    pg.click("#addBtn"); pg.fill("#a-q", "got five"); pg.wait_for_timeout(1500)
+    ck(pg.locator("#a-res [data-pick='bgg-453526']").count() == 1, "連結前：搜尋 got five 會多一款 BGG 的五猜繽紛")
+    pg.click("#add [data-close]"); pg.wait_for_timeout(200)
+    pg.click("#meBtn"); pg.wait_for_timeout(800)
+    ck(pg.locator("#ac-cg").is_visible() and "1 款在 BGG 上有同名" in pg.inner_text("#cg-st"), "我的帳號：管理者看得到手動新增的遊戲", pg.inner_text("#cg-st"))
+    pg.click("#cg-open"); pg.wait_for_timeout(800)
+    first = pg.locator("#cgL > li").first
+    ck("Got Five" in first.inner_text() and "五猜繽紛" in first.inner_text() and "小美 新增" in first.inner_text(), "清單：同名的排最前面，建議 BGG 的五猜繽紛", first.inner_text())
+    pg.click("[data-cgpick='c-mgotfive']"); pg.wait_for_timeout(700)
+    t = pg.inner_text("#lkB")
+    ck("3–6 人" in t and "2–4 人" in t and "15 分鐘" in t and pg.input_value("#lk-zh") == "Got Five", "確認畫面：朋友填的和 BGG 的資料並排，中文名先留原本的", t)
+    pg.click("[data-lkzh]"); pg.click("#lk-ok"); pg.wait_for_timeout(700)
+    d = g()
+    ck(d.get("bggId") == 453526 and d.get("fix") == ["bggId"] and d.get("by") == "u-amy" and d.get("zh") == "五猜繽紛" and d.get("pmin") == 3, "連過去：共用資料寫上 BGG 編號並鎖住，新增者不變，朋友填的留著", d)
+    after = [pg.evaluate("window.BGB_MOCK.get('users','u-me','games','c-mgotfive')"), pg.evaluate("window.BGB_MOCK.get('reviews','c-mgotfive__u-amy')"), pg.evaluate("window.BGB_MOCK.get('reviews','c-mgotfive__u-me')")]
+    ck(after == before, "評分、心得、遊玩記錄一筆都沒動")
+    ck("已連到 BGG 1" in pg.inner_text("#cgTabs") and pg.locator("[data-cgpick]").count() == 0, "清單：移到已連到 BGG")
+    pg.click("#cgD [data-close]"); pg.click("#acct [data-close]"); pg.wait_for_timeout(200)
+    pg.click("#addBtn"); pg.fill("#a-q", "got five"); pg.wait_for_timeout(800)
+    ck(pg.locator("#a-res li").count() == 1 and pg.locator("#a-res [data-pick='bgg-453526']").count() == 0, "連結後：搜尋只剩一款", pg.inner_text("#a-res"))
+    pg.click("#add [data-close]"); pg.wait_for_timeout(200)
+    pg.evaluate("location.hash='all'"); pg.wait_for_timeout(500)
+    card_t = pg.inner_text("#grid [data-open='c-mgotfive']")
+    ck("2–4 人 · 15 分鐘" in card_t and "3.5" in card_t and pg.locator("#grid [data-open='c-mgotfive'] img").count() == 1, "我的記錄：資料和封面換成 BGG 的，我的評分還在", card_t)
+    pg.click("#grid [data-open='c-mgotfive']"); pg.wait_for_timeout(600)
+    ck("BGG 7.5 分" in pg.inner_text("#intro") and pg.locator("#introUnlinkBtn").count() == 1, "遊戲頁：BGG 評分和取消連結")
+    pg.click("#introUnlinkBtn"); pg.click("#introUnlinkBtn"); pg.wait_for_timeout(700)
+    d = g()
+    ck("bggId" not in d and "fix" not in d and "3–6 人" in pg.inner_text("#intro") and pg.locator("#introLinkBtn").count() == 1, "取消連結：改回朋友填的資料", d)
+    pg.context.close()
+
+    # 一般朋友：看到 BGG 的資料、可以改中文名，但看不到整理的入口、也改不了連結
+    pg = page(br, flags="window.__CUSTOM=1;window.__UID='u-amy'", errors=errs)
+    pg.context.add_init_script("""(() => { const s = window.BGB_MOCK._store; Object.assign(s['games/c-mgotfive'], {bggId: 453526, fix: ['bggId']});
+      s['users/u-amy/games/c-mgotfive'] = {zh: 'Got Five', en: '', tags: [], played: true, plays: 1, want: false, rating: 4, note: '五個人玩最熱鬧', prio: 2, added: 1, upd: 1, cover: ''}; })()""")
+    sign_in(pg, url, "all")
+    ck("2–4 人" in pg.inner_text("#grid [data-open='c-mgotfive']"), "朋友那邊也換成 BGG 的資料")
+    pg.click("#grid [data-open='c-mgotfive']"); pg.wait_for_timeout(600)
+    ck(pg.locator("#introLinkBtn, #introUnlinkBtn").count() == 0, "一般人沒有連到 BGG 的按鈕")
+    pg.click("#introEditBtn"); pg.fill("#f-zh", "五猜繽紛"); pg.click("#edF button[type=submit]"); pg.wait_for_timeout(700)
+    d = g()
+    ck(d.get("zh") == "五猜繽紛" and d.get("bggId") == 453526, "一般人改中文名存得進去，連結不變", d)
+    r = pg.evaluate("""async () => { const d = await window.BGB_MOCK.get('games','c-mgotfive'); d.bggId = 1; d.eby = 'u-amy';
+      try { await window.BGB_MOCK.commit([{t:'set', p:['games','c-mgotfive'], data:d}]); return 'ok'; } catch (e) { return e.code; } }""")
+    ck(r == "permission-denied", "一般人改不了連結（規則擋）", r)
+    pg.click("#meBtn"); pg.wait_for_timeout(300)
+    ck(pg.locator("#ac-cg").is_hidden(), "一般人的我的帳號沒有手動新增的遊戲這區")
+    pg.context.close()
     br.close()
 
 sys.exit(ck.done(errs))
