@@ -257,7 +257,7 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area
 .fshv{min-height:60vh}.fsback{display:inline-flex;align-items:center;min-height:36px;color:#e9c766;font-size:15px;font-weight:700;text-decoration:none}
 .fshh{display:flex;align-items:center;gap:12px;margin:4px 0 16px}.fshh .av{flex:none;width:44px;height:44px;font-size:19px}.fshh h2{margin:0;font-size:clamp(24px,3vw,32px);min-width:0;overflow-wrap:anywhere}
 /* BGA 帳號：我的帳號裡的欄位、朋友分頁的名單、朋友書櫃頁名字下面那行 */
-#ac-bgau{margin-top:8px}#ac-bgas .fine{margin:8px 0 4px}
+#acct .fs{scroll-margin-top:80px}#ac-bgau{margin-top:8px}   /* 從朋友頁「點這裡加上」捲過來時，標題不被上面的「我的帳號」擋住 */#ac-bgas .fine{margin:8px 0 4px}
 .bgal{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
 .bgal li{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;background:var(--soft)}
 .bgal .av{flex:none;width:36px;height:36px;font-size:15px}
@@ -1101,6 +1101,6 @@ body[data-view=tools] .srch{display:none}
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
-<script type="module" src="app.js?v=141"></script>
+<script type="module" src="app.js?v=142"></script>
 </body>
 </html>
