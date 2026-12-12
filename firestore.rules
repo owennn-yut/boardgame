@@ -96,6 +96,13 @@ service cloud.firestore {
     match /config/invite {
       allow read, write: if isAdmin();
     }
+    // Google 地點 API 金鑰（管理者整理桌遊店時「用 Google 帶入」地址、電話、營業時間）：只有管理者讀得到、改得了。
+    // 金鑰在 Google Cloud 另外限定只能從這個網站、只能呼叫 Places API，並設每日上限
+    match /config/gplaces {
+      allow read: if isAdmin();
+      allow write: if isAdmin() && request.resource.data.keys().hasOnly(['key', 'upd'])
+        && request.resource.data.key is string && request.resource.data.key.size() <= 100;
+    }
     // 管理者移除過的人：重新打開限制時不會被自動加回朋友名單
     match /config/removed {
       allow read, write: if isAdmin();
