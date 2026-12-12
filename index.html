@@ -383,12 +383,15 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area
 #plD h4{margin:18px 0 0;font-size:15px}#plD h4 small{color:var(--mute);font-weight:400;margin-left:4px}#plD .fine{margin:4px 0 0}#plD .row{margin-top:8px}#plD .gtl{margin-top:8px}#plD .gtl li span{flex:1 1 140px}#plD .gtl b{overflow-wrap:anywhere}
 .fl .fine{font-size:13px;color:var(--mute)}
 .pg{list-style:none;margin:4px 0 0;padding:0}
+.pgt{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;padding:6px 2px;border:0;background:none;color:var(--ink);font:700 14px "Noto Sans TC",sans-serif;cursor:pointer;text-align:left}
+.pgt i{flex:none;width:9px;height:9px;margin-right:6px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:translateY(-2px) rotate(45deg);transition:transform .15s}.pgt[aria-expanded=true] i{transform:translateY(2px) rotate(-135deg)}
+.pc .pg[hidden]{display:none}.pc .pgt+.pg{border-top:1px solid var(--line)}
 .pg button{display:flex;gap:12px;align-items:center;width:100%;min-height:56px;padding:7px 4px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;cursor:pointer}
 .pg li:last-child button{border-bottom:0}
 .pg button:hover{background:var(--soft)}
 .pg b{display:block;font:700 16px "Noto Sans TC",sans-serif}
 .pg small{color:var(--mute);font-size:13px}
-.seg3.pf{grid-template-columns:repeat(3,auto)}
+.seg3.pf{grid-template-columns:repeat(2,auto)}.seg3.pf button{padding:0 16px}.seg3.pf small{margin-left:2px;font-size:12px;font-weight:700;color:var(--mute)}
 .pf button{padding:0 16px;height:38px}
 </style>
 <style>
@@ -885,7 +888,7 @@ body[data-view=tools] .srch{display:none}
     <tr><td>全部</td><td>你記錄的所有遊戲，可以照評分、最近更新、名稱、重度、價格、大家的評分排序</td></tr>
     <tr><td>遊玩</td><td>分成「玩過」「想玩」「想再玩」。想玩是還沒玩過、想玩的，卡片上會寫哪裡玩得到；想再玩是玩過了、還想再玩的。玩過和想再玩可以照最近遊玩排序</td></tr>
     <tr><td>收藏</td><td>分成「已購」和「想買」。已購可以照購買日期排序，想買可以照優先度排序</td></tr>
-    <tr><td>地點</td><td>每個桌遊店和朋友家玩過哪些遊戲，也包含朋友去過的桌遊店，和你在「哪裡玩得到」記的地方。可以只看桌遊店或家裡。桌遊店有 Google 地圖連結，管理者填過的話還有地址、營業時間、費用、電話；管理者也可以整理桌遊店的名字（改名、合併、不顯示）</td></tr>
+    <tr><td>地點</td><td>每個桌遊店和朋友家玩過哪些遊戲，也包含朋友去過的桌遊店，和你在「哪裡玩得到」記的地方。分成「桌遊店」和「個人」兩頁（會記住上次看哪一頁），個人的地點只有你看得到；每個地點的遊戲清單預設收起，按「展開 N 款遊戲」打開，搜尋時會自動展開。桌遊店有 Google 地圖連結，管理者填過的話還有地址、營業時間、費用、電話；管理者也可以整理桌遊店的名字（改名、合併、不顯示）</td></tr>
     <tr><td>朋友</td><td>開放書櫃的朋友（點名字看他的書櫃，想玩只列他還沒玩過的）、朋友的 BGA 帳號（有人填過才出現）、朋友的最新心得（可以選每頁 10、25、50 或 100 則）、大家的排行榜、最多人想玩的遊戲（只算還沒玩過的，玩過還想再玩的另外寫幾人想再玩）</td></tr>
     <tr><td>幫手</td><td>玩的時候和玩完之後用得到的小工具：排名圖、決定起始玩家、計分板，見下面「遊戲幫手」和「排名圖」</td></tr>
    </tbody></table>
@@ -1109,6 +1112,6 @@ body[data-view=tools] .srch{display:none}
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
-<script type="module" src="app.js?v=145"></script>
+<script type="module" src="app.js?v=146"></script>
 </body>
 </html>

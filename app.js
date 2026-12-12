@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "145";
+const APP_VERSION = "146";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -1147,7 +1147,9 @@ function placesFrom(list){
   return [...m.values()].map(p => Object.assign(p, {been:p.plays > 0 || p.pu})).sort((a, b) => b.games.size - a.games.size || (b.last || "").localeCompare(a.last || ""));
 }
 const placesData = () => placesFrom(all());
-let plf = "all", PLC = new Map();
+// 地點分成「桌遊店」和「個人」兩頁（記住上次看哪一頁）；每個地點的遊戲清單預設收起，PLOPEN 記哪幾個展開了
+let plf = (() => { try { return localStorage.getItem("plf") === "me" ? "me" : "shop"; } catch (_) { return "shop"; } })(), PLC = new Map();
+const PLOPEN = new Set();
 function renderPlaces(){
   const v = $("#view");
   if (loading()) { v.innerHTML = '<section class="band"><div class="in"><p class="ls">載入中…</p></div></section>'; return; }
@@ -1170,7 +1172,8 @@ function renderPlaces(){
   let P = [...map.values()].map(p => Object.assign(p, {nWant:[...p.rows.values()].filter(r => r.want).length, nAgain:[...p.rows.values()].filter(r => r.again).length})).map(p => Object.assign(p, {score:[...p.rows.values()].filter(r => r.been).length * 10 + p.fusers.size + p.nWant * 3 + p.nAgain}));
   if (t) P = P.map(p => p.name.toLowerCase().includes(t) ? p : Object.assign({}, p, {rows:new Map([...p.rows].filter(([, r]) => hitName(r.zh, r.en)))})).filter(p => p.rows.size);
   P.sort((a, b) => b.score - a.score || (b.last || "").localeCompare(a.last || ""));
-  const shown = P.filter(p => plf === "all" || p.w === plf);
+  const nShop = P.filter(p => p.w === "shop").length, nMe = P.filter(p => p.w !== "shop").length;
+  const shown = P.filter(p => plf === "shop" ? p.w === "shop" : p.w !== "shop");
   const owned = L.filter(g => g.own === "owned"), ownShown = owned.filter(g => hitName(g.zh, g.en));
   const mine0 = P.filter(p => p.been).length, friendsOnly = P.filter(p => !p.been && p.fusers.size).length;
   // 我沒記錄的遊戲（朋友提到的）：封面跟遊戲頁同一套（libCover），BGG 分片還沒讀過的先讀，讀到就重畫
@@ -1180,15 +1183,17 @@ function renderPlaces(){
   const info = r => [r.av ? (r.want ? "想玩・" : r.again ? "想再玩・" : "") + (((r.g && r.g.avail || []).find(x => x.w === "home" && placeKey(x) === r.pk)) ? availText(r.g.avail.find(x => x.w === "home" && placeKey(x) === r.pk)) : "這裡有") : "", r.been ? `我玩過 ${fmtCount(r.my, r.mu)} 場${r.last ? "（最近 " + fmtD(r.last) + "）" : ""}` : "", r.fu ? `朋友 ${r.fu} 人玩過` : "", r.fh ? `朋友說這裡有` : "", r.g && r.g.rating ? `我給 ${r.g.rating.toFixed(1)}` : ""].filter(Boolean).join("・");
   const adm = amAdmin();
   const card = p => { const rows = [...p.rows.values()].map(r => Object.assign(r, {pk:p.k})).sort((a, b) => (b.want ? 1e6 : 0) + (b.again ? 5e5 : 0) + (b.av ? 1e5 : 0) + (b.been ? 10 : 0) + b.fu - ((a.want ? 1e6 : 0) + (a.again ? 5e5 : 0) + (a.av ? 1e5 : 0) + (a.been ? 10 : 0) + a.fu));
-    const head = [p.w === "shop" ? "桌遊店" : p.w === "home" ? "家裡" : "其他", `${rows.length} 款`, p.been ? `我玩過 ${rows.filter(r => r.been).length} 款` : "我還沒去過", p.fusers.size ? `朋友 ${p.fusers.size} 人` : "", p.nWant ? `想玩 ${p.nWant} 款` : "", adm && p.w === "shop" && shopHid(p.name) ? "朋友看不到" : ""].filter(Boolean).join("・");
-    return `<article class="pc${p.been ? "" : " fr"}"><header><i class="pi k-${p.w}">${ICON[p.w] || ICON.x}</i><div><h3>${esc(p.name)}</h3><p>${esc(head)}</p></div>${adm && p.w === "shop" ? `<button type="button" class="pe" data-ped="${esc(p.k)}" aria-label="整理「${esc(p.name)}」">整理</button>` : ""}</header>${p.w === "shop" ? shopBox(p.name) : ""}<ul class="pg">${rows.map(r => row(r, info(r))).join("")}</ul></article>`; };
-  const ownCard = (plf !== "shop" && ownShown.length) ? `<article class="pc mine"><header><i class="pi k-home">${ICON.home}</i><div><h3>我的收藏</h3><p>已購的遊戲，在家就能玩・${ownShown.length} 款</p></div></header>
-    <ul class="pg">${ownShown.sort(sorter("name")).map(g => row({id:g.id, g, zh:g.zh}, g.played ? playedTxt(g) : "還沒玩過")).join("")}</ul></article>` : "";
+    const head = [`${rows.length} 款`, p.been ? `我玩過 ${rows.filter(r => r.been).length} 款` : "我還沒去過", p.fusers.size ? `朋友 ${p.fusers.size} 人` : "", p.nWant ? `想玩 ${p.nWant} 款` : "", adm && p.w === "shop" && shopHid(p.name) ? "朋友看不到" : ""].filter(Boolean).join("・");
+    return `<article class="pc${p.been ? "" : " fr"}"><header><i class="pi k-${p.w}">${ICON[p.w] || ICON.x}</i><div><h3>${esc(p.name)}</h3><p>${esc(head)}</p></div>${adm && p.w === "shop" ? `<button type="button" class="pe" data-ped="${esc(p.k)}" aria-label="整理「${esc(p.name)}」">整理</button>` : ""}</header>${p.w === "shop" ? shopBox(p.name) : ""}${fold(p.k, rows.length, rows.map(r => row(r, info(r))).join(""))}</article>`; };
+  // 遊戲清單折疊：按一下展開／收起；搜尋時直接展開，才看得到符合的遊戲
+  const fold = (k, n, lis) => { const open = !!t || PLOPEN.has(k); return `<button type="button" class="pgt" data-pgt="${esc(k)}" aria-expanded="${open}"><span>${open ? "收起" : "展開"} ${n} 款遊戲</span><i aria-hidden="true"></i></button><ul class="pg"${open ? "" : " hidden"}>${lis}</ul>`; };
+  const ownCard = (plf === "me" && ownShown.length) ? `<article class="pc mine"><header><i class="pi k-home">${ICON.home}</i><div><h3>我的收藏</h3><p>已購的遊戲，隨時都能玩・${ownShown.length} 款</p></div></header>
+    ${fold("mine|own", ownShown.length, ownShown.sort(sorter("name")).map(g => row({id:g.id, g, zh:g.zh}, g.played ? playedTxt(g) : "還沒玩過")).join(""))}</article>` : "";
   v.innerHTML = `<section class="band"><div class="in">
  <div class="lh"><h2>地點</h2><p class="ls">我去過 ${mine0} 個地點${friendsOnly ? `・朋友另外去過 ${friendsOnly} 家桌遊店` : ""}${t ? `・搜尋「${esc(raw)}」` : ""}</p></div>
- <div class="fl"><span class="seg3 pf" role="group" aria-label="地點類型">${[["all","全部"],["shop","桌遊店"],["home","家裡"]].map(([k, l]) => `<button type="button" data-pf="${k}" aria-pressed="${plf === k}">${l}</button>`).join("")}</span><span class="fine">桌遊店大家看得到，家裡只有你看得到</span></div>
- <div class="pgrid">${ownCard}${shown.map(card).join("") || (ownCard ? "" : `<p class="empty">${t ? "沒有符合的地點或遊戲。" : "還沒有地點。在遊戲的「遊玩記錄」新增一次並填上桌遊店或誰家，就會出現在這裡。"}</p>`)}</div>
- ${adm ? `<p class="pfx">管理者：桌遊店右上角的「整理」可以填地址、營業時間、費用，也可以改名、合併或不顯示，只改大家看到的內容，不會動到任何人的記錄。${plCount() ? `<button type="button" class="lnk" data-plist>整理過的 ${plCount()} 個店名 ›</button>` : ""}</p>` : ""}
+ <div class="fl"><span class="seg3 pf" role="group" aria-label="地點類型">${[["shop", "桌遊店", nShop], ["me", "個人", nMe]].map(([k, l, n]) => `<button type="button" data-pf="${k}" aria-pressed="${plf === k}">${l}${n ? ` <small>${n}</small>` : ""}</button>`).join("")}</span><span class="fine">${plf === "shop" ? "桌遊店大家都看得到" : "個人的地點只有你看得到"}</span></div>
+ <div class="pgrid">${ownCard}${shown.map(card).join("") || (ownCard ? "" : `<p class="empty">${t ? "沒有符合的地點或遊戲。" : plf === "shop" ? "還沒有桌遊店。在遊戲的「遊玩記錄」新增一次並選桌遊店，就會出現在這裡。" : "還沒有個人的地點。在遊戲的「遊玩記錄」選朋友家或其他地點，就會出現在這裡。"}</p>`)}</div>
+ ${adm && plf === "shop" ? `<p class="pfx">管理者：桌遊店右上角的「整理」可以填地址、營業時間、費用，也可以改名、合併或不顯示，只改大家看到的內容，不會動到任何人的記錄。${plCount() ? `<button type="button" class="lnk" data-plist>整理過的 ${plCount()} 個店名 ›</button>` : ""}</p>` : ""}
 </div></section>`;
 }
 // 桌遊店的資訊（管理者手填）和 Google 地圖連結，大家都看得到
@@ -1198,7 +1203,12 @@ function shopBox(name){
   return `<div class="pinf">${L.length ? `<dl>${L.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>` : ""}<a class="pmap" href="${esc(mapHref(name, i))}" target="_blank" rel="noopener">在 Google 地圖看${i.map ? "" : "（用店名搜尋）"} ↗</a></div>`;
 }
 $("#view").addEventListener("click", e => {
-  const b = e.target.closest("[data-pf]"); if (b) { plf = b.dataset.pf; renderPlaces(); return; }
+  const b = e.target.closest("[data-pf]"); if (b) { plf = b.dataset.pf; try { localStorage.setItem("plf", plf); } catch (_) {} renderPlaces(); return; }
+  // 展開／收起只改這一張卡，不重畫整頁（不會跳）
+  const tg = e.target.closest("[data-pgt]");
+  if (tg) { const k = tg.dataset.pgt, open = tg.getAttribute("aria-expanded") !== "true", ul = tg.nextElementSibling;
+    if (open) PLOPEN.add(k); else PLOPEN.delete(k);
+    tg.setAttribute("aria-expanded", String(open)); ul.hidden = !open; tg.querySelector("span").textContent = (open ? "收起 " : "展開 ") + ul.children.length + " 款遊戲"; return; }
   const ed = e.target.closest("[data-ped]"); if (ed && amAdmin()) { openPL(ed.dataset.ped); return; }
   if (e.target.closest("[data-plist]") && amAdmin()) openPL("");
 });

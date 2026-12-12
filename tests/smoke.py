@@ -382,6 +382,7 @@ with server() as url, sync_playwright() as p:
               s['bggq/999999937'] = {at: Date.now() - 1800000};
               await window.BGB_MOCK.commit([]); }""")
             pg.evaluate("location.hash='places'"); pg.wait_for_timeout(1200)
+            pg.click(".pc:has(button[data-game='bgg-999999937']) [data-pgt]"); pg.wait_for_timeout(100)
             pg.click(".pc li button[data-game='bgg-999999937']"); pg.wait_for_timeout(1500)
             box = pg.locator("#intro .askd")
             txt = box.inner_text() if box.count() else ""
@@ -626,6 +627,24 @@ with server() as url, sync_playwright() as p:
     names = pg.locator(".pc h3").all_inner_texts()
     ck(all(n in names for n in ["卡卡城", "卡卡城桌遊", "KKC", "asdf", "貓頭鷹桌遊"]), "五家店都在")
     ck(pg.locator(".pc [data-ped]").count() == 5, "管理者每家桌遊店都有整理", pg.locator(".pc [data-ped]").count())
+    # 地點分成桌遊店／個人兩頁（沒有「全部」、不寫「家裡」），遊戲清單預設收起
+    segs = pg.locator("[data-pf]").all_inner_texts()
+    ck(len(segs) == 2 and segs[0].startswith("桌遊店") and segs[1].startswith("個人") and "家裡" not in pg.inner_text("#view") and "全部" not in " ".join(segs), "地點只有桌遊店和個人兩頁，沒有「家裡」", segs)
+    card = pg.locator(".pc:has(h3:text-is('卡卡城'))")
+    ck(card.locator(".pg").is_hidden() and "展開 2 款遊戲" in card.locator("[data-pgt]").inner_text(), "遊戲清單預設收起", card.locator("[data-pgt]").inner_text())
+    card.locator("[data-pgt]").click(); pg.wait_for_timeout(100)
+    ck(card.locator(".pg").is_visible() and "收起" in card.locator("[data-pgt]").inner_text() and card.locator("[data-pgt]").get_attribute("aria-expanded") == "true", "按一下展開")
+    pg.screenshot(path="/tmp/v145-shops.png")
+    card.locator("[data-pgt]").click(); pg.wait_for_timeout(100)
+    ck(card.locator(".pg").is_hidden(), "再按一下收起")
+    pg.fill("#q", "花磚"); pg.wait_for_timeout(400)
+    ck(pg.locator(".pc:has(h3:text-is('卡卡城')) .pg").is_visible(), "搜尋時直接展開")
+    pg.fill("#q", ""); pg.wait_for_timeout(400)
+    pg.click("[data-pf='me']"); pg.wait_for_timeout(300)
+    ck(pg.locator(".pc h3:text-is('我的收藏')").count() == 1 and pg.locator(".pc [data-ped]").count() == 0 and "只有你看得到" in pg.inner_text("#view .fl"), "個人頁有我的收藏，沒有桌遊店")
+    pg.screenshot(path="/tmp/v145-me.png")
+    ck(pg.evaluate("localStorage.getItem('plf')") == "me", "記住上次看哪一頁")
+    pg.click("[data-pf='shop']"); pg.wait_for_timeout(300)
     href = pg.locator(".pc:has(h3:text-is('貓頭鷹桌遊')) .pmap").get_attribute("href")
     ck(href.startswith("https://www.google.com/maps/search/?api=1&query=") and "%E8%B2%93" in href, "沒填資料的店也有 Google 地圖連結（用店名搜尋）", href)
     pg.click(".pc:has(h3:text-is('卡卡城')) [data-ped]"); pg.wait_for_timeout(300)
@@ -705,6 +724,7 @@ with server() as url, sync_playwright() as p:
     # game page friend shops for azul
     pg.goto(url + "#home"); pg.wait_for_timeout(300)
     pg.evaluate("location.hash='#places'"); pg.wait_for_timeout(300)
+    pg.click(".pc:has(h3:text-is('卡卡城桌遊店')) [data-pgt]"); pg.wait_for_timeout(100)
     pg.click(".pc:has(h3:text-is('卡卡城桌遊店')) [data-game='azul'], .pc:has(h3:text-is('卡卡城桌遊店')) [data-open='azul']"); pg.wait_for_timeout(500)
     sh = pg.locator("#comm .shops").inner_text() if pg.locator("#comm .shops").count() else ""
     ck("卡卡城桌遊店" in sh and "卡卡城（" not in sh, "遊戲頁朋友提到的桌遊店用新名字", sh)

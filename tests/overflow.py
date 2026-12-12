@@ -23,6 +23,8 @@ with server() as url, sync_playwright() as p:
         pg.evaluate("document.querySelector('#tabs a b') && (document.querySelector('#tabs a b').textContent = '124')")  # 「全部」顯示三位數時也要放得下
         for v in VIEWS:
             pg.evaluate(f"location.hash='{v}'"); pg.wait_for_timeout(300)
+            if v == "places":   # 地點的遊戲清單預設收起：全部展開再檢查
+                pg.evaluate("document.querySelectorAll('[data-pgt][aria-expanded=false]').forEach(b => b.click())"); pg.wait_for_timeout(200)
             r = pg.evaluate(SCAN + "('body *')")
             ck(r["page"] <= 0 and not r["out"] and not r["tracks"], f"{w} {v}", "" if r["page"] <= 0 and not r["out"] and not r["tracks"] else r)
         # 逛遊戲：上方多一顆按鈕、清單、篩選視窗（篩選後的標籤）
@@ -97,6 +99,10 @@ with server() as url, sync_playwright() as p:
         # 管理者整理桌遊店：地點頁的「整理」、整理視窗（很長的店名）、合併後的寫法清單、整理過的店名
         pg.evaluate("location.hash='places'"); pg.wait_for_timeout(500)
         scan("body *", "地點（管理者，有整理按鈕）")
+        pg.click("[data-pf='me']"); pg.wait_for_timeout(300)
+        pg.evaluate("document.querySelectorAll('[data-pgt][aria-expanded=false]').forEach(b => b.click())"); pg.wait_for_timeout(200)
+        scan("body *", "地點（個人，展開）")
+        pg.click("[data-pf='shop']"); pg.wait_for_timeout(300)
         pg.click(".pc:has(h3:text-is('卡卡城')) [data-ped]"); pg.wait_for_timeout(300)
         scan("#plD *", "整理桌遊店")
         pg.fill("#plI-map", "https://www.google.com/maps/place/%E5%8D%A1%E5%8D%A1%E5%9F%8E/@25.0339639,121.5644722,17z/data=!3m1!4b1!4m6!3m5!1s0x3442abb6da9c9e1f:0x1206bcf082fd10a6")
