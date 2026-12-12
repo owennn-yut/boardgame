@@ -224,7 +224,7 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area
 .fshme{margin:14px 0 0}.fshme a{color:inherit;font-weight:700}
 .fshv{min-height:60vh}.fsback{display:inline-flex;align-items:center;min-height:36px;color:#e9c766;font-size:15px;font-weight:700;text-decoration:none}
 .fshh{display:flex;align-items:center;gap:12px;margin:4px 0 16px}.fshh .av{flex:none;width:44px;height:44px;font-size:19px}.fshh h2{margin:0;font-size:clamp(24px,3vw,32px);min-width:0;overflow-wrap:anywhere}
-.fshv .shead h2{font-size:20px}.fshv .empty-sh{padding-top:20px;height:auto}
+.fshn{margin:-6px 0 14px;color:#cdb9a6;font-size:13px}.fshv .shead h2{font-size:20px}.fshv .empty-sh{padding-top:20px;height:auto}
 </style>
 <section class="wall band shelfband" id="shelfBand" aria-label="最近玩過" hidden>
  <div class="in" id="shelf"></div>
@@ -794,7 +794,7 @@ body[data-view=tools] .srch{display:none}
     <li><b>BGG 沒有資料時：</b>沒有重度或遊戲時間的，厚度、高度用中間值；沒有類型的是棕色（其他）。</li>
     <li><b>多層：</b>一層放不下就換到下一層。總覽每個書櫃最多放 4 層，其他的按「還有幾款」看全部。</li>
     <li><b>整理：</b>按「整理」可以按住書背拖到想放的位置，也可以拖到別層；或一鍵照最近玩、評分、名稱、重度、類型排好。</li>
-    <li><b>開放給朋友看：</b>書櫃最下面的「開放給朋友看」預設打勾，朋友在「朋友」分頁的「朋友的書櫃」點你的名字，就看得到你的兩排書櫃，順序跟你整理好的一樣，書背上是你給的分數。不想給人看就取消打勾，只有你看得到；之後想開放再打勾。取消打勾只會藏起書櫃，評分和心得還是會出現在朋友的「最新心得」裡。</li>
+    <li><b>開放給朋友看：</b>書櫃最下面的「開放給朋友看」預設打勾，朋友在「朋友」分頁的「朋友的書櫃」點你的名字，就看得到你的兩排書櫃，順序跟你整理好的一樣，書背上是你給的分數（朋友要用新版打開過一次網站，你看到的順序才會跟他自己的一樣；在那之前會先照公開的記錄排，書櫃上方會寫出來）。不想給人看就取消打勾，只有你看得到；之後想開放再打勾。取消打勾只會藏起書櫃，評分和心得還是會出現在朋友的「最新心得」裡。</li>
     <li><b>存成圖片：</b>按書櫃最下面的「把書櫃存成圖片」，會把兩個書櫃（全部的書）畫成一張圖，可以分享到 LINE、IG 或存到相簿。每層放幾本跟畫面上一樣。BGG 的封面會透過公開的圖片轉送服務 wsrv.nl 拿來畫，萬一拿不到，那幾本在圖上就不會有封面。</li>
    </ul>
    <table class="ht"><thead><tr><th>色系</th><th>包含的 BGG 類型</th></tr></thead><tbody id="h-colors"></tbody></table>
@@ -957,6 +957,6 @@ body[data-view=tools] .srch{display:none}
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
-<script type="module" src="app.js?v=123"></script>
+<script type="module" src="app.js?v=124"></script>
 </body>
 </html>

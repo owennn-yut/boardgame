@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "123";
+const APP_VERSION = "124";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -639,17 +639,23 @@ function pubHTML(){
   const on = shOpen(me.uid);
   return `<label class="shpub"><input type="checkbox" id="shPub"${on ? " checked" : ""}><span>開放給朋友看</span></label><p class="shpubh">${on ? "朋友在「朋友」分頁看得到你的書櫃" : "只有你看得到這個書櫃"}</p>`;
 }
-// 開放中：書櫃有變（新玩過、整理過）就把順序同步上去，2 秒內的變動合成一次，跟上次一樣就不寫
-function syncShelf(){
-  if (!me || !shelvesOK || loading() || !ready.rev || arr || !shOpen(me.uid)) return;
-  clearTimeout(shSyncT);
-  shSyncT = setTimeout(() => {
-    if (!me || !shelvesOK || arr || !shOpen(me.uid)) return;
-    const ids = myShelfIds(), c = SHELVES[me.uid];
-    if (c && c.upd && c.open && sameIds(c.played, ids.played) && sameIds(c.want, ids.want)) return;
-    api.commit([{t:"set", p:["shelves", me.uid], data:{open:true, played:ids.played, want:ids.want, upd:Date.now()}}]).catch(e => console.error(e));
-  }, 2000);
+// 開放中：書櫃有變（新玩過、整理過）就把書櫃上的書和順序同步上去，2 秒內的變動合成一次，跟上次一樣就不寫。
+// now＝馬上寫（整理完成時）；App 切到背景（iPhone 關掉、切去別的 App）時，還沒寫的也馬上寫，免得朋友看到舊的順序
+const canSync = () => me && shelvesOK && !loading() && ready.rev && !arr && shOpen(me.uid);
+function pushShelf(){
+  shSyncT = 0; if (!canSync()) return;
+  const ids = myShelfIds(), c = SHELVES[me.uid];
+  if (c && c.upd && c.open && sameIds(c.played, ids.played) && sameIds(c.want, ids.want)) return;
+  api.commit([{t:"set", p:["shelves", me.uid], data:{open:true, played:ids.played, want:ids.want, upd:Date.now()}}]).catch(e => console.error(e));
 }
+function syncShelf(now){
+  if (!canSync()) return;
+  clearTimeout(shSyncT);
+  if (now) pushShelf(); else shSyncT = setTimeout(pushShelf, 2000);
+}
+const flushShelf = () => { if (shSyncT) { clearTimeout(shSyncT); pushShelf(); } };
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flushShelf(); });
+window.addEventListener("pagehide", flushShelf);
 $("#shelf").addEventListener("change", e => {
   if (e.target.id !== "shPub") return;
   const on = e.target.checked, data = on ? {open:true, ...myShelfIds(), upd:Date.now()} : {open:false, upd:Date.now()};
@@ -657,22 +663,28 @@ $("#shelf").addEventListener("change", e => {
   api.commit([{t:"set", p:["shelves", me.uid], data}]).then(() => toast(on ? "書櫃開放給朋友看了" : "書櫃只有你看得到了"))
     .catch(err => { console.error(err); SHELVES = Object.assign({}, SHELVES); if (was) SHELVES[me.uid] = was; else delete SHELVES[me.uid]; renderShelf(); toast(dbWhy(err) || "沒有存到，請再試一次"); });
 });
-// 朋友的書櫃：這個人公開的評分資料裡玩過、想玩的遊戲；書背照我自己的書櫃一樣畫（厚度、高度、顏色、封面），評分是他給的
+// 朋友的書櫃：書背照我自己的書櫃一樣畫（厚度、高度、顏色、封面），評分是他給的。
+// 他用新版打開過網站（shelves 裡有同步的書和順序，exact）：完全照他自己書櫃上的書和順序。
+// 還沒有：先用公開的評分資料裡玩過、想玩的遊戲，玩過照最後更新、想玩照大家評分（他最近玩的日期只有他看得到，排不出一樣的）
+const hasSync = uid => !!(SHELVES[uid] && SHELVES[uid].upd);
 function friendShelf(uid){
-  const R = Object.values(reviews).filter(r => r.uid === uid && r.gameId && okId(r.gameId) && (r.played || r.want));
-  const mk = r => Object.assign({id:r.gameId, zh:r.zh}, core(r.gameId), {cover:libCover(r.gameId), rating:r.rating, upd:r.upd});
-  const nm = (a, b) => a.zh.localeCompare(b.zh, "zh-Hant"), ca = g => (COMM[g.id] && COMM[g.id].avg) || 0, sh = SHELVES[uid] || {};
-  const played = R.filter(r => r.played).map(mk).sort((a, b) => b.upd - a.upd || nm(a, b));
-  const want = R.filter(r => r.want).map(mk).sort((a, b) => ca(b) - ca(a) || nm(a, b));
-  return {played:applyOrder(played, sh.played), want:applyOrder(want, sh.want)};
+  const R = new Map(Object.values(reviews).filter(r => r.uid === uid && r.gameId && okId(r.gameId)).map(r => [r.gameId, r]));
+  const mk = (id, r) => { const zh = (r && r.zh) || (introFor(id) || {}).zh || (COMM[id] && COMM[id].zh); if (!zh) return null;
+    return Object.assign({id, zh}, core(id), {cover:libCover(id), rating:r ? r.rating : null, upd:r ? r.upd : 0}); };
+  if (hasSync(uid)) { const sh = SHELVES[uid], L = ids => ids.map(id => mk(id, R.get(id))).filter(Boolean); return {played:L(sh.played), want:L(sh.want), exact:true}; }
+  const nm = (a, b) => a.zh.localeCompare(b.zh, "zh-Hant"), ca = g => (COMM[g.id] && COMM[g.id].avg) || 0, rs = [...R.values()];
+  const played = rs.filter(r => r.played).map(r => mk(r.gameId, r)).filter(Boolean).sort((a, b) => b.upd - a.upd || nm(a, b));
+  const want = rs.filter(r => r.want).map(r => mk(r.gameId, r)).filter(Boolean).sort((a, b) => ca(b) - ca(a) || nm(a, b));
+  return {played, want, exact:false};
 }
 // 朋友分頁上面列出有開放書櫃的朋友（玩過的多的先）
 function shelfPeople(){
   const n = new Map();
   for (const r of Object.values(reviews)) {
-    if (!r.uid || (me && r.uid === me.uid) || !(r.played || r.want) || !shOpen(r.uid)) continue;
+    if (!r.uid || (me && r.uid === me.uid) || !(r.played || r.want) || !shOpen(r.uid) || hasSync(r.uid)) continue;
     const e = n.get(r.uid) || {uid:r.uid, p:0, w:0}; if (r.played) e.p++; if (r.want) e.w++; n.set(r.uid, e);
   }
+  for (const [uid, sh] of Object.entries(SHELVES)) if (!(me && uid === me.uid) && sh.open && sh.upd && (sh.played.length || sh.want.length)) n.set(uid, {uid, p:sh.played.length, w:sh.want.length});
   return [...n.values()].sort((a, b) => b.p - a.p || b.w - a.w || nameOf(a.uid).localeCompare(nameOf(b.uid), "zh-Hant"));
 }
 function fshelfPanel(){
@@ -688,10 +700,11 @@ function renderFShelf(){
   const head = `${back}<div class="fshh"><i class="av" style="${avStyle(uid)}">${esc(first(nm))}</i><h2>${esc(nm)}的書櫃</h2></div>`;
   if (me && uid === me.uid) { location.replace("#home"); return; }
   if (!shOpen(uid)) { v.innerHTML = `<section class="wall band shelfband fshv"><div class="in">${head}<p class="empty-sh">${esc(nm)}沒有開放書櫃。</p></div></section>`; return; }
-  const {played, want} = friendShelf(uid);
+  const {played, want, exact} = friendShelf(uid);
   needBX([...played, ...want].map(g => g.id), true);
+  const note = exact ? "" : `<p class="fshn">順序先照公開的記錄排：${esc(nm)}用新版打開網站後，就會跟他自己看到的一樣。</p>`;
   const blk = (title, L, cls) => `<div class="shead"><h2>${title}</h2></div><div class="rshelf">${L.map(g => boxHTML(g, cls, false, false, true)).join("")}</div>${legendHTML(L)}`;
-  v.innerHTML = `<section class="wall band shelfband fshv"><div class="in">${head}`
+  v.innerHTML = `<section class="wall band shelfband fshv"><div class="in">${head}${note}`
     + (played.length ? blk(`總共玩過 ${played.length} 款`, played, "own") : '<div class="shead"><h2>總共玩過 0 款</h2></div><p class="empty-sh">還沒有玩過的記錄。</p>')
     + (want.length ? blk(`想玩<span class="cnt0">${want.length}</span>`, want, "wp") : "")
     + `</div></section>`;
@@ -718,6 +731,7 @@ $("#shelf").addEventListener("click", e => {
     SHELF = Object.assign({}, SHELF, {[arr.k]:arr.ids}); arr = null; renderShelf();
     api.commit([{t:"set", p:["users", me.uid, "games", "__shelf"], data:{played:SHELF.played, want:SHELF.want, upd:Date.now()}}])
       .then(() => toast("書櫃排好了")).catch(err => toast(dbWhy(err)));
+    syncShelf(true);     // 自己的順序先存好，再同步給朋友看
   }
 });
 // 拖曳：書背跟著手指走（可以拖到別層）。手指停在哪本書的左半邊就插到它前面、右半邊就插到它後面；
