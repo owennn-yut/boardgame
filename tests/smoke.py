@@ -356,7 +356,7 @@ with server() as url, sync_playwright() as p:
     ck("已連到 BGG 1" in pg.inner_text("#cgTabs") and pg.locator("[data-cgpick]").count() == 0, "清單：移到已連到 BGG")
     pg.click("#cgD [data-close]"); pg.click("#acct [data-close]"); pg.wait_for_timeout(200)
     pg.click("#addBtn"); pg.fill("#a-q", "got five"); pg.wait_for_timeout(800)
-    ck(pg.locator("#a-res li").count() == 1 and pg.locator("#a-res [data-pick='bgg-453526']").count() == 0, "連結後：搜尋只剩一款", pg.inner_text("#a-res"))
+    ck(pg.locator("#a-res li:not(.gq)").count() == 1 and pg.locator("#a-res [data-pick='bgg-453526']").count() == 0, "連結後：搜尋只剩一款（最後是 Google 那格）", pg.inner_text("#a-res"))
     pg.click("#add [data-close]"); pg.wait_for_timeout(200)
     pg.evaluate("location.hash='all'"); pg.wait_for_timeout(500)
     card_t = pg.inner_text("#grid [data-open='c-mgotfive']")
@@ -384,6 +384,57 @@ with server() as url, sync_playwright() as p:
     ck(r == "permission-denied", "一般人改不了連結（規則擋）", r)
     pg.click("#meBtn"); pg.wait_for_timeout(300)
     ck(pg.locator("#ac-cg").is_hidden(), "一般人的我的帳號沒有手動新增的遊戲這區")
+    pg.context.close()
+
+    # 搜尋找不到（喵喵咪呀：BGG 262447，排名 10000 名以後）→ 用 Google 找 → 貼上連結 → 中文名先填剛剛搜的 → 朋友搜得到；四種手機寬都不超出
+    GQ = """() => { const c = document.querySelector('#a-res .gq'), d = document.getElementById('add'); if (!c) return false;
+      const r = c.getBoundingClientRect(); return [...c.querySelectorAll('a,button')].every(x => x.getBoundingClientRect().right <= r.right + 1) && r.right <= innerWidth && d.scrollWidth <= d.clientWidth + 1; }"""
+    for w in (375, 390, 402, 430):
+        pg = page(br, width=w, flags="window.__SEED=1", errors=errs)
+        sign_in(pg, url)
+        pg.click("#addBtn"); pg.fill("#a-q", "喵喵咪呀"); pg.wait_for_timeout(1500)
+        a = pg.locator("#a-res .gq a[data-gq]")
+        href = a.get_attribute("href") if a.count() else ""
+        ok = a.count() == 1 and href.startswith("https://www.google.com/search?q=") and href.endswith("%20bgg") and "site%3A" not in href and a.get_attribute("target") == "_blank"
+        ck(ok and pg.locator("#addCustom").is_hidden() and pg.locator("#a-res [data-custom]").count() == 1 and pg.evaluate(GQ),
+           f"{w} 寬：搜不到時有「用 Google 找」和「貼上連結」，自己新增移到下面，沒超出畫面", href)
+        if w == 390:
+            pg.locator("#add").screenshot(path="/tmp/v128-google.png")
+        if w == 375:
+            pg.fill("#a-q", "a very long game name that nobody has ever heard of in the world"); pg.wait_for_timeout(300)
+            ck(pg.evaluate(GQ), "375 寬：很長的關鍵字也不超出")
+            pg.fill("#a-q", "terraforming"); pg.wait_for_timeout(300)
+            ck(pg.locator("#a-res .gq").count() == 1 and "沒有你要的那款" in pg.inner_text("#a-res .gq") and pg.locator("#addCustom").is_visible() and pg.locator("#a-res [data-custom]").count() == 0,
+               "有結果時：Google 那格在最後面，自己新增照舊在上面")
+        pg.context.close()
+
+    pg = page(br, flags="window.__SEED=1", errors=errs)
+    sign_in(pg, url)
+    pg.click("#addBtn"); pg.fill("#a-q", "喵喵咪呀"); pg.wait_for_timeout(1500)
+    pg.evaluate("document.querySelector('#a-res a[data-gq]').addEventListener('click', e => e.preventDefault())")
+    pg.click("#a-res a[data-gq]"); pg.wait_for_timeout(200)
+    ck(json.loads(pg.evaluate("localStorage.getItem('addMiss')") or "{}").get("q") == "喵喵咪呀", "按「用 Google 找」記下剛剛搜的中文名")
+    pg.evaluate("""Object.defineProperty(navigator.clipboard, 'readText', {configurable: true, value: async () => 'https://www.google.com/url?q=https%3A%2F%2Fboardgamegeek.com%2Fboardgame%2F262447%2Fmeowmeow-mia&sa=U'})""")
+    pg.click("#a-res [data-paste]"); pg.wait_for_timeout(500)
+    ck(pg.input_value("#a-q") == "https://boardgamegeek.com/boardgame/262447/meowmeow-mia" and pg.locator("#a-res [data-pick='bgg-262447']").count() == 1 and "喵喵咪呀" in pg.inner_text("#a-res .zhm"),
+       "貼上連結：Google 轉址的網址也解得開，列出那一款並說中文名會先填喵喵咪呀", pg.input_value("#a-q"))
+    pg.locator("#add").screenshot(path="/tmp/v128-paste.png")
+    pg.click("#a-res [data-pick='bgg-262447']"); pg.wait_for_timeout(900)
+    ck(pg.input_value("#f-zh") == "喵喵咪呀" and pg.evaluate("window.BGB_MOCK.get('bggq','262447')") is not None, "加入：中文名先填喵喵咪呀，同時排隊補 BGG 資料", pg.input_value("#f-zh"))
+    pg.click("label.tog:has(input[name=pl][value=no]) span"); pg.click("#edF button[type=submit]"); pg.wait_for_timeout(700)
+    d = pg.evaluate("window.BGB_MOCK.get('games','bgg-262447')") or {}
+    ck(d.get("zh") == "喵喵咪呀" and pg.evaluate("localStorage.getItem('addMiss')") is None, "存檔：共用資料的中文名是喵喵咪呀，記下的名字用完就清掉", d)
+    pg.click("#addBtn"); pg.fill("#a-q", "262447"); pg.wait_for_timeout(1200)
+    ck("BGG 編號 262447" in pg.inner_text("#a-res") and pg.locator("#a-res [data-open='bgg-262447']").count() >= 1, "打 BGG 編號也列出那一款（已在記錄裡）", pg.inner_text("#a-res"))
+    pg.fill("#a-q", "999999"); pg.wait_for_timeout(300)
+    ck(pg.locator("#a-res [data-pick='bgg-999999']").count() == 1, "打不認得的 BGG 編號也能選")
+    pg.context.close()
+
+    pg = page(br, flags="window.__UID='u-amy'", errors=errs)
+    pg.context.add_init_script("""(() => { const s = window.BGB_MOCK._store; s['games/bgg-262447'] = {zh: '喵喵咪呀', en: 'Meowmeow Mia', cover: '', by: 'u-me'}; })()""")
+    sign_in(pg, url)
+    pg.click("#addBtn"); pg.fill("#a-q", "喵喵咪呀"); pg.wait_for_timeout(1500)
+    ck(pg.locator("#a-res [data-pick='bgg-262447']").count() == 1 and pg.locator("#a-res .gq").count() == 1 and "沒有你要的那款" in pg.inner_text("#a-res .gq"), "朋友存過之後，別人搜喵喵咪呀就找得到")
     pg.context.close()
     br.close()
 

@@ -620,6 +620,18 @@ body[data-view=tools] .srch{display:none}
 .res .cust{font-weight:700;color:var(--red)}
 #a-hd{margin:14px 0 0;font-size:14px;color:var(--mute);font-weight:700}
 .res .sec{padding:14px 4px 4px;font-size:13px;font-weight:700;color:var(--mute);list-style:none}
+.res .zhm{padding:4px 10px 10px;font-size:13px}
+.res .gq{margin:10px 0 4px;padding:12px;border-radius:12px;background:var(--soft)}
+.res .gq p{margin:0 0 10px;font-size:14px;color:var(--mute)}
+.gqb{display:flex;gap:8px}
+.gqb a{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:8px;min-height:46px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font-weight:700;font-size:15px;text-decoration:none}
+.gqb a span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.res .gqb b{display:inline;font:inherit}
+.gg{flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#4285f4;color:#fff;font:700 14px/1 Rubik,system-ui,sans-serif;font-style:normal}
+.res .gqb button,.res .gqb button:hover{flex:none;display:block;width:auto;min-height:46px;padding:0 14px;border:0;border-radius:10px;background:var(--red);color:#fff;font-weight:700;font-size:15px;cursor:pointer;white-space:nowrap}
+.res .gq small{display:block;margin-top:8px}
+.res .gq .mk{margin-top:12px;min-height:0;display:block;padding:12px 14px;border:1px dashed var(--line);background:var(--card)}
+.res .gq .mk b{display:inline;font:inherit;color:var(--red)}
 #toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom,0px));z-index:60;display:flex;align-items:center;gap:14px;max-width:calc(100% - 32px);padding:8px 12px 8px 18px;border-radius:12px;background:#1d130e;color:#fff;transform:translate(-50%,calc(100% + 40px));visibility:hidden;transition:transform .25s,visibility .25s}
 #toast.on{transform:translate(-50%,0);visibility:visible}
 #toast button{background:none;border:0;color:var(--yel);font-weight:700;height:40px;cursor:pointer;white-space:nowrap}
@@ -730,7 +742,10 @@ body[data-view=tools] .srch{display:none}
     <li><b>遊戲庫：</b>BGG 上的遊戲，加上大家自己新增的遊戲。沒打字時只列朋友評過分的遊戲，評的人多的排前面；其他遊戲用搜尋找。每款右邊標出來源：BGG 上的遊戲標「BGG」，大家自己新增的（BGG 上找不到的）標新增者的帳號暱稱（改暱稱會跟著變）。</li>
     <li><b>搜尋：</b>打字可以找 BGG 排名前 10000 名和大家新增的遊戲，中文、英文、簡體中文名都能找，先列最符合的 50 款。BGG 的遊戲除了中文名可以自己改，其他資料都從 BGG 來；存檔後朋友也找得到你取的中文名。</li>
     <li><b>搜尋：</b>輸入中文或原文名都可以。已經在你記錄裡的遊戲會標「已在記錄裡」。</li>
-    <li><b>貼 BGG 連結：</b>搜尋找不到的遊戲（通常是太新、BGG 上還沒排名），把 BGG 網頁的網址（例如 boardgamegeek.com/boardgame/482386/…）貼到搜尋框，就會列出那一款，選了就加進遊戲庫。封面、人數這些資料通常 1–2 小時內補上。</li>
+    <li><b>搜尋找不到時用 Google 找：</b>BGG 排名 10000 名以後（例如「喵喵咪呀」）、太新還沒排名，或你叫的中文名跟 BGG 上的不一樣，搜尋會找不到。這時按「用 Google 找」，會開一個 Google 分頁搜「遊戲名稱 bgg」。在 Google 點進 BGG 的遊戲網頁，複製網址，回到桌遊吧按「貼上連結」（iPhone 會跳出「貼上」，按一下就好），就會列出那一款。</li>
+    <li><b>貼 BGG 連結或編號：</b>也可以直接把 BGG 網頁的網址（例如 boardgamegeek.com/boardgame/482386/…）貼到搜尋框，或打 BGG 編號（網址裡的那串數字），選了就加進遊戲庫。封面、人數這些資料通常 1–2 小時內補上。</li>
+    <li><b>中文名會記下來：</b>剛剛用中文搜不到、接著貼連結加進來的遊戲，中文名會先填你剛剛搜尋的名字（可以再改）。存檔後朋友搜這個中文名就找得到，不用再找一次。</li>
+    <li><b>真的找不到再自己新增：</b>搜尋沒有結果時，「自己新增」放在 Google 那格下面。先用 Google 找找看 BGG 上有沒有，可以避免同一款遊戲出現兩次。</li>
     <li><b>自己新增：</b>找不到時按最下面的「自己新增這款遊戲」，填中文、原文、簡介、封面、人數、最佳人數、時間、重度、類型和機制，都可以之後再補。遊戲庫裡會標上你的帳號暱稱。</li>
    </ul>
    <p>自己新增的遊戲大家都能補充和修改，遊戲頁上會寫是誰新增、誰最後修改。管理者可以刪除重複或錯誤的遊戲。</p>
@@ -990,6 +1005,6 @@ body[data-view=tools] .srch{display:none}
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
-<script type="module" src="app.js?v=127"></script>
+<script type="module" src="app.js?v=128"></script>
 </body>
 </html>

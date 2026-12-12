@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "127";
+const APP_VERSION = "128";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -2464,7 +2464,10 @@ async function pickBGG(bid){
   const row = (IDX || []).find(g => g.id === bid) || {}, d = await loadShard(bid), hint = LINK && LINK.bid === bid ? LINK.name : "";
   if (d) { const {d:_, ...x} = d; BX[id] = x; }
   else { BX[id] = {n:row.en || hint || "BGG #" + bid, y:row.year, k:row.rank}; askBGG(bid).catch(() => {}); watchPending(id, bid); }   // 排名 2000 名以後的先只有名字、年份、排名，同時請 BGG 補資料
-  const zh = (d && d.z) || zhPick(row.zs) || (d && d.n) || row.en || hint || "";
+  // 貼連結或編號加進來的：剛剛搜不到的中文名就是大家叫它的名字，先填進中文名（存檔後朋友搜這個名字就找得到）
+  const mq = LINK && LINK.bid === bid ? missQ() : "";
+  if (mq) setMiss("");
+  const zh = mq || (d && d.z) || zhPick(row.zs) || (d && d.n) || row.en || hint || "";
   openEd(id, {zh, en:(d && d.n) || row.en || hint || "", tags:[]});
 }
 // 沒打字：只列朋友評過分的遊戲（評的人多的先）；有打字：搜尋全部（BGG 前 10000 名＋大家自己新增的），名字對得越準的越前面，再來是朋友評過的、BGG 排名
@@ -2493,18 +2496,45 @@ function libRow(it, q){
   return `<li><button type="button" data-pick="${esc(it.id)}"${it.bggId ? ` data-bgg="${it.bggId}"` : ""}>${coverHTML({id:it.id, zh:it.zh, cover:cv}, "sm")}<span><b>${esc(it.zh)}</b><small>${esc(info)}</small></span>${it.user ? (adderOf(it.id) ? `<em class="src u">${esc(acctName(adderOf(it.id)))}</em>` : "") : '<em class="src">BGG</em>'}</button></li>`;
 }
 // 貼 BGG 連結：boardgamegeek.com/boardgame/482386/orapa-street-221b → 編號 482386、暫用的英文名「Orapa Street 221b」
-const bggLink = s => { const m = String(s).match(/boardgamegeek\.com\/(?:boardgame|boardgameexpansion|thing)\/(\d{1,8})(?:\/([\w-]+))?/i);
-  return m ? {bid:+m[1], name:(m[2] || "").split("-").filter(Boolean).map(w => w[0].toUpperCase() + w.slice(1)).join(" ")} : null; };
+// 從 Google 結果複製的連結可能是 google.com/url?q=https%3A%2F%2Fboardgamegeek.com…，先解開再找
+const bggLink = s => { s = String(s || ""); try { s = decodeURIComponent(s); } catch (_) {}
+  const m = s.match(/boardgamegeek\.com\/(?:boardgame|boardgameexpansion|thing)\/(\d{1,8})(?:\/([\w-]+))?/i);
+  return m ? {bid:+m[1], url:"https://" + m[0], name:(m[2] || "").split("-").filter(Boolean).map(w => w[0].toUpperCase() + w.slice(1)).join(" ")} : null; };
+// 只打數字（3–7 位）：也當成 BGG 編號列出那一款（1830 這種數字遊戲名一樣照常搜尋，編號那款列在最後）
+const bggNum = s => /^#?\d{3,7}$/.test(String(s || "").trim()) ? +String(s).trim().replace("#", "") : 0;
+// BGG 前 10000 名以外、或只有台灣譯名的遊戲搜不到：開 Google 找 BGG 那一頁，複製網址回來貼（不用 API 金鑰）
+// 搜「遊戲名稱 bgg」（使用者給的做法）：Google 會把 BGG 那頁和編號找出來。不用 site:boardgamegeek.com，BGG 網頁上通常沒有中文名，加 site: 常常整個找不到
+const gURL = q => "https://www.google.com/search?q=" + encodeURIComponent(q + " bgg");
+// 搜不到的中文名先記 30 分鐘：之後貼 BGG 連結加進來時，先填成中文名
+const MISSK = "addMiss";
+function setMiss(q){ try { if (q) localStorage.setItem(MISSK, JSON.stringify({q, t:Date.now()})); else localStorage.removeItem(MISSK); } catch (_) {} }
+function missQ(){ try { const m = JSON.parse(localStorage.getItem(MISSK) || "null"); return m && m.q && isCJK(m.q) && Date.now() - m.t < 1800000 ? m.q : ""; } catch (_) { return ""; } }
 let LINK = null;
-function renderLink(lk){
-  LINK = lk;
+function linkRows(lk){
   const id = gidOf(lk.bid), it = libItems().find(x => x.bggId === lk.bid) || {id, bggId:lk.bid, en:lk.name || "BGG #" + lk.bid, zh:lk.name || "BGG #" + lk.bid};
-  const known = !!(IDX && IDX.some(g => g.id === lk.bid)) || shared[id] || CATI[id];
+  const known = !!(IDX && IDX.some(g => g.id === lk.bid)) || shared[id] || CATI[id], mq = missQ();
+  if (mine[id]) return `<li><button type="button" data-open="${esc(id)}">${coverHTML(all().find(g => g.id === id) || {id, zh:it.zh}, "sm")}<span><b>${esc(mine[id].zh)}</b><small>${esc(it.en)}</small></span><em class="have">已在記錄裡</em></button></li>`;
+  const isNew = !shared[id] && !CATI[id] && !COMM[id];
+  return libRow(it, "") + (known ? "" : '<li class="none">搜尋找不到這款（BGG 排名 10000 名以後，或太新還沒排名）。選了就會加進遊戲庫，同時請 BGG 補資料，通常 1–2 小時內就會補上封面和人數這些資料。</li>')
+    + (isNew && mq ? `<li class="none zhm">中文名會先填你剛剛搜尋的「${esc(mq)}」，可以再改。存檔後朋友搜「${esc(mq)}」也找得到。</li>` : "");
+}
+function renderLink(lk){
+  LINK = lk; $("#addCustom").hidden = false;
   $("#a-hd").textContent = "BGG 連結";
   $("#addCustom").innerHTML = "<b>不是這款？</b>自己新增一款遊戲";
-  $("#a-res").innerHTML = mine[id]
-    ? `<li><button type="button" data-open="${esc(id)}">${coverHTML(all().find(g => g.id === id) || {id, zh:it.zh}, "sm")}<span><b>${esc(mine[id].zh)}</b><small>${esc(it.en)}</small></span><em class="have">已在記錄裡</em></button></li>`
-    : libRow(it, "") + (known ? "" : '<li class="none">搜尋找不到這款（通常是太新、BGG 上還沒排名）。選了就會加進遊戲庫，同時請 BGG 補資料，通常 1–2 小時內就會補上封面和人數這些資料。</li>');
+  $("#a-res").innerHTML = linkRows(lk);
+}
+// 搜不到時的「用 Google 找」：開 Google 搜尋分頁；回來按「貼上連結」讀剪貼簿（iPhone 會跳出「貼上」讓你按）
+function gqCard(raw, none){
+  return `<li class="gq">${none ? "<p>沒有符合的遊戲。搜尋只找得到 BGG 前 10000 名和大家加過的遊戲，其他的用 Google 找 BGG 網頁。</p>" : "<p>沒有你要的那款？</p>"}<div class="gqb"><a href="${esc(gURL(raw))}" target="_blank" rel="noopener" data-gq="${esc(raw)}"><i class="gg" aria-hidden="true">G</i><span>用 Google 找 ↗</span></a><button type="button" data-paste>貼上連結</button></div><small>在 Google 點進 BGG 的遊戲網頁、複製網址，回來按「貼上連結」就會列出那一款。</small>${none ? `<button type="button" class="mk" data-custom><b>BGG 上也沒有？</b>自己新增「${esc(raw)}」</button>` : ""}</li>`;
+}
+async function pasteLink(){
+  const q = $("#a-q"); let t = "";
+  try { if (navigator.clipboard && navigator.clipboard.readText) t = await navigator.clipboard.readText(); } catch (_) {}
+  const lk = bggLink(t), n = lk ? 0 : bggNum(t);
+  if (lk || n) { q.value = lk ? lk.url : String(n); renderAdd(); return; }
+  q.focus(); q.select();
+  toast(t ? "剪貼簿裡不是 BGG 遊戲網頁的網址，請在 BGG 那頁複製網址" : "長按上面的搜尋框，選「貼上」");
 }
 function renderAdd(){
   const lk = bggLink($("#a-q").value); if (lk) return renderLink(lk);
@@ -2513,7 +2543,12 @@ function renderAdd(){
   const mineHit = raw ? all().filter(g => [g.zh, g.en].some(x => normQ(x).includes(q))).slice(0, 5) : [];
   let h = mineHit.map(g => `<li><button type="button" data-open="${esc(g.id)}">${coverHTML(g, "sm")}<span><b>${esc(g.zh)}</b><small>${esc(sub(g))}</small></span><em class="have">已在記錄裡</em></button></li>`).join("");
   h += show.map(it => libRow(it, q)).join("");
+  const num = bggNum(raw);
+  if (num) { LINK = {bid:num, name:""}; h += `<li class="sec">BGG 編號 ${num}</li>` + linkRows(LINK); }
   if (raw && !IDX) h += '<li class="none">正在載入 BGG 遊戲清單…</li>';
+  const none = !h;
+  if (raw && IDX) { if (none && isCJK(raw)) setMiss(raw); h += gqCard(raw, none); }
+  $("#addCustom").hidden = !!(raw && IDX && none);   // 找不到時先建議用 Google 找 BGG，「自己新增」移到卡片最下面，避免跟 BGG 上的遊戲重複
   wantThumbs(show.filter(it => it.bggId && !(shared[it.id] && shared[it.id].cover && !linkBid(it.id)) && !bxCover(it.id)).map(it => it.bggId));
   $("#addCustom").innerHTML = raw ? `<b>找不到「${esc(raw)}」？</b>自己新增這款遊戲` : "<b>BGG 上找不到？</b>自己新增一款遊戲";
   $("#a-res").innerHTML = h || `<li class="none">${raw ? "沒有符合的遊戲。" : Object.values(COMM).some(c => c.n) ? "朋友評過的遊戲你都加過了，用上面的搜尋找其他遊戲。" : "朋友還沒評過遊戲，用上面的搜尋找 BGG 上的遊戲。"}</li>`;
@@ -2521,6 +2556,11 @@ function renderAdd(){
 }
 function openAdd(t){ $("#a-q").value = t || ""; renderAdd(); add.showModal(); $("#a-q").focus(); loadIndex(); }
 $("#a-q").addEventListener("input", renderAdd);
+$("#a-res").addEventListener("click", e => {
+  const g = e.target.closest("[data-gq]"); if (g) { if (isCJK(g.dataset.gq)) setMiss(g.dataset.gq); return; }
+  if (e.target.closest("[data-paste]")) pasteLink();
+  if (e.target.closest("[data-custom]")) $("#addCustom").click();
+});
 $("#addCustom").addEventListener("click", () => { const raw = $("#a-q").value.trim(); add.close(); openEd("c-" + Date.now().toString(36) + Math.random().toString(36).slice(2,5), {zh:raw}); if (!raw) $("#f-zh").focus(); });
 $("#addBtn").addEventListener("click", () => openAdd(""));
 
