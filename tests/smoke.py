@@ -270,6 +270,19 @@ with server() as url, sync_playwright() as p:
     ck(li.count() == 1 and "朋友說這裡有" in li.inner_text() and "pic8814760" in (src or "") and li.locator(".cover.pic").count() == 1, "地點頁：朋友提到的遊戲有 BGG 封面", [li.count(), src])
     pg.context.close()
 
+    # 評分低到高（v151）：放在評分高到低下面，還沒評分的排最後；全部、收藏也有
+    pg = page(br, errors=errs)
+    sign_in(pg, url, "played"); pg.wait_for_timeout(600)
+    opts = pg.evaluate("[...document.querySelectorAll('#fs option')].map(o => o.textContent)")
+    ck(opts[:2] == ["評分高到低", "評分低到高"], "遊玩的排序：評分低到高在評分高到低下面", opts)
+    pg.select_option("#fs", "rateUp"); pg.wait_for_timeout(300)
+    ids = pg.evaluate("[...document.querySelectorAll('#grid .card')].map(c => c.dataset.open)")
+    ck(ids[0] == "codenames" and ids[-1] == "gaia-project" and ids.index("barrage") == len(ids) - 2, "評分低到高：低分在前、還沒評分的排最後", ids)
+    for h in ["all", "owned"]:
+        pg.evaluate(f"location.hash='{h}'"); pg.wait_for_timeout(300)
+        ck("評分低到高" in pg.evaluate("[...document.querySelectorAll('#fs option')].map(o => o.textContent)"), f"{h} 的排序也有評分低到高")
+    pg.context.close()
+
     # 想玩和想再玩分開（v136）：想玩＝還沒玩過、想玩；想再玩＝玩過了、還想再玩。書櫃的想玩只放還沒玩過的；朋友那邊以還沒玩過的想玩為主
     pg = page(br, flags="window.__SEED=1;window.__FSHELF=1", errors=errs)
     sign_in(pg, url, "wantplay"); pg.wait_for_timeout(600)

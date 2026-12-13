@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "150";
+const APP_VERSION = "151";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -41,7 +41,7 @@ const GROUP = {played:"play", wantplay:"play", again:"play", owned:"coll", wish:
 // 不在上方分類列的頁面：亮起哪個分類（逛遊戲的入口是上方的「逛遊戲」按鈕，不亮分類）
 const PARENT = {tier:"tools", fshelf:"friends"};
 const lastSub = {play:"played", coll:"owned"};
-const SORTS = {rate:"評分高到低",upd:"最近更新",name:"名稱",wt:"重度",price:"價格／預算",comm:"大家的評分"};
+const SORTS = {rate:"評分高到低",rateUp:"評分低到高",upd:"最近更新",name:"名稱",wt:"重度",price:"價格／預算",comm:"大家的評分"};
 const EXTRA = {played:{last:"最近遊玩"},again:{last:"最近遊玩"},owned:{bought:"購買日期"},wish:{prio:"優先度"}};
 const DEF = {all:"upd",played:"rate",wantplay:"comm",again:"rate",owned:"bought",wish:"prio"};
 
@@ -608,7 +608,7 @@ function starsHTML(v, key){ return `<span class="stars" role="slider" tabindex="
 function sorter(k){
   const nm = (a,b) => a.zh.localeCompare(b.zh, "zh-Hant");
   const ca = g => (COMM[g.id] && COMM[g.id].avg) || 0;
-  return {rate:(a,b)=>(b.rating||0)-(a.rating||0)||pc(b)-pc(a)||nm(a,b), upd:(a,b)=>(b.upd||0)-(a.upd||0), name:nm, wt:(a,b)=>(b.wt||0)-(a.wt||0)||nm(a,b),
+  return {rate:(a,b)=>(b.rating||0)-(a.rating||0)||pc(b)-pc(a)||nm(a,b), rateUp:(a,b)=>(!a.rating)-(!b.rating)||(a.rating||0)-(b.rating||0)||nm(a,b), upd:(a,b)=>(b.upd||0)-(a.upd||0), name:nm, wt:(a,b)=>(b.wt||0)-(a.wt||0)||nm(a,b),
     price:(a,b)=>((b.price??b.budget)||0)-((a.price??a.budget)||0), last:(a,b)=>(b.last||"").localeCompare(a.last||"")||nm(a,b),
     bought:(a,b)=>(b.bought||"").localeCompare(a.bought||"")||(b.upd||0)-(a.upd||0), prio:(a,b)=>a.prio-b.prio||(b.budget||0)-(a.budget||0),
     comm:(a,b)=>ca(b)-ca(a)||nm(a,b)}[k] || nm;
