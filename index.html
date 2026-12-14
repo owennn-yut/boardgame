@@ -653,6 +653,7 @@ body[data-view=tools] .srch{display:none}
 .demo .lnk+.lnk{margin-left:10px}
 #edDel.armed{background:var(--red);border-color:var(--red);color:#fff}
 .res{list-style:none;margin:4px 0 0;padding:0}
+button.brgo{width:100%;border:0;font:inherit;font-size:14px;text-align:left;cursor:pointer}#addBr+#addIo{margin-top:8px}
 .brgo{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;margin-top:10px;padding:11px 14px;border-radius:12px;background:var(--soft);color:var(--mute);font-size:14px;text-decoration:none}.brgo[hidden]{display:none}.brgo b{color:var(--red);font-size:15px}
 /* 逛遊戲：BGG 前 2000 名，一款一行（排名、封面、名字、人數時間重度、朋友的評分；記錄過的右邊標出來） */
 .brl{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));gap:0 24px}
@@ -699,7 +700,7 @@ body[data-view=tools] .srch{display:none}
 .res .gq small{display:block;margin-top:8px}
 .res .gq .mk{margin-top:12px;min-height:0;display:block;padding:12px 14px;border:1px dashed var(--line);background:var(--card)}
 .res .gq .mk b{display:inline;font:inherit;color:var(--red)}
-/* 評分匯入／匯出 */
+/* 從試算表匯入 */
 button.h2a{background:none;border:0;padding:0;cursor:pointer}
 .iost{margin:0;padding-left:1.3em;display:grid;gap:6px;font-size:14px;line-height:1.6}.iost .row{gap:0 18px}.iost .lnk{padding:6px 0;min-height:40px}
 #ioD .hint .lnk{min-height:0;padding:0}#io-res{gap:10px}#io-res h4{margin:6px 0 0;font-size:15px}#ioD .bad{color:var(--red)}
@@ -808,6 +809,7 @@ button.h2a{background:none;border:0;padding:0;cursor:pointer}
  <div class="db">
   <label>搜尋遊戲<input id="a-q" type="search" placeholder="中文、英文，或貼 BGG 連結" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label>
   <a class="brgo" id="addBr" href="#browse" data-close><span>不知道要找什麼？</span><b>逛逛 BGG 前 2000 名 ›</b></a>
+  <button type="button" class="brgo" id="addIo" data-io><span>很多款要一起加？</span><b>從試算表匯入 ›</b></button>
   <button type="button" class="mk" id="addCustom"><b>BGG 上找不到？</b>自己新增一款遊戲</button>
   <p id="a-hd">遊戲庫</p>
   <ul class="res" id="a-res"></ul>
@@ -818,7 +820,7 @@ button.h2a{background:none;border:0;padding:0;cursor:pointer}
  <div class="dh"><h2 id="hpT">使用說明</h2><button type="button" class="x" data-close aria-label="關閉">×</button></div>
  <div class="db help">
   <p class="hl">桌遊吧是朋友間共用的桌遊記錄：每個人記自己玩過、想玩、買了哪些遊戲，也能看到大家的平均分數和心得。</p>
-  <nav class="htoc" aria-label="章節"><button type="button" data-goto="h-start">開始使用</button><button type="button" data-goto="h-add">加入遊戲</button><button type="button" data-goto="h-browse">逛遊戲</button><button type="button" data-goto="h-rec">記錄一款遊戲</button><button type="button" data-goto="h-rate">評分標準</button><button type="button" data-goto="h-io">評分匯入／匯出</button><button type="button" data-goto="h-tabs">各個分頁</button><button type="button" data-goto="h-shelf">看懂書櫃</button><button type="button" data-goto="h-tools">遊戲幫手</button><button type="button" data-goto="h-tier">排名圖</button><button type="button" data-goto="h-find">搜尋與篩選</button><button type="button" data-goto="h-priv">誰看得到什麼</button><button type="button" data-goto="h-help">遇到問題時</button></nav>
+  <nav class="htoc" aria-label="章節"><button type="button" data-goto="h-start">開始使用</button><button type="button" data-goto="h-add">加入遊戲</button><button type="button" data-goto="h-browse">逛遊戲</button><button type="button" data-goto="h-rec">記錄一款遊戲</button><button type="button" data-goto="h-rate">評分標準</button><button type="button" data-goto="h-io">從試算表匯入</button><button type="button" data-goto="h-tabs">各個分頁</button><button type="button" data-goto="h-shelf">看懂書櫃</button><button type="button" data-goto="h-tools">遊戲幫手</button><button type="button" data-goto="h-tier">排名圖</button><button type="button" data-goto="h-find">搜尋與篩選</button><button type="button" data-goto="h-priv">誰看得到什麼</button><button type="button" data-goto="h-help">遇到問題時</button></nav>
 
   <section class="fs" id="h-start"><h3>開始使用</h3>
    <ol>
@@ -908,29 +910,26 @@ button.h2a{background:none;border:0;padding:0;cursor:pointer}
    <ul class="rz" id="h-rz"></ul>
   </section>
 
-  <section class="fs" id="h-io"><h3>評分匯入／匯出</h3>
-   <p>玩過的遊戲的評分、標籤和心得，可以跟 Google 試算表、Numbers、Excel 互通：拿來備份、在試算表裡整理，或把以前記在別的地方的評分一次搬進來。入口在總覽「評分分布」旁的「匯入／匯出」，「我的帳號」裡也有。</p>
-   <h4>匯出</h4>
-   <ul>
-    <li><b>複製表格：</b>到試算表點一格（例如 A1）貼上，一列一款，照評分高到低排。手機上最方便。</li>
-    <li><b>下載 CSV：</b>存成 CSV 檔，Excel、Google 試算表、Numbers 都打得開。手機上有「分享」可以直接用其他 App 打開。</li>
-    <li>只匯出玩過的遊戲。BGG 上的遊戲會帶 BGG 編號，自己新增的寫「自己新增」，再匯入時不會對錯。</li>
-   </ul>
-   <h4>匯入</h4>
+  <section class="fs" id="h-io"><h3>從試算表匯入</h3>
+   <p>很多款遊戲要一起加，或以前記在別的地方，可以在 Google 試算表、Numbers 或 Excel 填好，一次匯入。欄位跟手動新增的「我的記錄」一樣，一列一款。入口在「新增遊戲」的搜尋框下面（還沒打字時），總覽「評分分布」旁的「匯入」和「我的帳號」裡也有。</p>
    <ol>
-    <li>照模板的欄位填（按「複製模板」貼到試算表，或「下載模板」），也可以直接改匯出的表格。第一列是欄位名稱，之後一列一款。</li>
+    <li>按「複製模板」貼到試算表（點 A1 貼上），或「下載模板」。第一列是欄位名稱，之後一列一款。</li>
     <li>在試算表選取要匯入的範圍（包含第一列）複製，貼到匯入框，或選 CSV 檔。貼上後會馬上檢查。</li>
     <li>看檢查結果：要匯入哪幾款、每款會改什麼；有問題的會寫出第幾列、怎麼改。沒問題再按「匯入」。</li>
    </ol>
    <table class="ht"><thead><tr><th>欄位</th><th>怎麼填</th></tr></thead><tbody id="h-iocols"></tbody></table>
    <ul>
-    <li><b>欄位：</b>網站照第一列的欄位名稱對，順序不拘，不用的欄可以整欄刪掉，只有「遊戲名稱」一定要有。網站不認得的欄會提醒你，不會匯入。沒有欄位名稱時照上面表格的順序讀，所以只貼一欄遊戲名稱也可以。</li>
+    <li><b>欄位：</b>網站照第一列的欄位名稱對，順序不拘，不用的欄可以整欄刪掉，只有「遊戲名稱」一定要有。網站不認得的欄會提醒你，不會匯入。沒有欄位名稱時照上面表格的順序讀。</li>
     <li><b>說明和範例列：</b>開頭有 # 的列不會匯入。模板的範例列把 # 拿掉就會匯入。</li>
+    <li><b>選項的寫法：</b>照網站上的字寫（還沒玩過、玩過了、第一次玩、之前就玩過、已購買、想買、高中低），「想玩／想再玩」寫是或否。</li>
+    <li><b>前後要對得上：</b>還沒玩過就不能有評分、標籤、心得和第一次玩；之前就玩過就不用填第一次玩的日期這些。價格、購買日期、通路是已購買才填，預算、優先度是想買才填；收藏空白、只填了價格這些，會當作已購買（只填預算、優先度就是想買）。</li>
+    <li><b>地點：</b>網站上有的地點（你記過的、地點分頁的桌遊店、網站上的朋友）直接寫名字。自己家寫「我家」，朋友家寫「阿哲家」，網站上還沒有的桌遊店寫「桌遊店：店名」。「哪裡玩得到」可以寫好幾個，用「、」分開，朋友有寫「阿哲有」。</li>
+    <li><b>遊玩只記第一次：</b>一列一款，只記第一次玩的日期、地點、場數和紀錄。其他場次和我的封面照，請到網站上那款遊戲補。</li>
     <li><b>對遊戲：</b>先找你的記錄，再找遊戲庫（BGG 前 10000 名的中文、英文和其他名字，加上大家新增的）。比對不分大小寫、空白和標點，簡體也認得。對到的會寫出是哪一款（原文名、年份、BGG 排名），不對就按「不是這款？」換。</li>
     <li><b>同名好幾款、找不到：</b>同名的會全部列出來讓你點。找不到時會列出名字相近的（打錯字也找得到），也可以在框裡重新搜尋、貼 BGG 連結或編號，或按「用 Google 找 BGG」，找到後複製網址，回來長按框貼上。BGG 上真的沒有的選「自己新增」，不想匯入的選「這款不匯入」。</li>
     <li><b>有填 BGG 編號：</b>直接用編號找；名字對到的是另一款時，會請你選是哪一款。</li>
-    <li><b>寫進去的規則：</b>匯入的遊戲都算玩過；原本在想玩的會改成玩過，跟在網站上改一樣會離開想玩。空白的格子不會改網站上的資料，也不會刪掉任何東西；跟網站上一樣的不用改。同一個檔案匯入兩次，結果還是一樣。</li>
-    <li><b>同一款寫了好幾列：</b>會合成一筆；評分、標籤或心得寫得不一樣的話，要先改成一樣。</li>
+    <li><b>寫進去的規則：</b>空白的格子不會改網站上的資料，也不會刪掉任何東西：玩過的不會改回還沒玩過、記過的第一次玩不會刪、「哪裡玩得到」只會加上去（這些要到網站上改）。原本在想玩的改成玩過了，跟在網站上改一樣會離開想玩，「想玩／想再玩」寫「是」就放進想再玩。跟網站上一樣的不用改，同一個檔案匯入兩次，結果還是一樣。</li>
+    <li><b>同一款寫了好幾列：</b>會合成一筆；同一欄寫得不一樣的話，要先改成一樣。</li>
     <li><b>有問題的先跳過：</b>要處理的那幾款這次不會匯入，其他的可以先匯入。改好後整份再匯入一次就好，已經匯入的不會重複。</li>
     <li><b>復原：</b>匯入後按「復原這次匯入」，這次新增的會刪掉，原本就有的改回匯入前的樣子。重新整理網頁、或檢查新的內容之後，就不能復原了。</li>
     <li><b>檔案：</b>CSV 用 UTF-8、UTF-16 或 Big5（舊版 Excel）存的都讀得懂。Excel 或 Numbers 的檔案請打開後複製貼上，或另存成 CSV。</li>
@@ -1115,26 +1114,20 @@ button.h2a{background:none;border:0;padding:0;cursor:pointer}
    <div class="row"><input id="gp-key" type="password" maxlength="100" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="貼上金鑰（AIza 開頭）" aria-label="Google 地點 API 金鑰" style="flex:1 1 180px"><button type="button" class="btn" id="gp-save">儲存</button></div>
    <button type="button" class="lnk" id="gp-del" hidden>拿掉金鑰</button>
   </section>
-  <section class="fs"><h3>評分匯入／匯出<small>玩過的遊戲的評分、標籤、心得，跟 Google 試算表、Numbers、Excel 互通</small></h3><div class="row"><button type="button" class="btn ghost" data-io>匯入／匯出評分</button></div></section>
+  <section class="fs"><h3>從試算表匯入<small>在 Google 試算表、Numbers 或 Excel 填好，一次新增或更新很多款遊戲</small></h3><div class="row"><button type="button" class="btn ghost" data-io>從試算表匯入</button></div></section>
   <section class="fs"><h3>使用者 ID<small>設定管理者時用得到</small></h3><div class="row"><code class="uid" id="ac-uid"></code><button type="button" class="lnk" id="ac-uidcp">複製</button></div></section>
   <section class="fs"><div class="row"><button type="button" class="btn ghost" data-help>使用說明</button><button type="button" class="btn ghost" id="ac-out">登出</button></div></section>
  </div>
 </dialog>
 
 <dialog id="ioD" aria-labelledby="ioT">
- <div class="dh"><h2 id="ioT">匯入／匯出評分</h2><button type="button" class="x" data-close aria-label="關閉">×</button></div>
+ <div class="dh"><h2 id="ioT">從試算表匯入</h2><button type="button" class="x" data-close aria-label="關閉">×</button></div>
  <div class="db">
   <section class="fs">
-   <p class="hint">玩過的遊戲的評分、標籤和心得，可以跟 Google 試算表、Numbers、Excel 互通。手機上用複製、貼上最方便。<button type="button" class="lnk" data-help="h-io">詳細說明</button></p>
-   <h3>匯出<small id="io-exn"></small></h3>
-   <p class="fine">一列一款，照評分高到低排。按「複製表格」後，到試算表點一格貼上。</p>
-   <div class="row"><button type="button" class="btn" id="io-cp">複製表格</button><button type="button" class="btn ghost" id="io-dl">下載 CSV</button><button type="button" class="btn ghost" id="io-sh" hidden>分享</button></div>
-  </section>
-  <section class="fs">
-   <h3>匯入<small>先檢查、給你看過才會寫進去</small></h3>
+   <p class="hint">一次新增或更新很多款遊戲。欄位跟手動新增的「我的記錄」一樣：玩過了沒、第一次玩、評分、心得、想玩、哪裡玩得到、收藏。在 Google 試算表、Numbers 或 Excel 填好，手機上用複製、貼上最方便。<button type="button" class="lnk" data-help="h-io">詳細說明</button></p>
    <ol class="iost">
-    <li>照模板的欄位填：<b>遊戲名稱</b>一定要有，評分、標籤、心得、BGG編號可以空白，不用的欄可以整欄刪掉。也可以直接改匯出的表格。<span class="row"><button type="button" class="lnk" id="io-tcp">複製模板</button><button type="button" class="lnk" id="io-tdl">下載模板</button></span></li>
-    <li>在試算表選取要匯入的範圍（包含第一列的欄位名稱）複製，貼到下面的框，或選 CSV 檔。</li>
+    <li>照模板的欄位填，一列一款：<b>遊戲名稱</b>一定要有，新加的遊戲要寫<b>你玩過這款嗎</b>，其他都可以空白，不用的欄可以整欄刪掉。<span class="row"><button type="button" class="lnk" id="io-tcp">複製模板</button><button type="button" class="lnk" id="io-tdl">下載模板</button></span></li>
+    <li>在試算表選取要匯入的範圍（包含第一列的欄位名稱）複製，貼到下面的框，或選 CSV 檔。先檢查、給你看過才會寫進去。</li>
    </ol>
    <textarea id="io-txt" rows="3" placeholder="在這裡貼上試算表的內容" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="貼上試算表的內容"></textarea>
    <div class="row"><button type="button" class="btn" id="io-go">檢查</button><label class="btn ghost upl">選 CSV 檔<input type="file" id="io-file" accept=".csv,.tsv,.txt,text/csv,text/plain,text/tab-separated-values,.xlsx,.xls,.numbers"></label><button type="button" class="lnk" id="io-clr" hidden>清除</button></div>
@@ -1191,6 +1184,6 @@ button.h2a{background:none;border:0;padding:0;cursor:pointer}
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
-<script type="module" src="app.js?v=152"></script>
+<script type="module" src="app.js?v=153"></script>
 </body>
 </html>
