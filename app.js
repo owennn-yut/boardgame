@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "151";
+const APP_VERSION = "152";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -574,11 +574,15 @@ function commit(ops){
 }
 function put(id, o, meta){
   if (loading()) { toast("資料還在載入，請稍等一下"); return Promise.resolve("wait"); }
-  const ops = opsFor(id, o, meta), rid = id + "__" + me.uid;
+  const ops = opsFor(id, o, meta);
+  putLocal(id, o, meta); buildComm(); refresh();
+  return commit(ops);
+}
+// 存檔後先改手機裡的資料（不等雲端），畫面馬上換；匯入評分也用這個
+function putLocal(id, o, meta){
+  const rid = id + "__" + me.uid;
   mine[id] = o; if (meta) shared[id] = normMeta(Object.assign({}, meta, {by:(shared[id] && shared[id].by) || me.uid, eby:me.uid, eupd:Date.now()}));
   if (isPub(o)) reviews[rid] = normRev({gameId:id, uid:me.uid, ...o, shops:shopsOf(o.log), ...hasOf(o), own:o.own === "owned"}); else delete reviews[rid];
-  buildComm(); refresh();
-  return commit(ops);
 }
 function remove(id){
   const ops = [{t:"del", p:["users", me.uid, "games", id]}], rid = id + "__" + me.uid;
@@ -1135,7 +1139,7 @@ function renderHome(){
  <div class="home"><div>
   <section class="panel"><h2>待評分${toRate.length ? `<small>${toRate.length}</small>` : ""}</h2><p class="hint">點星星直接評分</p>
    <ul class="rows">${toRate.length ? toRate.map(g => `<li><button type="button" class="nm" data-open="${esc(g.id)}"><b>${esc(g.zh)}</b></button>${starsHTML(0, g.id)}</li>`).join("") : `<li class="none">${played.length ? "玩過的都評完了。" : "還沒有玩過的記錄，評分或記一次遊玩就會出現在這裡。"}</li>`}</ul></section>
-  <section class="panel"><h2>評分分布</h2>
+  <section class="panel"><h2>評分分布<button type="button" class="h2a" data-io>匯入／匯出 ›</button></h2>
    <div class="hist" role="img" aria-label="評分分布">${bins.map(b => `<div><em>${b.n || ""}</em><i style="height:${Math.round(b.n/mx*88)}px"></i><small>${Number.isInteger(b.x) ? b.x+"★" : ""}</small></div>`).join("")}</div></section>
  </div><div>
   <section class="panel"><h2>我的排行榜<a class="h2a" href="#tier">做成排名圖 ›</a></h2>
@@ -3058,7 +3062,7 @@ function wantThumbs(ids){
   const need = ids.filter(id => !(id in THUMB)); if (!need.length) return;
   need.forEach(id => { THUMB[id] = ""; });
   Promise.all(need.map(id => loadShard(id).then(d => { if (d && d.img) THUMB[id] = d.img; return !!(d && d.img); })))
-    .then(got => { if (!got.some(Boolean)) return; if (add.open) renderAdd(); if (view === "tier" && !TD) renderTier(); if (lkD.open && LK && !LK.bid) paintLKRes(); });
+    .then(got => { if (!got.some(Boolean)) return; if (add.open) renderAdd(); if (view === "tier" && !TD) renderTier(); if (lkD.open && LK && !LK.bid) paintLKRes(); if ($("#ioD").open) ioThumbs(); });
 }
 async function pickBGG(bid){
   const id = gidOf(bid); add.close();
@@ -3227,6 +3231,419 @@ document.addEventListener("keydown", e => {
   if (inEd) setRate(s, v); else { s.dataset.pv = v; s.setAttribute("aria-valuetext", v + " 分，按 Enter 確定"); s.style.setProperty("--p", v/5*100+"%"); }
 });
 
+/* ---------- 評分匯入／匯出 ---------- */
+// 評分頁的資料（玩過的遊戲的評分、標籤、心得）跟試算表互通（v152）。手機上用複製貼上：Google 試算表、Numbers 選取後複製，貼回網站就好；
+// 電腦也可以下載、選 CSV 檔。一列一款，欄位照第一列的名稱對（順序不拘、不用的欄可以整欄刪掉）；沒有欄位名稱就照 IOC 的順序讀。
+// 匯入先全部檢查：每一列的格式、遊戲名稱對到哪一款（自己的記錄、BGG 遊戲庫、大家新增的），對不到或同名好幾款就讓使用者點選，
+// 預覽要新增、更新哪些，按了才寫進去。匯入的遊戲都算玩過；空白的格子不改網站上的資料，也不刪任何東西，同一個檔案匯入兩次結果一樣
+const IOC = [
+  ["name", "遊戲名稱", ["遊戲", "名稱", "遊戲名", "中文名", "名字", "桌遊", "name"], "必填，中文或英文名都可以"],
+  ["rating", "評分", ["分數", "我的評分", "星數", "rating", "score"], "0.5 到 5，0.5 一跳（例如 4 或 4.5），可以空白"],
+  ["tags", "標籤", ["tag", "tags"], "用「、」分開，只能用網站上的 12 個標籤，可以空白"],
+  ["note", "心得", ["評語", "note", "comment"], "2000 字以內，朋友看得到，可以空白"],
+  ["bgg", "BGG編號", ["bgg", "bggid", "bgg連結", "bgg網址", "bggurl"], "選填：BGG 遊戲網頁的網址，或網址裡 /boardgame/ 後面的數字；BGG 上沒有的寫「自己新增」"]];
+const ioHK = s => String(s || "").normalize("NFKC").replace(/[(（][^)）]*[)）]/g, "").replace(/[\s_\-—–:：・·\/／.#*＊]/g, "").toLowerCase();
+const IOH = new Map(IOC.flatMap(([k, h, al]) => [h, ...al].map(x => [ioHK(x), k])));
+const IOLAB = Object.fromEntries(IOC.map(c => [c[0], c[1]]));
+const ioCol = i => (i >= 26 ? String.fromCharCode(64 + Math.floor(i / 26)) : "") + String.fromCharCode(65 + i % 26);
+const IOMAX = 3000;
+// 匯出：玩過的遊戲，評分高到低（沒評分的在最後），一樣再照名稱
+function ioExport(){
+  const L = all().filter(g => g.played).sort((a, b) => (b.rating || 0) - (a.rating || 0) || a.zh.localeCompare(b.zh, "zh-Hant"));
+  return [IOC.map(c => c[1]), ...L.map(g => { const b = bidOf(g.id); return [g.zh, g.rating != null ? String(g.rating) : "", g.tags.join("、"), g.note || "", b ? String(b) : /^c-/.test(g.id) ? "自己新增" : ""]; })];
+}
+// 模板：欄位名稱、說明列、範例列（開頭有 # 的列不會匯入）
+const ioTpl = () => [IOC.map(c => c[1]), IOC.map((c, i) => (i ? "" : "#說明（開頭有 # 的列不會匯入）：") + c[3]),
+  ["#殖民火星", "4.5", "燒腦、重開率高", "卡牌組合很多，每局都不一樣", "167791"], ["#Ark Nova", "4", "", "", ""], ["#喵喵咪呀", "3.5", "派對歡樂", "", "https://boardgamegeek.com/boardgame/262447"]];
+const csvCell = s => /[",\r\n]|^\s|\s$/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+const toCSV = R => "﻿" + R.map(r => r.map(x => csvCell(String(x ?? ""))).join(",")).join("\r\n") + "\r\n";      // BOM：Excel 打開中文不會亂碼
+const toTSV = R => R.map(r => r.map(x => { x = String(x ?? ""); return /[\t"\r\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; }).join("\t")).join("\n");
+const toHTMLT = R => "<table>" + R.map(r => "<tr>" + r.map(x => `<td>${esc(x).replace(/\r?\n/g, "<br>")}</td>`).join("") + "</tr>").join("") + "</table>";
+// 複製成表格：試算表貼上時用 HTML 表格（心得換行也不會亂），其他地方用 tab 分隔的文字
+async function ioCopy(R){
+  const tsv = toTSV(R);
+  try { await navigator.clipboard.write([new ClipboardItem({"text/plain":new Blob([tsv], {type:"text/plain"}), "text/html":new Blob([toHTMLT(R)], {type:"text/html"})})]); return true; }
+  catch (_) { return copyText(tsv); }
+}
+const ioFile = (name, R) => new File([toCSV(R)], name, {type:"text/csv"});
+function ioDownload(f){ const a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }
+const ioExName = () => `桌遊吧評分-${today()}.csv`;
+
+// 讀 CSV／試算表複製出來的文字：分隔符號看第一列（tab、逗號、分號哪個多），引號照 CSV 的規則（"" 是一個引號）
+function ioSplit(text){
+  text = String(text || "").replace(/^﻿/, "");
+  const head = text.split(/\r\n|\r|\n/, 1)[0] || "";
+  let D = "\t", bn = -1;
+  for (const d of ["\t", ",", ";"]) { let n = 0, q = false; for (const c of head) { if (c === '"') q = !q; else if (c === d && !q) n++; } if (n > bn) { bn = n; D = d; } }
+  const rows = []; let row = [], cell = "", q = false, at = 0;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; continue; }
+    if (c === '"' && !cell.trim()) { q = true; cell = ""; at = rows.length + 1; continue; }   // 只有格子開頭的引號才算，內容中間的引號照原樣留著
+    if (c === D) { row.push(cell); cell = ""; continue; }
+    if (c === "\r" || c === "\n") { if (c === "\r" && text[i + 1] === "\n") i++; row.push(cell); rows.push(row); row = []; cell = ""; continue; }
+    cell += c;
+  }
+  if (q) return {err:`第 ${at} 列有一個引號（"）沒有關起來，後面的內容都被當成同一格了。請檢查那一列的引號`};
+  if (cell !== "" || row.length) { row.push(cell); rows.push(row); }
+  return {rows};
+}
+// 從試算表複製時剪貼簿裡也有 HTML 表格：直接照格子讀，最準
+function ioHtmlRows(h){
+  try {
+    const t = new DOMParser().parseFromString(h, "text/html").querySelector("table"); if (!t) return null;
+    t.querySelectorAll("br").forEach(b => b.replaceWith("\n"));
+    return [...t.rows].map(r => [...r.cells].map(c => c.textContent));
+  } catch (_) { return null; }
+}
+// 表格 → 要匯入的列。欄位名稱那一列：前 3 列（空白和 # 開頭的不算）裡有「遊戲名稱」的那列；都沒有就照模板的順序讀
+function ioTable(rows){
+  const T = {items:[], fatal:"", gerr:[], gwarn:[], skip:0, nohdr:false};
+  rows = rows.map(r => r.map(c => String(c ?? "").replace(/ /g, " ").replace(/\r\n?/g, "\n").trim()));
+  const blank = r => r.every(c => !c), cmt = r => (r.find(c => c) || "").startsWith("#");
+  let hi = -1, hdr = null;
+  for (let i = 0, seen = 0; i < rows.length && seen < 3; i++) {
+    const r = rows[i]; if (blank(r) || cmt(r)) continue; seen++;
+    const ks = r.map(c => IOH.get(ioHK(c)));
+    if (ks.includes("name")) { hi = i; hdr = ks; break; }
+    if (ks.some(Boolean)) { T.fatal = `第 ${i + 1} 列有欄位名稱，卻沒有「遊戲名稱」這一欄。遊戲名稱一定要有`; return T; }
+  }
+  const cols = {};
+  if (hdr) {
+    const hr = rows[hi];
+    hdr.forEach((k, i) => { if (!k) return; if (k in cols) T.fatal = T.fatal || `「${IOLAB[k]}」這一欄出現了兩次（第 ${ioCol(cols[k])} 欄和第 ${ioCol(i)} 欄），請刪掉一欄`; else cols[k] = i; });
+    const unk = hr.map((c, i) => c && !hdr[i] ? `「${c}」` : "").filter(Boolean);
+    if (unk.length) T.gwarn.push(`這幾欄網站不認得，不會匯入：${unk.join("")}。網站只讀${IOC.map(c => "「" + c[1] + "」").join("")}`);
+    const above = rows.slice(0, hi).filter(r => !blank(r) && !cmt(r)).length;
+    if (above) T.gwarn.push(`欄位名稱在第 ${hi + 1} 列，上面的 ${above} 列不會匯入`);
+  } else { IOC.forEach((c, i) => { cols[c[0]] = i; }); T.nohdr = true; }
+  if (T.fatal) return T;
+  const last = hdr ? rows[hi].reduce((m, c, i) => c ? i : m, 0) : IOC.length - 1, emptyCol = new Set();
+  for (let i = hi + 1; i < rows.length; i++) {
+    const r = rows[i]; if (blank(r)) continue;
+    if (cmt(r)) { T.skip++; continue; }
+    const v = k => k in cols ? r[cols[k]] || "" : "";
+    const it = {r:i + 1, name:v("name"), rating:v("rating"), tags:v("tags"), note:v("note"), bgg:v("bgg"), err:[]};
+    if (hdr) r.forEach((c, j) => { if (c && j <= last && !rows[hi][j]) emptyCol.add(j); });
+    const extra = r.slice(last + 1).filter(Boolean).length;
+    if (extra) it.err.push(`第 ${it.r} 列` + (T.nohdr ? `：沒有欄位名稱時只讀前 5 欄（${IOC.map(c => c[1]).join("、")}），這一列多了 ${extra} 格` : `比欄位名稱多了 ${extra} 格，可能是內容裡有逗號，卻沒有用引號包起來`));
+    if (!it.name) { if (it.rating || it.tags || it.note || it.bgg || extra) T.gerr.push(`第 ${it.r} 列沒有遊戲名稱，這一列不會匯入`); continue; }
+    T.items.push(it);
+  }
+  if (emptyCol.size) T.gwarn.push(`第 ${[...emptyCol].map(ioCol).join("、")} 欄沒有欄位名稱，這幾欄不會匯入`);
+  if (T.nohdr && T.items.length) T.gwarn.push(`沒有欄位名稱，照模板的順序讀：${IOC.map(c => c[1]).join("、")}`);
+  if (T.items.length > IOMAX) T.fatal = `一次最多匯入 ${IOMAX} 列，這次有 ${T.items.length} 列，請分幾次匯入`;
+  else if (!T.items.length && !T.gerr.length) T.fatal = T.skip ? "只有說明和範例列（開頭有 # 的列不會匯入），還沒有要匯入的遊戲" : "沒有讀到任何遊戲";
+  return T;
+}
+// BGG 編號那一格：網址或數字；BGG 上沒有的寫「自己新增」
+function ioBgg(s){
+  s = s.normalize("NFKC").trim(); if (!s) return null;
+  if (/^(自己新增|自訂|手動新增|自己加的|無|沒有|none|custom|-)$/i.test(s)) return {custom:true};
+  const lk = bggLink(s); if (lk) return {bid:lk.bid, url:true};
+  const ob = bggOther(s); if (ob) return {err:`是 BGG 的${ob.kind}，不是遊戲頁的網址：打開那一頁，點最上面的遊戲名稱進到遊戲頁，再複製網址`};
+  const m = s.match(/^#?(\d{1,8})(?:\.0+)?$/); if (m && +m[1] > 0) return {bid:+m[1]};
+  return {err:`寫的是「${s}」，看不懂：要寫數字，或貼 BGG 遊戲網頁的網址`};
+}
+// 每一格的格式
+function ioParse(it){
+  const p = {rating:null, tags:null, note:null, bg:null, err:[...it.err]}, R = `第 ${it.r} 列`;
+  if ([...it.name].length > 200) p.err.push(`${R}的遊戲名稱太長，最多 200 個字`);
+  if (it.rating) {
+    const s = it.rating.normalize("NFKC").replace(/[★☆分星\s]/g, "").replace(/\/5(\.0+)?$/, ""), x = /^\d+(\.\d+)?$/.test(s) ? +s : NaN;
+    if (x >= .5 && x <= 5 && Number.isInteger(Math.round(x * 1e6) / 5e5)) p.rating = Math.round(x * 2) / 2;
+    else p.err.push(`${R}的評分寫「${it.rating}」：` + (x > 5 && x <= 10 ? "網站的評分最高 5 分（BGG 是 10 分制，請除以 2，再取到 0.5）" : x === 0 ? "最低 0.5 分，還不想評分就空白" : x > 0 && x < 5 ? "要是 0.5 一跳，例如 4 或 4.5" : "要寫 0.5 到 5 的數字，例如 4 或 4.5"));
+  }
+  if (it.tags) { p.tags = [...new Set(it.tags.split(/[、,，;；\/／|\s]+/).map(t => toTrad(t.trim())).filter(Boolean))]; if (p.tags.length > 20) p.err.push(`${R}的標籤太多，最多 20 個`); }
+  if (it.note) { p.note = it.note; if ([...it.note].length > 2000) p.err.push(`${R}的心得有 ${[...it.note].length} 字，最多 2000 字`); }
+  if (it.bgg) { p.bg = ioBgg(it.bgg); if (p.bg && p.bg.err) { p.err.push(`${R}的 BGG編號${p.bg.err}`); p.bg = null; } }
+  return p;
+}
+// 名字一模一樣（不分大小寫、空白、標點，簡體也算）的遊戲：0＝自己的記錄、1＝網站上已經有的（大家加過、評過）、2＝BGG 前 10000 名
+let IOX = null, LIBM = null, IOFZ = null;
+function ioIndex(){
+  const m = new Map(), put = (s, id, pri) => { const k = normQ(s); if (!k) return; const L = m.get(k) || []; const e = L.find(x => x.id === id); if (e) e.pri = Math.min(e.pri, pri); else L.push({id, pri}); m.set(k, L); };
+  LIBM = new Map(libItems().map(it => [it.id, it]));
+  for (const [id0, g] of Object.entries(mine)) { const id = canon(id0), t = introFor(id) || {}; [g.zh, g.en, t.zh, t.en].forEach(s => put(s, id, 0)); }
+  for (const it of LIBM.values()) { const pri = shared[it.id] || CATI[it.id] || COMM[it.id] ? 1 : 2; put(it.zh, it.id, pri); put(it.en, it.id, pri); for (const z of (it.zs || "").split("|")) put(z, it.id, pri); }
+  IOFZ = null; return m;
+}
+const ioRank = id => { const it = LIBM && LIBM.get(id); return (it && it.rank) || 1e9; };
+// 對到哪一款：{id}、{amb:[…]}（好幾款，要選）、{none:true}（找不到）、{custom:true}（自己新增）
+function ioResolve(name, bg){
+  const ex = IOX.get(normQ(name)) || [];
+  if (bg && bg.custom) { const c = ex.find(x => /^c-/.test(x.id) && !linkBid(x.id)); return c ? {id:c.id, how:"exact"} : {custom:true, how:"custom"}; }
+  if (bg && bg.bid) { const id = canon(gidOf(bg.bid)); if (ex.length && !ex.some(x => x.id === id)) return {amb:[id, ...ex.map(x => x.id)], why:"bgg"}; return {id, how:"bgg"}; }
+  if (!ex.length) return {none:true};
+  const mn = ex.filter(x => x.pri === 0);
+  if (mn.length === 1) return {id:mn[0].id, how:"exact"};
+  if (ex.length === 1) return {id:ex[0].id, how:"exact"};
+  return {amb:(mn.length ? mn : ex).sort((a, b) => a.pri - b.pri || ioRank(a.id) - ioRank(b.id)).map(x => x.id)};
+}
+// 打錯字也找得到：名字的兩字一組有多少一樣（「殖民火新」→ 殖民火星）
+const ioGrams = s => { const a = [...s], g = new Set(); if (a.length < 2) a.forEach(c => g.add(c)); else for (let i = 0; i < a.length - 1; i++) g.add(a[i] + a[i + 1]); return g; };
+function ioFuzzy(q, n){
+  const g = ioGrams(q); if (!g.size) return [];
+  if (!IOFZ) { IOFZ = []; for (const [k, L] of IOX) { const gs = ioGrams(k); for (const x of L) IOFZ.push([x.id, gs, x.pri]); } }
+  const best = new Map();
+  for (const [id, gs, pri] of IOFZ) { let c = 0; for (const x of g) if (gs.has(x)) c++; if (!c) continue; const s = 2 * c / (g.size + gs.size) + (pri === 0 ? .05 : 0); if (s >= .4 && s > (best.get(id) || 0)) best.set(id, s); }
+  return [...best].sort((a, b) => b[1] - a[1] || ioRank(a[0]) - ioRank(b[0])).slice(0, n).map(a => a[0]);
+}
+// 選單裡的候選：貼 BGG 連結／編號就是那一款；否則自己的記錄、搜尋（跟新增遊戲一樣）、打錯字的相近名字
+const IONM = {};
+function ioSug(q){
+  q = String(q || "").trim();
+  const lk = bggLink(q), num = !lk && bggNum(q);
+  if (lk || num) { const bid = lk ? lk.bid : num, id = gidOf(bid); if (lk && lk.name) IONM[id] = lk.name; return [id]; }
+  const nq = normQ(q); if (!nq) return [];
+  const mh = [...new Set(Object.keys(mine).map(canon))].filter(id => { const t = introFor(id) || mine[id] || {}; return [t.zh, t.en, mine[id] && mine[id].zh].some(x => normQ(x).includes(nq)); }).slice(0, 3);
+  return [...new Set([...mh, ...libMatch(q).slice(0, 5).map(it => it.id), ...ioFuzzy(nq, 6)])].slice(0, 6);
+}
+function ioInfo(id){
+  const it = (LIBM && LIBM.get(id)) || {}, t = introFor(id) || {}, m = mine[id], b = bidOf(id) || it.bggId || (/^bgg-\d+$/.test(id) ? +id.slice(4) : 0);
+  const zh = t.zh || it.zh || (m && m.zh) || IONM[id] || "BGG #" + b, en = t.en || it.en || "", year = t.year || it.year || "", rank = it.rank || t.bggRank || 0;
+  const user = /^c-/.test(id) && !linkBid(id);
+  const sub = [en && en !== zh ? en : "", year, rank ? "BGG 第 " + rank.toLocaleString("en-US") + " 名" : user ? "大家新增的" : b && !it.id && !t.zh ? "BGG 前一萬名以外" : ""].filter(Boolean).join(" · ");
+  return {zh, en, year, b, sub, mine:!!m, user};
+}
+
+// 檢查結果。IO：讀進來的表格；IORES：使用者點選的（k＝第幾個名字）；IOCID：自己新增的遊戲先給好 ID，重新檢查也不變
+let IO = null, IOP = null, IORES = {}, IOCID = {}, IOOPEN = new Set(), IOQ = {}, IOBUSY = false, IODONE = "", IOUNDO = null, ioHtml = null;
+function ioPlan(){
+  const T = IO.T, P = {ok:[], same:[], bad:[], pend:[], skip:[], gerr:T.gerr, gwarn:[...T.gwarn]};
+  IOX = IOX || ioIndex();
+  if (!IDX) P.gwarn.push("BGG 遊戲清單沒有載入成功，只比對了你的記錄和網站上已經有的遊戲。網路好一點時再按一次「檢查」");
+  const byK = new Map();
+  for (const it of T.items) {
+    const p = it.p || (it.p = ioParse(it)), key = normQ(it.name) + "|" + (p.bg ? (p.bg.custom ? "c" : p.bg.bid) : "");
+    let k = IO.keys.indexOf(key); if (k < 0) k = IO.keys.push(key) - 1;
+    it.k = k; (byK.get(k) || byK.set(k, []).get(k)).push(it);
+  }
+  const G = new Map();
+  for (const [k, L] of byK) {
+    const r = IORES[k] || ioResolve(L[0].name, L[0].p.bg);
+    if (r.skip) { P.skip.push({k, L}); continue; }
+    let id = r.id;
+    if (!id && r.custom) id = IOCID[k] || (IOCID[k] = "c-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5) + k);
+    if (!id || IOOPEN.has(k)) { P.pend.push({k, L, r}); continue; }
+    id = canon(id);
+    const g = G.get(id) || G.set(id, {id, L:[], ks:[], how:r.how, custom:!!r.custom}).get(id);
+    g.L.push(...L); g.ks.push(k);
+  }
+  const now = Date.now();
+  for (const g of G.values()) {
+    const {id} = g, old = mine[id] || null, err = g.L.flatMap(it => it.p.err), warn = [];
+    // 同一款寫了好幾列：評分、標籤、心得各只能有一個
+    const pick = (k, show) => { const H = g.L.filter(it => it.p[k] != null), V = new Set(H.map(it => JSON.stringify(k === "tags" ? [...it.p[k]].sort() : it.p[k])));
+      if (V.size > 1) err.push(`${IOLAB[k]}：${H.map(it => `第 ${it.r} 列寫「${show(it.p[k])}」`).join("、")}，同一款只能寫一個`); return H.length ? H[0].p[k] : null; };
+    const rating = pick("rating", x => x), tags = pick("tags", x => x.join("、")), note = pick("note", x => [...x].length > 12 ? [...x].slice(0, 12).join("") + "…" : x);
+    if (tags) { const bad = tags.filter(t => !TAGS.includes(t) && !(old && old.tags.includes(t))); if (bad.length) err.push(`第 ${g.L.find(it => it.p.tags).r} 列的標籤${bad.map(t => "「" + t + "」").join("")}不是網站上的標籤。可以用：${TAGS.join("、")}`); }
+    if (err.length) { P.bad.push({g, err}); continue; }
+    const bg = (g.L.find(it => it.p.bg && it.p.bg.bid) || {p:{}}).p.bg;
+    // 只打數字、又不在前一萬名裡：網站查不到名字，可能打錯（貼網址的不會）
+    if (bg && !bg.url && !old && !shared[id] && !CATI[id] && !(LIBM.get(id) || {}).rank) warn.push(`BGG 編號 ${bg.bid} 不在 BGG 前一萬名裡，網站查不到它的名字，請確認沒有打錯。匯入後網站會請 BGG 補封面這些資料，通常 1–2 小時內補好`);
+    if (g.L.length > 1) warn.push(`第 ${g.L.map(it => it.r).join("、")} 列是同一款，合成一筆`);
+    const typed = g.L[0].name, t = introFor(id) || {}, li = LIBM.get(id) || {}, ch = [];
+    let o;
+    if (old) {
+      o = Object.assign({}, old);
+      if (!old.played) { ch.push(old.want ? "從想玩改成玩過" : "改成玩過"); Object.assign(o, {played:true, want:false, plays:1, pn:false, log:[], first:"", last:""}); }
+      if (rating != null && rating !== old.rating) { ch.push(old.rating ? `評分 ${old.rating} → ${rating} 分` : `評分 ${rating} 分`); o.rating = rating; }
+      if (tags && JSON.stringify([...tags].sort()) !== JSON.stringify([...old.tags].sort())) { ch.push("標籤改成：" + tags.join("、")); o.tags = tags; }
+      if (note != null && note !== old.note) { ch.push(old.note ? "心得改了" : "加上心得"); o.note = note; }
+      if (!ch.length) { P.same.push({g, o:old}); continue; }
+    } else {
+      // 網站上還沒有的 BGG 遊戲：中文名用 BGG 的；是靠 BGG 編號或自己選的、又寫了中文名，就用寫的（大家叫它的名字，朋友之後也搜得到）
+      const zh = g.custom ? typed : t.zh && (shared[id] || CATI[id]) ? t.zh : g.how !== "exact" && isCJK(typed) ? toTrad(typed) : t.zh || li.zh || IONM[id] || typed;
+      o = {zh, en:g.custom ? "" : t.en || li.en || "", year:t.year ?? li.year ?? null, pmin:t.pmin ?? null, pmax:t.pmax ?? null, time:t.time ?? null, wt:t.wt ?? null, tags:tags || [], played:true, plays:1, pn:false, first:"", last:"", log:[], want:false,
+        rating, note:note || "", own:"", price:null, bought:"", shop:"", budget:null, prio:2, added:now, cover:"", avail:[]};
+      ch.push("玩過", ...(rating != null ? [rating + " 分"] : []), ...(tags ? ["標籤：" + tags.join("、")] : []), ...(note ? ["有心得"] : []));
+    }
+    o.upd = now; o = norm(o);
+    const need = !old && /^bgg-\d+$/.test(id) && !shared[id];
+    P.ok.push({g, id, old, o, ch, warn, isNew:!old, need, typed});
+  }
+  return P;
+}
+const ioZone = r => { const z = zoneOf(r); return z ? z[2] : ""; };
+function ioOkHTML(x){
+  const f = ioInfo(x.id), g = x.g, rows = "第 " + g.L.map(it => it.r).join("、") + " 列";
+  const how = g.custom ? "自己新增的遊戲" : g.how === "bgg" ? (g.L.some(it => it.p.bg && it.p.bg.url) ? "照 BGG 連結" : "照 BGG 編號") : g.how === "pick" ? "你選的" : normQ(x.typed) !== normQ(x.o.zh) ? `你寫「${x.typed}」` : "";
+  const ch = x.ch.map(c => /^\d(\.5)? 分$/.test(c) ? c + " " + ioZone(parseFloat(c)) : c);
+  return `<li class="ioi"><div class="ioh"><b>${esc(x.o.zh)}</b><em class="iot${x.isNew ? " nw" : ""}">${x.isNew ? "新增" : "更新"}</em></div>
+<small>${esc([rows, how, g.custom ? "" : f.sub].filter(Boolean).join(" · "))}</small><p>${esc(ch.join("・"))}</p>${x.warn.map(w => `<p class="iow">${esc(w)}</p>`).join("")}
+${g.ks.map(k => `<button type="button" class="lnk" data-iochg="${k}">${g.ks.length > 1 ? `「${esc(IO.T.items.find(it => it.k === k).name)}」` : ""}不是這款？</button>`).join("")}</li>`;
+}
+function ioCandHTML(k, ids){
+  if (!ids.length) return '<li class="none">沒有相近的遊戲。換個名字搜尋，或用 Google 找到 BGG 網頁後，把網址貼在上面。</li>';
+  wantThumbs(ids.map(id => ioInfo(id).b).filter(b => b && !THUMB[b]));
+  return ids.map(id => { const f = ioInfo(id); return `<li><button type="button" data-iopk="${k}" data-id="${esc(id)}">${coverHTML({id, zh:f.zh, cover:libCover(id)}, "sm")}<span><b>${esc(f.zh)}</b><small>${esc(f.sub)}</small></span>${f.mine ? '<em class="have">在記錄裡</em>' : ""}</button></li>`; }).join("");
+}
+// 候選的封面讀到了：只換封面，不重畫（正在打字的搜尋框不會被打斷）
+function ioThumbs(){ document.querySelectorAll("#ioD [data-iopk]").forEach(b => { const id = b.dataset.id, c = libCover(id), cv = b.querySelector(".cover"); if (c && cv && !cv.classList.contains("pic")) cv.outerHTML = coverHTML({id, zh:ioInfo(id).zh, cover:c}, "sm"); }); }
+function ioPendHTML(x){
+  const {k, L, r} = x, n0 = L[0].name, q = IOQ[k] ?? n0, rows = "第 " + L.map(it => it.r).join("、") + " 列", err = L.flatMap(it => it.p.err);
+  const msg = r.amb ? (r.why === "bgg" ? `「${n0}」跟 BGG 編號 ${L[0].p.bg.bid} 對到的不是同一款，是哪一款？` : `叫「${n0}」的遊戲有 ${r.amb.length} 款，是哪一款？`) : r.id || r.custom ? "要換成哪一款？" : `找不到「${n0}」，是下面哪一款嗎？`;
+  const ids = r.amb && IOQ[k] == null ? r.amb : ioSug(q);
+  return `<li class="ioi need" data-iok="${k}"><div class="ioh"><b>${esc(n0)}</b><small>${rows}</small></div><p class="ioer">${esc(msg)}</p>${err.length ? `<ul class="ioer">${err.map(e => `<li>${esc(e)}</li>`).join("")}</ul>` : ""}
+<input class="ioq" data-ioq="${k}" value="${esc(q)}" placeholder="搜尋遊戲，或貼 BGG 連結、編號" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="搜尋「${esc(n0)}」是哪一款">
+<ul class="iocs" data-iocs="${k}">${ioCandHTML(k, ids)}</ul>
+<div class="ioa"><a href="${esc(gURL(q))}" target="_blank" rel="noopener" data-iog="${k}">用 Google 找 BGG ↗</a><button type="button" class="lnk" data-iocu="${k}">BGG 上沒有，自己新增</button><button type="button" class="lnk" data-ioskip="${k}">這款不匯入</button>${IOOPEN.has(k) ? `<button type="button" class="lnk" data-iocl="${k}">不用換</button>` : ""}</div></li>`;
+}
+function ioPaint(){
+  const box = $("#io-res"), ft = $("#io-f");
+  if (!IO) { box.hidden = !IODONE; box.innerHTML = IODONE; ft.hidden = true; return; }
+  box.hidden = false;
+  if (IO.T.fatal) { box.innerHTML = IODONE + `<h3>檢查結果</h3><p class="ioe1">${esc(IO.T.fatal)}</p>`; ft.hidden = true; return; }
+  const P = IOP = ioPlan(), nNew = P.ok.filter(x => x.isNew).length, need = P.pend.length + P.bad.length;
+  const T = IO.T, li = (L, cls) => L.length ? `<ul class="${cls}">${L.map(s => `<li>${esc(s)}</li>`).join("")}</ul>` : "";
+  let h = IODONE + `<h3>檢查結果<small>${T.items.length} 列${T.skip ? `，略過 ${T.skip} 列說明和範例` : ""}</small></h3>
+<p class="ios">${P.ok.length ? `可以匯入 <b>${P.ok.length} 款</b>（新增 ${nNew}、更新 ${P.ok.length - nNew}）` : "沒有要匯入的變動"}${P.same.length ? `，${P.same.length} 款跟網站上一樣，不用改` : ""}。${need ? `<b class="bad">有 ${need} 款要先處理</b>，處理好才會匯入。` : ""}</p>`;
+  if (need || P.gerr.length) h += `<h4 class="bad">要處理${need ? ` ${need} 款` : ""}</h4>${li(P.gerr, "iow1")}<ul class="iol">${P.pend.map(ioPendHTML).join("")}${P.bad.map(({g, err}) => `<li class="ioi need"><div class="ioh"><b>${esc((introFor(g.id) || {}).zh || g.L[0].name)}</b><small>第 ${g.L.map(it => it.r).join("、")} 列</small></div><ul class="ioer">${err.map(e => `<li>${esc(e)}</li>`).join("")}</ul></li>`).join("")}</ul>`;
+  if (P.gwarn.length) h += `<h4>提醒</h4>${li(P.gwarn, "iow1")}`;
+  if (P.ok.length) h += `<h4>要匯入的 ${P.ok.length} 款</h4><ul class="iol">${P.ok.map(ioOkHTML).join("")}</ul>`;
+  if (P.same.length) h += `<details class="iod"><summary>跟網站上一樣的 ${P.same.length} 款</summary><p class="fine">${esc(P.same.map(x => x.o.zh).join("、"))}</p></details>`;
+  if (P.skip.length) h += `<details class="iod" open><summary>不匯入的 ${P.skip.length} 款</summary><ul class="iol">${P.skip.map(({k, L}) => `<li class="ioi"><div class="ioh"><b>${esc(L[0].name)}</b><small>第 ${L.map(it => it.r).join("、")} 列</small></div><button type="button" class="lnk" data-iounskip="${k}">改回要匯入</button></li>`).join("")}</ul></details>`;
+  box.innerHTML = h;
+  ft.hidden = !P.ok.length && !IOBUSY;
+  const run = $("#io-run"); if (!IOBUSY) { run.disabled = !P.ok.length; run.textContent = `匯入 ${P.ok.length} 款`; }
+  $("#io-fs").textContent = need ? `還有 ${need} 款要處理，這次不會匯入` : "";
+}
+function ioLoad(rows, src){
+  IORES = {}; IOCID = {}; IOOPEN = new Set(); IOQ = {}; IODONE = ""; IOUNDO = null; IOX = null;
+  IO = {T:ioTable(rows), keys:[], src};
+  const go = () => { ioPaint(); if (IO && !IO.T.fatal) $("#io-res").scrollIntoView({block:"start", behavior:"smooth"}); };
+  if (IDX) return go();
+  $("#io-res").hidden = false; $("#io-res").innerHTML = '<p class="ios">正在載入 BGG 遊戲清單…</p>';
+  (loadIndex() || Promise.resolve()).then(() => { IOX = null; go(); });
+}
+function ioCheckText(){
+  const raw = $("#io-txt").value;
+  if (!raw.trim()) { toast("先把試算表的內容貼在框裡"); return; }
+  if (ioHtml && ioHtml.text === raw) return ioLoad(ioHtml.rows, "paste");
+  const s = ioSplit(raw); if (s.err) { IO = {T:{fatal:s.err, items:[]}, keys:[]}; return ioPaint(); }
+  ioLoad(s.rows, "paste");
+}
+// 選檔案：UTF-8（大多數）、UTF-16（Excel 的 Unicode 文字）、Big5（舊版 Excel 存的 CSV）都讀得懂；Excel、Numbers 檔請另存成 CSV 或複製貼上
+async function ioReadFile(f){
+  const bad = m => { IO = {T:{fatal:m, items:[]}, keys:[]}; IODONE = ""; ioPaint(); };
+  if (f.size > 5e6) return bad("檔案太大了（超過 5 MB），請分成幾個檔案");
+  const b = new Uint8Array(await f.arrayBuffer());
+  if ((b[0] === 0x50 && b[1] === 0x4b) || (b[0] === 0xd0 && b[1] === 0xcf)) return bad("這是 Excel 或 Numbers 的檔案，網站讀不了：打開它，選取表格複製，貼到上面的框；或另存成 CSV 再選");
+  let text;
+  if (b[0] === 0xff && b[1] === 0xfe) text = new TextDecoder("utf-16le").decode(b);
+  else if (b[0] === 0xfe && b[1] === 0xff) text = new TextDecoder("utf-16be").decode(b);
+  else { try { text = new TextDecoder("utf-8", {fatal:true}).decode(b); } catch (_) { try { text = new TextDecoder("big5").decode(b); } catch (__) { return bad("讀不懂這個檔案的文字編碼，請存成 UTF-8 的 CSV"); } } }
+  if (/\u0000/.test(text.slice(0, 2000))) return bad("這不是文字檔，請選 CSV 檔");
+  const s = ioSplit(text); if (s.err) return bad(s.err);
+  ioLoad(s.rows, "file");
+}
+// 新的 BGG 遊戲：跟新增遊戲選 BGG 那款一樣，讀分片拿封面、人數這些資料，建一份共用的遊戲資料；分片裡沒有就請 BGG 補
+async function ioMeta(x){
+  const bid = +x.id.slice(4), d = await loadShard(bid), row = (IDX || []).find(g => g.id === bid) || {};
+  if (d) { const {d:_, ...y} = d; BX[x.id] = y; } else if (!BX[x.id]) { BX[x.id] = {n:row.en || IONM[x.id] || x.o.zh, y:row.year, k:row.rank}; askBGG(bid).catch(() => {}); watchPending(x.id, bid); }
+  const t = introFor(x.id) || {}, b = bestsOf(t);
+  return normMeta({zh:x.o.zh, en:t.en || row.en || "", year:t.year, pmin:t.pmin, pmax:t.pmax, best:b[0], best2:b.length > 1 ? b[b.length - 1] : null, time:t.time, wt:t.wt, cover:t.cover, bggId:bid, by:me.uid});
+}
+// 分批寫進雲端（一批最多 150 筆寫入，同一款的不拆開）：一批一批確認，中途失敗也只會有整款寫好或整款沒寫
+async function ioWrite(L, opsOf, done){
+  let i = 0, n = 0;
+  while (i < L.length) {
+    const B = [], ops = [];
+    while (i < L.length) { const o = opsOf(L[i]); if (B.length && ops.length + o.length > 150) break; B.push(L[i]); ops.push(...o); i++; }
+    await waitCloud(api.commit(ops), 30000);
+    B.forEach(done); n += B.length; $("#io-run").textContent = `匯入中 ${n}／${L.length}`;
+  }
+}
+async function ioRun(){
+  if (IOBUSY || !IOP || !IOP.ok.length) return;
+  if (loading()) { toast("資料還在載入，請稍等一下"); return; }
+  if (!online || navigator.onLine === false) { toast("要連上網路才能匯入"); return; }
+  const L = IOP.ok, run = $("#io-run"); IOBUSY = true; run.disabled = true; run.textContent = "準備中…";
+  const U = [], nNew = L.filter(x => x.isNew).length; let err = null;
+  try {
+    for (const x of L) if (x.need) x.meta = await ioMeta(x);
+    await ioWrite(L, x => opsFor(x.id, x.o, x.meta || null), x => {
+      U.push([x.id, x.old]); putLocal(x.id, x.o, x.meta || null);
+      if (/^c-/.test(x.id) && !shared[x.id]) shared[x.id] = normMeta({zh:x.o.zh, en:x.o.en, by:me.uid, eby:me.uid, eupd:Date.now()});   // 自己新增的遊戲：opsFor 已經寫了共用資料
+    });
+  } catch (e) { console.error(e); err = e; }
+  IOBUSY = false; IOX = null; buildComm(); refresh();
+  const nU = U.filter(u => !u[1]).length;
+  IOUNDO = U.length ? U : null;
+  IODONE = U.length ? `<div class="iodone" role="status"><p><b>✓ 已匯入 ${U.length} 款</b>（新增 ${nU}、更新 ${U.length - nU}）</p>${err ? `<p class="bad">${esc(ioWhy(err))}，還有 ${L.length - U.length} 款沒匯入。整份再按一次匯入就好，已經匯入的不會重複。</p>` : ""}<button type="button" class="lnk" id="io-undo">復原這次匯入</button></div>`
+    : `<div class="iodone bad" role="status"><p>${esc(ioWhy(err))}，這次沒有匯入任何遊戲，請再試一次。</p></div>`;
+  if (U.length) toast(err ? `已匯入 ${U.length} 款，還有 ${L.length - U.length} 款沒匯入` : `已匯入 ${U.length} 款`);
+  ioPaint(); $("#io-res").scrollIntoView({block:"start", behavior:"smooth"});
+}
+const ioWhy = e => e && e.code === "timeout" ? "網路太慢，雲端沒有回應（已經送出的會在連上網路後自動上傳）" : e && e.code === "permission-denied" ? "資料庫規則擋下來了" : "匯入失敗（" + ((e && e.code) || "unknown") + "）";
+// 復原：匯入前沒有的刪掉，原本就有的改回匯入前的樣子
+let ioUndoArm = false;
+async function ioUndo(b){
+  if (!IOUNDO || IOBUSY) return;
+  if (!ioUndoArm) { ioUndoArm = true; b.textContent = "確定復原？會改回匯入前的樣子"; return; }
+  ioUndoArm = false; IOBUSY = true; b.disabled = true; b.textContent = "復原中…";
+  const L = IOUNDO, back = []; let err = null;
+  try {
+    await ioWrite(L, ([id, old]) => old ? opsFor(id, old, null) : [{t:"del", p:["users", me.uid, "games", id]}, ...(reviews[id + "__" + me.uid] ? [{t:"del", p:["reviews", id + "__" + me.uid]}] : [])], u => {
+      const [id, old] = u; back.push(u); if (old) putLocal(id, old, null); else { delete mine[id]; delete reviews[id + "__" + me.uid]; }
+    });
+  } catch (e) { console.error(e); err = e; }
+  IOBUSY = false; buildComm(); refresh();
+  IOUNDO = err ? L.filter(u => !back.includes(u)) : null;
+  IODONE = `<div class="iodone${err ? " bad" : ""}" role="status"><p>${err ? esc(ioWhy(err)) + `：${back.length} 款已改回，還有 ${IOUNDO.length} 款沒改回。` : `已復原，${back.length} 款改回匯入前的樣子。`}</p>${err ? '<button type="button" class="lnk" id="io-undo">再試一次復原</button>' : ""}</div>`;
+  toast(err ? "復原沒有全部完成" : "已復原這次匯入");
+  if (IO) IOX = null;
+  ioPaint();
+}
+function ioOpen(){
+  if (!me) return; if (acct.open) acct.close();
+  loadIndex();
+  const L = all().filter(g => g.played), r = L.filter(g => g.rating).length;
+  $("#io-exn").textContent = L.length ? `玩過的 ${L.length} 款，${r} 款有評分` : "還沒有玩過的遊戲";
+  $("#io-cp").disabled = $("#io-dl").disabled = $("#io-sh").disabled = !L.length;
+  $("#io-sh").hidden = !(navigator.canShare && navigator.canShare({files:[ioFile("x.csv", [["x"]])]}));
+  if (IO && !IOBUSY) IOX = null;
+  ioPaint(); $("#ioD").showModal(); $("#ioD .db").scrollTop = 0;
+}
+{
+  const d = $("#ioD");
+  d.addEventListener("click", async e => {
+    const t = e.target;
+    if (t.closest("#io-cp")) { const ok = await ioCopy(ioExport()); toast(ok ? "已複製，到試算表點一格貼上" : "沒有複製成功，請改用下載"); return; }
+    if (t.closest("#io-dl")) { ioDownload(ioFile(ioExName(), ioExport())); return; }
+    if (t.closest("#io-sh")) { navigator.share({files:[ioFile(ioExName(), ioExport())], title:"桌遊吧評分"}).catch(() => {}); return; }
+    if (t.closest("#io-tcp")) { const ok = await ioCopy(ioTpl()); toast(ok ? "模板已複製，到試算表點 A1 貼上" : "沒有複製成功，請改用下載"); return; }
+    if (t.closest("#io-tdl")) { ioDownload(ioFile("桌遊吧評分匯入模板.csv", ioTpl())); return; }
+    if (t.closest("#io-go")) { ioCheckText(); return; }
+    if (t.closest("#io-clr")) { $("#io-txt").value = ""; ioHtml = null; IO = null; IOP = null; IODONE = ""; $("#io-clr").hidden = true; ioPaint(); return; }
+    const ub = t.closest("#io-undo"); if (ub) { ioUndo(ub); return; }
+    if (t.closest("#io-run")) { ioRun(); return; }
+    const pk = t.closest("[data-iopk]"); if (pk) { const k = +pk.dataset.iopk; IORES[k] = {id:pk.dataset.id, how:"pick"}; IOOPEN.delete(k); ioPaint(); return; }
+    const cu = t.closest("[data-iocu]"); if (cu) { const k = +cu.dataset.iocu; IORES[k] = {custom:true, how:"custom"}; IOOPEN.delete(k); ioPaint(); return; }
+    const sk = t.closest("[data-ioskip]"); if (sk) { IORES[+sk.dataset.ioskip] = {skip:true}; IOOPEN.delete(+sk.dataset.ioskip); ioPaint(); return; }
+    const us = t.closest("[data-iounskip]"); if (us) { delete IORES[+us.dataset.iounskip]; ioPaint(); return; }
+    const chg = t.closest("[data-iochg]"); if (chg) { const k = +chg.dataset.iochg; IOOPEN.add(k); ioPaint(); const q = d.querySelector(`[data-ioq="${k}"]`); if (q) q.scrollIntoView({block:"center"}); return; }
+    // 用 Google 找：新分頁開了以後，這一格清空等貼 BGG 網址（跟新增遊戲一樣，回來長按貼上）
+    const gg = t.closest("[data-iog]"); if (gg) { const k = +gg.dataset.iog; setTimeout(() => { const q = d.querySelector(`[data-ioq="${k}"]`), ul = d.querySelector(`[data-iocs="${k}"]`); if (!q) return; IOQ[k] = ""; q.value = ""; q.placeholder = "在這裡貼上 BGG 網址";
+      if (ul) ul.innerHTML = '<li class="none">在 Google 點進 BGG 的遊戲網頁、複製網址，回來長按上面的框貼上，就會列出那一款。</li>'; }, 400); return; }
+    const cl = t.closest("[data-iocl]"); if (cl) { IOOPEN.delete(+cl.dataset.iocl); ioPaint(); return; }
+  });
+  // 在選單裡重新搜尋：只換候選清單，輸入框不重畫（打字不會被打斷）
+  d.addEventListener("input", e => {
+    const q = e.target.closest("[data-ioq]"); if (q) { const k = +q.dataset.ioq; IOQ[k] = q.value; const ul = d.querySelector(`[data-iocs="${k}"]`); if (ul) ul.innerHTML = ioCandHTML(k, ioSug(q.value)); const g = d.querySelector(`[data-iog="${k}"]`); if (g) g.href = gURL(q.value.trim() || IO.T.items.find(it => it.k === k).name); return; }
+    if (e.target.id === "io-txt") { $("#io-clr").hidden = !e.target.value; if (ioHtml && e.target.value !== ioHtml.text) ioHtml = null; }
+  });
+  // 貼上：試算表複製的有 HTML 表格就照格子讀，貼好馬上檢查
+  $("#io-txt").addEventListener("paste", e => {
+    const h = !e.target.value.trim() && e.clipboardData && e.clipboardData.getData("text/html"), rows = h && /<table/i.test(h) ? ioHtmlRows(h) : null;   // 框裡本來有字就照文字讀
+    setTimeout(() => { const v = $("#io-txt").value; ioHtml = rows ? {text:v, rows} : null; $("#io-clr").hidden = !v; if (v.trim()) ioCheckText(); }, 0);
+  });
+  $("#io-file").addEventListener("change", e => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (f) ioReadFile(f).catch(x => { console.error(x); toast("讀不到這個檔案"); }); });
+  // 使用說明「評分匯入／匯出」的欄位表：直接用 IOC 產生
+  const tb = $("#h-iocols"); if (tb) tb.innerHTML = IOC.map(c => `<tr><td>${c[1]}</td><td>${esc(c[3])}</td></tr>`).join("");
+}
+
 /* ---------- clicks ---------- */
 document.addEventListener("click", e => {
   const el = e.target.closest ? e.target : null; if (!el) return;
@@ -3239,6 +3656,7 @@ document.addEventListener("click", e => {
   const bo = el.closest("[data-br]"); if (bo) { brOpen(+bo.dataset.br); return; }
   const p = el.closest("[data-pick]"); if (p) { const id = p.dataset.pick, bid = +p.dataset.bgg || 0; add.close(); if (bid && !mine[id] && !shared[id] && !CATI[id] && !COMM[id]) pickBGG(bid); else openGame(id); return; }
   const ad = el.closest("[data-add]"); if (ad) { openAdd(ad.dataset.add); return; }
+  if (el.closest("[data-io]")) { ioOpen(); return; }
   const x = el.closest("[data-close]"); if (x) { x.closest("dialog").close(); return; }
   if (el.tagName === "DIALOG") el.close();
 });
