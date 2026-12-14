@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "153";
+const APP_VERSION = "154";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -3261,12 +3261,8 @@ const IOH = new Map(IOC.flatMap(([k, h, al]) => [h, ...al].map(x => [ioHK(x), k]
 const IOLAB = Object.fromEntries(IOC.map(c => [c[0], c[1]]));
 const ioCol = i => (i >= 26 ? String.fromCharCode(64 + Math.floor(i / 26)) : "") + String.fromCharCode(65 + i % 26);
 const IOMAX = 3000;
-// 模板：欄位名稱、說明列、範例列（開頭有 # 的列不會匯入）
-const IOEX = [
-  {name:"#殖民火星", played:"玩過了", first:"第一次玩", fd:"2023-08-12", fw:"阿哲家", fc:"2", fm:"第一次就拿到 98 分", rating:"4.5", tags:"燒腦、重開率高", note:"卡牌組合很多，每局都不一樣", want:"是", own:"已購買", price:"1800", bought:"2023-09-01", shop:"桌遊店", bgg:"167791"},
-  {name:"#方舟動物園", played:"還沒玩過", want:"是", avail:"桌遊店：卡牌屋、阿哲有", own:"想買", budget:"2400", prio:"高", bgg:"342942"},
-  {name:"#喵喵咪呀", played:"玩過了", first:"之前就玩過", rating:"3.5", tags:"派對歡樂", bgg:"https://boardgamegeek.com/boardgame/262447"}];
-const ioTpl = () => [IOC.map(c => c[1]), IOC.map((c, i) => (i ? "" : "#說明（開頭有 # 的列不會匯入）：") + c[3]), ...IOEX.map(x => IOC.map(c => x[c[0]] || ""))];
+// 模板：只有第一列的欄位名稱（v154 使用者說不用說明和範例，怎麼填看站內說明）
+const ioTpl = () => [IOC.map(c => c[1])];
 const csvCell = s => /[",\r\n]|^\s|\s$/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
 const toCSV = R => "﻿" + R.map(r => r.map(x => csvCell(String(x ?? ""))).join(",")).join("\r\n") + "\r\n";      // BOM：Excel 打開中文不會亂碼
 const toTSV = R => R.map(r => r.map(x => { x = String(x ?? ""); return /[\t"\r\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; }).join("\t")).join("\n");
@@ -3345,7 +3341,7 @@ function ioTable(rows){
   if (emptyCol.size) T.gwarn.push(`第 ${[...emptyCol].map(ioCol).join("、")} 欄沒有欄位名稱，這幾欄不會匯入`);
   if (T.nohdr && T.items.length) T.gwarn.push(`沒有欄位名稱，照模板的順序讀：${IOC.map(c => c[1]).join("、")}`);
   if (T.items.length > IOMAX) T.fatal = `一次最多匯入 ${IOMAX} 列，這次有 ${T.items.length} 列，請分幾次匯入`;
-  else if (!T.items.length && !T.gerr.length) T.fatal = T.skip ? "只有說明和範例列（開頭有 # 的列不會匯入），還沒有要匯入的遊戲" : "沒有讀到任何遊戲";
+  else if (!T.items.length && !T.gerr.length) T.fatal = T.skip ? "只有開頭有 # 的列（不會匯入），還沒有要匯入的遊戲" : "沒有讀到任何遊戲";
   return T;
 }
 // BGG 編號那一格：網址或數字；BGG 上沒有的寫「自己新增」
@@ -3661,7 +3657,7 @@ function ioPaint(){
   const P = IOP = ioPlan(), nNew = P.ok.filter(x => x.isNew).length, need = P.pend.length + P.bad.length;
   const T = IO.T, li = (L, cls) => L.length ? `<ul class="${cls}">${L.map(s => `<li>${esc(s)}</li>`).join("")}</ul>` : "";
   const sw = P.same.filter(x => x.warn.length);
-  let h = IODONE + `<h3>檢查結果<small>${T.items.length} 列${T.skip ? `，略過 ${T.skip} 列說明和範例` : ""}</small></h3>
+  let h = IODONE + `<h3>檢查結果<small>${T.items.length} 列${T.skip ? `，略過 ${T.skip} 列開頭有 # 的` : ""}</small></h3>
 <p class="ios">${P.ok.length ? `可以匯入 <b>${P.ok.length} 款</b>（新增 ${nNew}、更新 ${P.ok.length - nNew}）` : "沒有要匯入的變動"}${P.same.length ? `，${P.same.length} 款跟網站上一樣，不用改` : ""}。${need ? `<b class="bad">有 ${need} 款要先處理</b>，處理好才會匯入。` : ""}</p>`;
   if (need || P.gerr.length) h += `<h4 class="bad">要處理${need ? ` ${need} 款` : ""}</h4>${li(P.gerr, "iow1")}<ul class="iol">${P.pend.map(ioPendHTML).join("")}${P.bad.map(({g, err}) => `<li class="ioi need"><div class="ioh"><b>${esc((introFor(g.id) || {}).zh || g.L[0].name)}</b><small>第 ${g.L.map(it => it.r).join("、")} 列</small></div><ul class="ioer">${err.map(e => `<li>${esc(e)}</li>`).join("")}</ul></li>`).join("")}</ul>`;
   const gw = [...P.gwarn, ...sw.flatMap(x => x.warn.map(w => `${x.o.zh}：${w}`))];

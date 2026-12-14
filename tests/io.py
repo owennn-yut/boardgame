@@ -62,18 +62,18 @@ with server() as url, sync_playwright() as p:
     ck(pg.inner_text("#ioT") == "從試算表匯入", "視窗標題", pg.inner_text("#ioT"))
     ck(pg.locator("#io-cp, #io-dl, #io-sh, #io-exn").count() == 0, "沒有匯出")
 
-    # 模板：19 欄、說明和範例列開頭有 #
+    # 模板：只有 19 欄的欄位名稱
     tname, ttext = download(pg, "#io-tdl")
     trows = list(csv.reader(io.StringIO(ttext)))
     ck(tname == "桌遊吧匯入模板.csv", "模板檔名", tname)
     ck(trows[0] == HEAD, "模板的欄位跟手動新增一樣", trows[0])
-    ck(all(r[0].startswith("#") for r in trows[1:]) and len(trows) == 5, "模板：說明列＋3 列範例，開頭都有 #", [r[0] for r in trows])
+    ck(len(trows) == 1, "模板只有表頭", trows)
     pg.context.grant_permissions(["clipboard-read", "clipboard-write"], origin=url.rstrip("/"))
     pg.click("#io-tcp"); pg.wait_for_timeout(400)
     clip = pg.evaluate("navigator.clipboard.readText()")
     ck(clip.split("\n")[0] == "\t".join(HEAD), "複製模板是 tab 分隔", clip[:80])
-    paste_check(pg, ttext)
-    ck("只有說明和範例列" in res(pg), "只有說明和範例列時說還沒有要匯入的", res(pg)[:120])
+    paste_check(pg, ttext + "#我的備註\n")
+    ck("只有開頭有 # 的列" in res(pg), "只有表頭和 # 列時說還沒有要匯入的", res(pg)[:120])
 
     # 從試算表貼上：剪貼簿裡的 HTML 表格照格子讀（心得換行不會亂）
     pg.evaluate("""() => { const t = document.getElementById('io-txt'); t.value = ''; const dt = new DataTransfer();
@@ -230,11 +230,10 @@ with server() as url, sync_playwright() as p:
     paste_check(pg, "遊戲名稱\t哪裡玩得到\n璀璨寶石\t小美有")
     ck("哪裡玩得到：加上 小美有" in res(pg), "哪裡玩得到只加上去", res(pg)[:300])
 
-    # 模板的範例列拿掉 # 就能匯入
-    tl = ttext.split("\n")
-    paste_check(pg, "\n".join(tl[:2] + [x.lstrip("#") for x in tl[2:]]))
+    # 照模板填：開頭有 # 的備註列略過
+    paste_check(pg, ttext.rstrip("\n") + "\n#備註\n" + ",".join(["殖民火星", "玩過了", "", "", "", "", "", "4.5"]))
     t = res(pg)
-    ck("要處理" not in t and ("可以匯入 3 款" in t or "可以匯入 2 款" in t), "模板的範例拿掉 # 都能匯入", t[:400])
+    ck("可以匯入 1 款" in t and "略過 1 列開頭有 # 的" in t and "要處理" not in t, "照模板填一列：# 列略過", t[:300])
 
     # 復原：重新匯入一份、再復原
     paste_check(pg, "遊戲名稱,我的評分\n殖民火星,2\n花磚物語,3")
