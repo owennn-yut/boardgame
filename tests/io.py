@@ -62,17 +62,22 @@ with server() as url, sync_playwright() as p:
     ck(pg.inner_text("#ioT") == "從試算表匯入", "視窗標題", pg.inner_text("#ioT"))
     ck(pg.locator("#io-cp, #io-dl, #io-sh, #io-exn").count() == 0, "沒有匯出")
 
-    # 模板：只有 19 欄的欄位名稱
+    # 模板：18 欄（沒有 BGG編號），下面用自己的記錄當範例：玩過的、還沒玩過的、有收藏的
     tname, ttext = download(pg, "#io-tdl")
     trows = list(csv.reader(io.StringIO(ttext)))
     ck(tname == "桌遊吧匯入模板.csv", "模板檔名", tname)
-    ck(trows[0] == HEAD, "模板的欄位跟手動新增一樣", trows[0])
-    ck(len(trows) == 1, "模板只有表頭", trows)
+    ck(trows[0] == HEAD[:-1], "模板的欄位跟手動新增一樣，沒有 BGG編號", trows[0])
+    ck(len(trows) == 4 and trows[1][1] == "玩過了" and trows[2][1] == "還沒玩過" and trows[3][12] in ("已購買", "想買"), "模板有 3 列自己的記錄當範例", trows)
+    tm0 = next((r for r in trows if r[0] == "殖民火星"), None)
+    ck(tm0 and tm0[7] == "4.5" and tm0[12] == "已購買" and tm0[13] == "2200" and tm0[2] == "之前就玩過", "範例照網站上的資料寫", tm0)
+    paste_check(pg, ttext)
+    ck("沒有要匯入的變動" in res(pg) and "3 款跟網站上一樣" in res(pg), "範例原樣匯入不會改任何東西", res(pg)[:200])
+    thead = ttext.split("\n")[0] + "\n"
     pg.context.grant_permissions(["clipboard-read", "clipboard-write"], origin=url.rstrip("/"))
     pg.click("#io-tcp"); pg.wait_for_timeout(400)
     clip = pg.evaluate("navigator.clipboard.readText()")
-    ck(clip.split("\n")[0] == "\t".join(HEAD), "複製模板是 tab 分隔", clip[:80])
-    paste_check(pg, ttext + "#我的備註\n")
+    ck(clip.split("\n")[0] == "\t".join(HEAD[:-1]), "複製模板是 tab 分隔", clip[:80])
+    paste_check(pg, thead + "#我的備註\n")
     ck("只有開頭有 # 的列" in res(pg), "只有表頭和 # 列時說還沒有要匯入的", res(pg)[:120])
 
     # 從試算表貼上：剪貼簿裡的 HTML 表格照格子讀（心得換行不會亂）
@@ -226,12 +231,18 @@ with server() as url, sync_playwright() as p:
     ck(store(pg, "users", "u-me", "games", "codenames")["played"], "機密代號還是玩過")
     paste_check(pg, tsv(HEAD, full))
     ck("沒有要匯入的變動" in res(pg) and "5 款跟網站上一樣" in res(pg), "全部欄位再匯入一次：都一樣", res(pg)[:300])
+    # 有第一次玩、哪裡玩得到、想買的記錄當範例：原樣匯入也不會改
+    _, t2 = download(pg, "#io-tdl")
+    r2 = list(csv.reader(io.StringIO(t2)))
+    ck(any(r[2] == "第一次玩" and r[3] and r[4] for r in r2[1:]), "範例有第一次玩的日期和地點", r2)
+    paste_check(pg, t2)
+    ck("沒有要匯入的變動" in res(pg) and f"{len(r2) - 1} 款跟網站上一樣" in res(pg), "這些範例原樣匯入也不會改", [r2, res(pg)[:300]])
     # 哪裡玩得到只會加上去
     paste_check(pg, "遊戲名稱\t哪裡玩得到\n璀璨寶石\t小美有")
     ck("哪裡玩得到：加上 小美有" in res(pg), "哪裡玩得到只加上去", res(pg)[:300])
 
     # 照模板填：開頭有 # 的備註列略過
-    paste_check(pg, ttext.rstrip("\n") + "\n#備註\n" + ",".join(["殖民火星", "玩過了", "", "", "", "", "", "4.5"]))
+    paste_check(pg, thead + "#備註\n" + ",".join(["殖民火星", "玩過了", "", "", "", "", "", "4.5"]))
     t = res(pg)
     ck("可以匯入 1 款" in t and "略過 1 列開頭有 # 的" in t and "要處理" not in t, "照模板填一列：# 列略過", t[:300])
 
@@ -271,7 +282,7 @@ with server() as url, sync_playwright() as p:
     pg.click("#acct [data-io]"); pg.wait_for_timeout(400)
     ck(pg.evaluate("document.getElementById('ioD').open && !document.getElementById('acct').open"), "我的帳號裡也能打開")
     pg.click("#ioD [data-help]"); pg.wait_for_timeout(400)
-    ck(pg.locator("#h-iocols tr").count() == 19, "說明裡的欄位表 19 欄", pg.locator("#h-iocols tr").count())
+    ck(pg.locator("#h-iocols tr").count() == 18, "說明裡的欄位表 18 欄（沒有 BGG編號）", pg.locator("#h-iocols tr").count())
     pg.context.close()
 
     # 版面：375–430 寬沒有東西超出畫面

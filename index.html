@@ -913,7 +913,7 @@ button.h2a{background:none;border:0;padding:0;cursor:pointer}
   <section class="fs" id="h-io"><h3>從試算表匯入</h3>
    <p>很多款遊戲要一起加，或以前記在別的地方，可以在 Google 試算表、Numbers 或 Excel 填好，一次匯入。欄位跟手動新增的「我的記錄」一樣，一列一款。入口在「新增遊戲」的搜尋框下面（還沒打字時），總覽「評分分布」旁的「匯入」和「我的帳號」裡也有。</p>
    <ol>
-    <li>按「複製模板」貼到試算表（點 A1 貼上），或「下載模板」。模板只有第一列的欄位名稱，每一欄怎麼填看下面的表，從第二列開始一列一款。</li>
+    <li>按「複製模板」貼到試算表（點 A1 貼上），或「下載模板」。第一列是欄位名稱，下面最多 3 列是從你的記錄挑的範例（玩過的、還沒玩過的、有收藏的），照網站上的資料寫好，可以看看每一欄怎麼寫。範例原樣匯入不會改任何東西，可以留著、改掉或刪掉，再往下一列一款填。</li>
     <li>在試算表選取要匯入的範圍（包含第一列）複製，貼到匯入框，或選 CSV 檔。貼上後會馬上檢查。</li>
     <li>看檢查結果：要匯入哪幾款、每款會改什麼；有問題的會寫出第幾列、怎麼改。沒問題再按「匯入」。</li>
    </ol>
@@ -927,7 +927,7 @@ button.h2a{background:none;border:0;padding:0;cursor:pointer}
     <li><b>遊玩只記第一次：</b>一列一款，只記第一次玩的日期、地點、場數和紀錄。其他場次和我的封面照，請到網站上那款遊戲補。</li>
     <li><b>對遊戲：</b>先找你的記錄，再找遊戲庫（BGG 前 10000 名的中文、英文和其他名字，加上大家新增的）。比對不分大小寫、空白和標點，簡體也認得。對到的會寫出是哪一款（原文名、年份、BGG 排名），不對就按「不是這款？」換。</li>
     <li><b>同名好幾款、找不到：</b>同名的會全部列出來讓你點。找不到時會列出名字相近的（打錯字也找得到），也可以在框裡重新搜尋、貼 BGG 連結或編號，或按「用 Google 找 BGG」，找到後複製網址，回來長按框貼上。BGG 上真的沒有的選「自己新增」，不想匯入的選「這款不匯入」。</li>
-    <li><b>有填 BGG 編號：</b>直接用編號找；名字對到的是另一款時，會請你選是哪一款。</li>
+    <li><b>BGG 編號：</b>模板沒有這一欄。以前的模板有「BGG編號」欄的，還是會照編號找；名字對到的是另一款時，會請你選是哪一款。</li>
     <li><b>寫進去的規則：</b>空白的格子不會改網站上的資料，也不會刪掉任何東西：玩過的不會改回還沒玩過、記過的第一次玩不會刪、「哪裡玩得到」只會加上去（這些要到網站上改）。原本在想玩的改成玩過了，跟在網站上改一樣會離開想玩，「想玩／想再玩」寫「是」就放進想再玩。跟網站上一樣的不用改，同一個檔案匯入兩次，結果還是一樣。</li>
     <li><b>同一款寫了好幾列：</b>會合成一筆；同一欄寫得不一樣的話，要先改成一樣。</li>
     <li><b>有問題的先跳過：</b>要處理的那幾款這次不會匯入，其他的可以先匯入。改好後整份再匯入一次就好，已經匯入的不會重複。</li>
@@ -1126,7 +1126,7 @@ button.h2a{background:none;border:0;padding:0;cursor:pointer}
   <section class="fs">
    <p class="hint">一次新增或更新很多款遊戲。欄位跟手動新增的「我的記錄」一樣：玩過了沒、第一次玩、評分、心得、想玩、哪裡玩得到、收藏。在 Google 試算表、Numbers 或 Excel 填好，手機上用複製、貼上最方便。<button type="button" class="lnk" data-help="h-io">詳細說明</button></p>
    <ol class="iost">
-    <li>照模板的欄位填，一列一款：<b>遊戲名稱</b>一定要有，新加的遊戲要寫<b>你玩過這款嗎</b>，其他都可以空白，不用的欄可以整欄刪掉。<span class="row"><button type="button" class="lnk" id="io-tcp">複製模板</button><button type="button" class="lnk" id="io-tdl">下載模板</button></span></li>
+    <li>照模板的欄位填，一列一款：<b>遊戲名稱</b>一定要有，新加的遊戲要寫<b>你玩過這款嗎</b>，其他都可以空白，不用的欄可以整欄刪掉。模板裡有幾列是你自己的記錄當範例，原樣匯入不會改任何東西。<span class="row"><button type="button" class="lnk" id="io-tcp">複製模板</button><button type="button" class="lnk" id="io-tdl">下載模板</button></span></li>
     <li>在試算表選取要匯入的範圍（包含第一列的欄位名稱）複製，貼到下面的框，或選 CSV 檔。先檢查、給你看過才會寫進去。</li>
    </ol>
    <textarea id="io-txt" rows="3" placeholder="在這裡貼上試算表的內容" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="貼上試算表的內容"></textarea>
@@ -1184,6 +1184,6 @@ button.h2a{background:none;border:0;padding:0;cursor:pointer}
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
-<script type="module" src="app.js?v=154"></script>
+<script type="module" src="app.js?v=155"></script>
 </body>
 </html>

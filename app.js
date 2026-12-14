@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "154";
+const APP_VERSION = "155";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -3255,14 +3255,39 @@ const IOC = [
   ["shop", "通路", ["購買通路", "在哪買", "哪裡買的"], "已購買才填，例如桌遊店、群募、二手"],
   ["budget", "預算", ["budget"], "想買才填，數字（NT$）"],
   ["prio", "優先度", ["優先順序", "優先", "priority"], "想買才填：高／中／低"],
-  ["bgg", "BGG編號", ["bgg", "bggid", "bgg連結", "bgg網址", "bggurl"], "選填：BGG 遊戲網頁的網址或編號；BGG 上沒有的寫「自己新增」"]];
+  ["bgg", "BGG編號", ["bgg", "bggid", "bgg連結", "bgg網址", "bggurl"], "選填：BGG 遊戲網頁的網址或編號；BGG 上沒有的寫「自己新增」", 1]];
+// 第 5 項有寫的：模板和說明不列（v155 使用者說不需要 BGG編號），以前的模板有這欄，貼進來還是認得
+const IOV = IOC.filter(c => !c[4]);
 const ioHK = s => String(s || "").normalize("NFKC").replace(/[(（][^)）]*[)）]/g, "").replace(/nt\$|ntd|元$/gi, "").replace(/[\s_\-—–:：・·\/／.#*＊?？]/g, "").toLowerCase();
 const IOH = new Map(IOC.flatMap(([k, h, al]) => [h, ...al].map(x => [ioHK(x), k])));
 const IOLAB = Object.fromEntries(IOC.map(c => [c[0], c[1]]));
 const ioCol = i => (i >= 26 ? String.fromCharCode(64 + Math.floor(i / 26)) : "") + String.fromCharCode(65 + i % 26);
 const IOMAX = 3000;
-// 模板：只有第一列的欄位名稱（v154 使用者說不用說明和範例，怎麼填看站內說明）
-const ioTpl = () => [IOC.map(c => c[1])];
+// 模板：第一列是欄位名稱，下面最多 3 列用自己的記錄當範例（v155 使用者要的：玩過的、還沒玩過的、有收藏的各挑寫得最完整的一款）。
+// 寫法跟匯入讀得懂的一樣，原樣匯入跟網站上一樣、不會改任何東西；寫不回去的地點就空白（空白＝不改）
+const ioTpl = () => [IOV.map(c => c[1]), ...ioExRows().map(x => IOV.map(c => x[c[0]] ?? ""))];
+function ioPlaceT(x, avail){
+  if (!x.n && !x.w) return "";
+  const n = (x.n || "").trim(), h = homeName(n);
+  const C = x.w === "shop" ? (n ? [n, "桌遊店：" + n] : avail ? [] : ["桌遊店"]) : x.w === "home" ? (h === "我" ? (avail ? [] : ["我家"]) : !n ? (avail ? [] : ["個人"]) : avail ? [h + "有", "朋友有：" + h] : [h, h + "家", "個人：" + h]) : [];
+  return C.find(s => { const r = ioPlace(s, avail); return r.v && r.v.w === x.w && (avail ? placeKey(r.v) === placeKey(x) : r.v.n === x.n); }) ?? null;
+}
+function ioExRows(){
+  IOKP = null;
+  const L = all().filter(g => canon(g.id) === g.id || !mine[canon(g.id)]);
+  const sc = g => [g.played, g.log.some(x => x.f), g.rating != null, !!g.note, g.tags.length, g.want, g.avail.length, g.own, g.price != null || g.budget != null, g.bought, g.shop].filter(Boolean).length;
+  const best = f => L.filter(g => f(g) && !pick.includes(g)).sort((a, b) => sc(b) - sc(a))[0], pick = [];
+  for (const f of [g => g.played, g => !g.played, g => g.own]) { const g = best(f); if (g) pick.push(g); }
+  return pick.map(g => {
+    const fe = g.played ? g.log.find(x => x.f) : null, r = {name:g.zh, played:g.played ? "玩過了" : "還沒玩過", want:g.want ? "是" : "否", own:OWNT[g.own]};
+    if (g.played) Object.assign(r, {first:fe ? "第一次玩" : "之前就玩過", rating:g.rating != null ? String(g.rating) : "", tags:g.tags.join("、"), note:g.note});
+    if (fe) Object.assign(r, {fd:fe.d, fw:ioPlaceT(fe, false) ?? "", fc:fe.c === 0 ? "n" : String(fe.c), fm:fe.m || ""});
+    r.avail = g.avail.map(a => ioPlaceT(a, true)).filter(Boolean).join("、");
+    if (g.own === "owned") Object.assign(r, {price:g.price != null ? String(g.price) : "", bought:g.bought, shop:g.shop});
+    if (g.own === "wish") Object.assign(r, {budget:g.budget != null ? String(g.budget) : "", prio:PRIOT[g.prio]});
+    return r;
+  });
+}
 const csvCell = s => /[",\r\n]|^\s|\s$/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
 const toCSV = R => "﻿" + R.map(r => r.map(x => csvCell(String(x ?? ""))).join(",")).join("\r\n") + "\r\n";      // BOM：Excel 打開中文不會亂碼
 const toTSV = R => R.map(r => r.map(x => { x = String(x ?? ""); return /[\t"\r\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; }).join("\t")).join("\n");
@@ -3323,9 +3348,9 @@ function ioTable(rows){
     if (unk.length) T.gwarn.push(`這幾欄網站不認得，不會匯入：${unk.join("")}。欄位名稱請照模板寫`);
     const above = rows.slice(0, hi).filter(r => !blank(r) && !cmt(r)).length;
     if (above) T.gwarn.push(`欄位名稱在第 ${hi + 1} 列，上面的 ${above} 列不會匯入`);
-  } else { IOC.forEach((c, i) => { cols[c[0]] = i; }); T.nohdr = true; }
+  } else { IOV.forEach((c, i) => { cols[c[0]] = i; }); T.nohdr = true; }
   if (T.fatal) return T;
-  const last = hdr ? rows[hi].reduce((m, c, i) => c ? i : m, 0) : IOC.length - 1, emptyCol = new Set();
+  const last = hdr ? rows[hi].reduce((m, c, i) => c ? i : m, 0) : IOV.length - 1, emptyCol = new Set();
   for (let i = hi + 1; i < rows.length; i++) {
     const r = rows[i]; if (blank(r)) continue;
     if (cmt(r)) { T.skip++; continue; }
@@ -3334,12 +3359,12 @@ function ioTable(rows){
     it.name = it.v.name;
     if (hdr) r.forEach((c, j) => { if (c && j <= last && !rows[hi][j]) emptyCol.add(j); });
     const extra = r.slice(last + 1).filter(Boolean).length;
-    if (extra) it.err.push(`第 ${it.r} 列` + (T.nohdr ? `：沒有欄位名稱時只讀前 ${IOC.length} 欄，這一列多了 ${extra} 格` : `比欄位名稱多了 ${extra} 格，可能是內容裡有逗號，卻沒有用引號包起來`));
+    if (extra) it.err.push(`第 ${it.r} 列` + (T.nohdr ? `：沒有欄位名稱時只讀前 ${IOV.length} 欄，這一列多了 ${extra} 格` : `比欄位名稱多了 ${extra} 格，可能是內容裡有逗號，卻沒有用引號包起來`));
     if (!it.name) { if (extra || IOC.some(([k]) => it.v[k])) T.gerr.push(`第 ${it.r} 列沒有遊戲名稱，這一列不會匯入`); continue; }
     T.items.push(it);
   }
   if (emptyCol.size) T.gwarn.push(`第 ${[...emptyCol].map(ioCol).join("、")} 欄沒有欄位名稱，這幾欄不會匯入`);
-  if (T.nohdr && T.items.length) T.gwarn.push(`沒有欄位名稱，照模板的順序讀：${IOC.map(c => c[1]).join("、")}`);
+  if (T.nohdr && T.items.length) T.gwarn.push(`沒有欄位名稱，照模板的順序讀：${IOV.map(c => c[1]).join("、")}`);
   if (T.items.length > IOMAX) T.fatal = `一次最多匯入 ${IOMAX} 列，這次有 ${T.items.length} 列，請分幾次匯入`;
   else if (!T.items.length && !T.gerr.length) T.fatal = T.skip ? "只有開頭有 # 的列（不會匯入），還沒有要匯入的遊戲" : "沒有讀到任何遊戲";
   return T;
@@ -3391,13 +3416,14 @@ const ioMeWord = s => /^(我|我家|自己家|家裡|自己|我自己|自宅)$/.
 function ioPlace(s, avail){
   s = s.normalize("NFKC").trim().replace(/\s+/g, " "); if (!s) return {};
   const K = IOKP || (IOKP = knownPlaces()), long = n => [...n].length > 40 ? {err:"名字太長，最多 40 個字"} : null;
-  const shop = n => long(n) || {v:{w:"shop", n:(K.find(y => y.w === "shop" && shk(y.n) === shk(shopCanon(n))) || {}).n || n}};
+  const shop = n => long(n) || {v:{w:"shop", n}};
   const home = n => { n = homeName(n); if (ioMeWord(n)) return avail ? {err:"自己有的寫在「收藏」：已購買"} : {v:{...ME_HOME}}; return long(n) || {v:{w:"home", n:(K.find(y => y.w === "home" && normQ(homeName(y.n)) === normQ(n)) || {}).n || n}}; };
   let m;
   if ((m = s.match(/^(桌遊店|店)\s*:\s*(.+)$/))) return shop(m[2].trim());
   if ((m = s.match(avail ? /^(朋友有|朋友|個人)\s*:\s*(.+)$/ : /^(個人|朋友家|朋友)\s*:\s*(.+)$/))) return home(m[2].trim());
   if (ioMeWord(s)) return avail ? {err:"自己有的寫在「收藏」：已購買"} : {v:{...ME_HOME}};
   if (!avail && s === "桌遊店") return {v:{w:"shop", n:""}};
+  if (!avail && s === "個人") return {v:{w:"home", n:""}};
   const isShop = K.some(y => y.w === "shop" && shk(y.n) === shk(shopCanon(s)));
   const hn = avail && /.有$/.test(s) ? s.slice(0, -1) : s, isHome = K.some(y => y.w === "home" && normQ(homeName(y.n)) === normQ(homeName(hn)));
   if (isShop && isHome) return {err:`「${s}」是桌遊店，也是朋友的名字：桌遊店寫「桌遊店：${s}」，朋友` + (avail ? `有寫「${homeName(s)}有」` : `家寫「${homeName(s)}家」`)};
@@ -3795,7 +3821,7 @@ function ioOpen(){
   });
   $("#io-file").addEventListener("change", e => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (f) ioReadFile(f).catch(x => { console.error(x); toast("讀不到這個檔案"); }); });
   // 使用說明「從試算表匯入」的欄位表：直接用 IOC 產生
-  const tb = $("#h-iocols"); if (tb) tb.innerHTML = IOC.map(c => `<tr><td>${c[1]}</td><td>${esc(c[3])}</td></tr>`).join("");
+  const tb = $("#h-iocols"); if (tb) tb.innerHTML = IOV.map(c => `<tr><td>${c[1]}</td><td>${esc(c[3])}</td></tr>`).join("");
 }
 
 /* ---------- clicks ---------- */
