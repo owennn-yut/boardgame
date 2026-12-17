@@ -473,6 +473,11 @@ body[data-view=tools] .srch{display:none}
 .fp.win{z-index:2;transform:scale(1.45);background:var(--c);box-shadow:0 0 0 14px color-mix(in srgb,var(--c) 35%,transparent),0 0 60px var(--c)}.fp.win b{font-size:17px}
 .fp.lose{opacity:.18;transform:scale(.7)}.fp.ord{background:color-mix(in srgb,var(--c) 70%,transparent)}
 @keyframes fpIn{from{transform:scale(.3);opacity:0}}@keyframes fpPulse{50%{transform:scale(1.12)}}
+.fzh .fzw{margin-top:10px;font-size:13px;color:#a8917e}
+.fzb{position:absolute;left:50%;bottom:12px;z-index:3;transform:translateX(-50%);margin:0;padding:6px 14px;border-radius:999px;background:rgba(0,0,0,.6);color:#f3e7da;font-size:14px;white-space:nowrap;pointer-events:none}
+.spc{display:flex;align-items:center;gap:10px;margin-top:12px;font-weight:700}.spcm{margin-left:auto;padding:4px 10px;border-radius:999px;background:var(--soft);color:var(--mute);font-size:13px;white-space:nowrap}
+.stp{display:flex;align-items:center;gap:2px;padding:4px;border-radius:12px;background:var(--soft)}.stp b{min-width:52px;text-align:center;font:700 16px Rubik,"Noto Sans TC",sans-serif}
+.stp button{width:40px;height:34px;border:0;border-radius:9px;background:var(--card);color:var(--ink);font-size:20px;font-weight:700;line-height:1;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.12)}.stp button:disabled{opacity:.35;box-shadow:none;cursor:default}
 .spin{display:flex;gap:8px;margin-top:14px}.spin input{flex:1 1 auto;min-width:0;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font-size:16px}
 .spn{margin-top:10px}.spn button{height:36px;padding:0 12px;font-size:14px}#spSugT{margin:14px 0 0}
 .spgo{margin-top:16px;align-items:center;gap:16px}.spr{margin-top:14px}.spr:empty{display:none}
@@ -974,7 +979,8 @@ button.h2a{background:none;border:0;padding:0;cursor:pointer}
    <p>「幫手」分頁放的是玩的時候和玩完之後用得到的小工具，跟評分和記錄分開。最上面可以切換「決定起始玩家」和「計分板」；最右邊的「排名圖」會打開另一頁（見下面「排名圖」）。之後有新的小工具也會放在這裡。</p>
    <h4>決定起始玩家</h4>
    <ul>
-    <li><b>手指選人：</b>把手機放在桌上，每個人放一根手指在框裡，手指都放好、停 2 秒就會隨機選出一個人。手指全部放開後可以再玩一次。電腦沒辦法多指，請用手機或平板。</li>
+    <li><b>手指選人：</b>先用框上面的「幾個人」選人數（2–10 人，會記在這台裝置上）。把手機放在桌上，每個人放一根手指在框裡，選的人數都放好、停 2 秒就會隨機選出一個人；還沒到齊會顯示「3／4」等其他人，多放的手指不算。手指全部放開後可以再玩一次。</li>
+    <li><b>6 人以上：</b>iPhone 一次最多只認得 5 根手指，第 6 根放上去所有手指都會被取消，所以在 iPhone 上人數選 6 以上時，會自動改成「輪流點一下」（人數旁邊會寫現在是「一起放手指」還是「輪流點一下」）：每個人輪流在靠近自己的地方點一下，留下一個顏色圈圈（手指放開也會留著），點錯了再點一下那個圈圈就拿掉。到齊後就會選出起始玩家，選完點一下框框再來一次。電腦沒辦法多指，不管幾個人都是輪流點。</li>
     <li><b>抽名單：</b>輸入每個人的名字，或點朋友的暱稱加進來，按「抽起始玩家」。名單會記在這台裝置上，下次不用重打。</li>
     <li><b>排出順序：</b>上面切到「排出順序」，就不只選一個人，而是把所有人排出 1、2、3… 的順序，第 1 個就是起始玩家。用抽名單排出順序後，名單也會照這個順序排好，計分板就會照輪到的順序列出玩家。</li>
    </ul>
@@ -1185,6 +1191,6 @@ button.h2a{background:none;border:0;padding:0;cursor:pointer}
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
-<script type="module" src="app.js?v=157"></script>
+<script type="module" src="app.js?v=158"></script>
 </body>
 </html>

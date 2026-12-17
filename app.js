@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "157";
+const APP_VERSION = "158";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -1759,7 +1759,12 @@ const rnd = n => { const a = new Uint32Array(1); crypto.getRandomValues(a); retu
 const shuffle = L => { const a = [...L]; for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const FP_COL = ["#e5483a","#f2a300","#2f9e5b","#2f7de1","#9b4dd6","#e0569b","#14a3a3","#8a6a3a","#5a6b7d","#c2d93a"];
 let SP = {m:"finger", k:"one"}, SPN = (() => { try { const a = JSON.parse(localStorage.getItem("spNames") || "[]"); return Array.isArray(a) ? a.filter(x => typeof x === "string").slice(0, 20) : []; } catch { return []; } })();
-const FZ = {pts:new Map(), t:0, done:false};
+const FZ = {pts:new Map(), t:0, done:false, id:0, at:0};
+// 手指選人要先選幾個人。iPhone 的 Safari 一次最多只認得 5 根手指（第 6 根放上去，所有手指都會被取消），
+// 所以人數超過這支手機認得的手指數就改成「輪流點一下」：每個人點一下留下圈圈，圈圈會留著，到齊了再選。電腦不能多指，一律輪流點。
+let SPC = (() => { try { const v = +localStorage.getItem("spCnt"); return v >= 2 && v <= 10 ? v : 4; } catch { return 4; } })();
+const FCAP = (() => { const m = navigator.maxTouchPoints || 0; return !matchMedia("(pointer:coarse)").matches ? 1 : m >= 2 ? Math.min(m, 10) : 5; })();
+const fzTap = () => SPC > FCAP;
 function renderTools(){
   if ($("#tl")) { toolsLive(); return; }   // 資料更新時不重畫，免得選到一半被洗掉；只更新朋友和遊戲的建議
   $("#view").innerHTML = `<section class="band" id="tl"><div class="in">
@@ -1768,7 +1773,10 @@ function renderTools(){
  <section class="panel tool" id="tSP"><h2>決定起始玩家</h2>
   <div class="seg2" role="group" aria-label="方式"><button type="button" data-spm="finger">手指選人</button><button type="button" data-spm="list">抽名單</button></div>
   <div class="seg2 sk" role="group" aria-label="要選什麼"><button type="button" data-spk="one">選起始玩家</button><button type="button" data-spk="order">排出順序</button></div>
-  <div id="spF"><div class="fz" id="fz" aria-label="每個人放一根手指在這裡"><p class="fzh" id="fzh"></p></div></div>
+  <div id="spF">
+   <div class="spc"><span>幾個人</span><div class="stp"><button type="button" data-spc="-1" aria-label="少一個人">−</button><b id="spCn"></b><button type="button" data-spc="1" aria-label="多一個人">＋</button></div><span class="spcm" id="spCm"></span></div>
+   <div class="fz" id="fz" aria-label="選起始玩家的框"><p class="fzh" id="fzh"></p><p class="fzb" id="fzb" hidden>點一下框框再來一次</p></div>
+  </div>
   <div id="spL" hidden>
    <div class="spin"><input id="spI" maxlength="12" placeholder="輸入名字，按 Enter 加入" autocomplete="off" enterkeyhint="done"><button type="button" class="btn ghost" id="spAdd">加入</button></div>
    <div class="tp spn" id="spNames"></div>
@@ -1805,6 +1813,8 @@ function paintSP(){
   document.querySelectorAll("[data-spm]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.spm === SP.m)));
   document.querySelectorAll("[data-spk]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.spk === SP.k)));
   $("#spF").hidden = SP.m !== "finger"; $("#spL").hidden = SP.m !== "list";
+  $("#spCn").textContent = SPC + " 人"; $("#spCm").textContent = fzTap() ? "輪流點一下" : "一起放手指";
+  $("[data-spc='-1']").disabled = SPC <= 2; $("[data-spc='1']").disabled = SPC >= 10;
   $("#spGo").textContent = SP.k === "one" ? "抽起始玩家" : "排出順序";
   $("#spNames").innerHTML = namesHTML();
   const sug = sugHTML();
@@ -1831,6 +1841,7 @@ $("#view").addEventListener("click", e => {
   const tb = e.target.closest("[data-tool]"); if (tb) { TOOL = tb.dataset.tool; try { localStorage.setItem("tool", TOOL); } catch {} fzReset(); paintTool(); return; }
   if (scClick(e.target)) return;
   const m = e.target.closest("[data-spm]"); if (m) { SP.m = m.dataset.spm; fzReset(); paintSP(); return; }
+  const c = e.target.closest("[data-spc]"); if (c) { SPC = Math.min(10, Math.max(2, SPC + +c.dataset.spc)); try { localStorage.setItem("spCnt", SPC); } catch {} fzReset(); paintSP(); return; }
   const k = e.target.closest("[data-spk]"); if (k) { SP.k = k.dataset.spk; fzReset(); $("#spR").innerHTML = ""; paintSP(); return; }
   const x = e.target.closest("[data-spx]"); if (x) { SPN.splice(+x.dataset.spx, 1); saveSPN(); $("#spR").innerHTML = ""; paintSP(); return; }
   const a = e.target.closest("[data-spa]"); if (a) { spAdd(a.dataset.spa); return; }
@@ -1839,28 +1850,43 @@ $("#view").addEventListener("click", e => {
   if (e.target.closest("#spClr")) { SPN = []; saveSPN(); $("#spR").innerHTML = ""; paintSP(); }
 });
 $("#view").addEventListener("keydown", e => { if ((e.target.id === "spI" || e.target.id === "scI") && e.key === "Enter" && !e.isComposing) { e.preventDefault(); spAdd(e.target.value); e.target.value = ""; } });
-// 手指選人：每個人一根手指放在框裡，手指都放好、停一下就隨機選一個（或排出順序）；手指全部放開就重來
-function fzHint(){ const h = $("#fzh"); if (!h) return; const n = FZ.pts.size;
-  h.innerHTML = FZ.done ? "" : !n ? `每個人放一根手指在這裡<small>${SP.k === "one" ? "手指都放好、停 2 秒就會選出起始玩家" : "手指都放好、停 2 秒就會排出順序"}${matchMedia("(pointer:fine)").matches ? "<br>電腦沒辦法多指，請用手機或改用「抽名單」" : ""}</small>` : n < 2 ? "等其他人放手指…" : "準備選了，手指別動…";
-  h.hidden = !h.innerHTML; }
+// 手指選人：每個人一根手指放在框裡，選好的人數到齊、停一下就隨機選一個（或排出順序）；手指全部放開就重來。
+// 人數比手機認得的手指多（fzTap）時改成輪流點：點一下留下圈圈，再點一次自己的圈圈拿掉，到齊就選，選完點一下框框重來。
+function fzHint(){ const h = $("#fzh"); if (!h) return; const n = FZ.pts.size, tap = fzTap(), what = SP.k === "one" ? "選出起始玩家" : "排出順序";
+  h.innerHTML = FZ.done ? "" : !n ? (tap
+      ? `${SPC} 個人輪流點一下<small>點在靠近自己的地方、記住自己的顏色，到齊就會${what}；點錯了再點一下圈圈就拿掉</small><small class="fzw">${FCAP < 2 ? "電腦沒辦法多指，所以改成輪流點" : `手機一次最多只認得 ${FCAP} 根手指，所以 ${FCAP + 1} 人以上改成輪流點`}</small>`
+      : `每個人放一根手指在這裡<small>${SPC} 個人的手指都放好、停 2 秒就會${what}</small>`)
+    : n < SPC ? `${n}／${SPC}<small>${tap ? "還沒點的人輪流點一下" : "等其他人放手指…"}</small>` : tap ? "到齊了，準備選…" : "準備選了，手指別動…";
+  h.hidden = !h.innerHTML; const b = $("#fzb"); if (b) b.hidden = !(FZ.done && tap); }
 function fzReset(){ clearTimeout(FZ.t); FZ.pts.clear(); FZ.done = false; const z = $("#fz"); if (z) { z.querySelectorAll(".fp").forEach(el => el.remove()); z.classList.remove("arm", "done"); } fzHint(); }
-function fzArm(){ const z = $("#fz"); clearTimeout(FZ.t); z.classList.toggle("arm", FZ.pts.size >= 2); fzHint(); if (FZ.pts.size >= 2) FZ.t = setTimeout(fzPick, 2000); }
+function fzArm(){ const z = $("#fz"), full = FZ.pts.size >= SPC; clearTimeout(FZ.t); z.classList.toggle("arm", full); fzHint(); if (full) FZ.t = setTimeout(fzPick, fzTap() ? 1500 : 2000); }
 function fzPick(){
-  const z = $("#fz"), ids = [...FZ.pts.keys()]; if (!z || ids.length < 2) return;
-  FZ.done = true; z.classList.remove("arm"); z.classList.add("done"); fzHint();
+  const z = $("#fz"), ids = [...FZ.pts.keys()]; if (!z || ids.length < Math.max(2, SPC)) return;
+  FZ.done = true; FZ.at = Date.now(); z.classList.remove("arm"); z.classList.add("done"); fzHint();
   if (SP.k === "one") { const w = ids[rnd(ids.length)]; for (const [id, p] of FZ.pts) { p.el.classList.add(id === w ? "win" : "lose"); if (id === w) p.el.querySelector("b").textContent = "起始"; } }
   else shuffle(ids).forEach((id, i) => { const p = FZ.pts.get(id); p.el.querySelector("b").textContent = i + 1; p.el.classList.add(i ? "ord" : "win"); });
   navigator.vibrate && navigator.vibrate(80);
 }
 function bindFZ(){
-  const z = $("#fz"), pos = (e, el) => { const r = z.getBoundingClientRect(); el.style.left = (e.clientX - r.left) + "px"; el.style.top = (e.clientY - r.top) + "px"; };
-  z.addEventListener("pointerdown", e => {
-    e.preventDefault(); if (FZ.done) return;
+  const z = $("#fz"), pos = (e, p) => { const r = z.getBoundingClientRect(); p.x = e.clientX - r.left; p.y = e.clientY - r.top; p.el.style.left = p.x + "px"; p.el.style.top = p.y + "px"; };
+  const add = (key, e) => {
     const used = new Set([...FZ.pts.values()].map(p => p.c)), c = FP_COL.find(x => !used.has(x)) || FP_COL[FZ.pts.size % FP_COL.length];
-    const el = document.createElement("div"); el.className = "fp"; el.style.setProperty("--c", c); el.innerHTML = "<b></b>"; pos(e, el); z.append(el);
-    FZ.pts.set(e.pointerId, {el, c}); fzArm();
+    const el = document.createElement("div"); el.className = "fp"; el.style.setProperty("--c", c); el.innerHTML = "<b></b>";
+    const p = {el, c}; pos(e, p); z.append(el); FZ.pts.set(key, p); fzArm();
+  };
+  z.addEventListener("pointerdown", e => {
+    e.preventDefault();
+    if (fzTap()) {   // 輪流點：圈圈留著；點到自己的圈圈就拿掉；選完後點一下重來（剛選完 0.7 秒內不算，免得還沒看清楚就被洗掉）
+      if (FZ.done) { if (Date.now() - FZ.at > 700) fzReset(); return; }
+      const r = z.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+      for (const [k, p] of FZ.pts) if (Math.hypot(p.x - x, p.y - y) < 48) { p.el.remove(); FZ.pts.delete(k); fzArm(); return; }
+      if (FZ.pts.size < SPC) add("t" + ++FZ.id, e);
+      return;
+    }
+    if (FZ.done || FZ.pts.size >= SPC || FZ.pts.has(e.pointerId)) return;   // 比選的人數多的手指不算
+    add(e.pointerId, e);
   });
-  z.addEventListener("pointermove", e => { const p = FZ.pts.get(e.pointerId); if (p && !FZ.done) pos(e, p.el); });
+  z.addEventListener("pointermove", e => { const p = FZ.pts.get(e.pointerId); if (p && !FZ.done) pos(e, p); });
   const up = e => { const p = FZ.pts.get(e.pointerId); if (!p) return; FZ.pts.delete(e.pointerId);
     if (FZ.done) { if (!FZ.pts.size) setTimeout(() => { if (!FZ.pts.size) fzReset(); }, 1200); return; }
     p.el.remove(); fzArm(); };
