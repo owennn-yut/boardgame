@@ -53,8 +53,9 @@ with server() as url, sync_playwright() as p:
     # 每場紀錄
     pg.click("#firstList [data-memo]"); pg.keyboard.type("我 82 分，走時間軸")
     pg.click("#logAdd"); pg.wait_for_timeout(100)
-    # 「哪裡玩得到」在「我的記錄」最上面（你玩過這款嗎上面），遊玩記錄的地點只列這款玩得到的
-    ck(pg.evaluate("(() => { const a = document.getElementById('availF'), p = document.getElementById('plS'); return !!(a.compareDocumentPosition(p) & Node.DOCUMENT_POSITION_FOLLOWING) && document.querySelector('#ed .mh').nextElementSibling.contains(a); })()"), "哪裡玩得到在我的記錄最上面")
+    # 「哪裡玩得到」是「我的記錄」上面自己一個大標題，遊玩記錄的地點只列這款玩得到的
+    hs = pg.evaluate("[...document.querySelectorAll('#ed h2.mh')].map(h => [h.textContent, h.nextElementSibling.id || (h.nextElementSibling.firstElementChild || {}).id])")
+    ck(hs == [["哪裡玩得到", "availF"], ["我的記錄", "plS"]], "大標題先哪裡玩得到、再我的記錄（你玩過這款嗎）", hs)
     opts = lambda sel: pg.evaluate(f"[...document.querySelector('{sel}').options].map(o => [o.parentElement.label || '', o.textContent, o.disabled])")
     o0 = opts("#logList .lp")
     ck(not any(g in ("個人", "桌遊店") for g, _, _ in o0) and any(d and "哪裡玩得到" in t for _, t, d in o0) and [t for _, t, d in o0 if not d] == ["地點", "＋ 其他地點…"], "還沒標哪裡玩得到：地點選單只有提示和其他地點", o0)

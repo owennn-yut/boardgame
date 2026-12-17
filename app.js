@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "156";
+const APP_VERSION = "157";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -2667,7 +2667,7 @@ function paintTags(){ const extra = edTags.filter(t => !TAGS.includes(t)); $("#f
 const CNT_OPTS = c => `<option value="0"${c === 0 ? " selected" : ""}>n</option>` + Array.from({length:99}, (_, k) => `<option value="${k + 1}"${c === k + 1 ? " selected" : ""}>${k + 1}</option>`).join("");
 let edLog = [], edFirstE = {d:"", w:"", n:"", c:1};
 // 一筆遊玩：日期、地點、場數（n＝不可考），每一項都可以不填。
-// 「哪裡玩得到」放在「我的記錄」最上面，遊玩記錄的地點選單只列這款玩得到的地方：「哪裡玩得到」標的（x.p 指向 edAvail 那一筆，改名會跟著變），
+// 「哪裡玩得到」是「我的記錄」上面自己一個大標題，遊玩記錄的地點選單只列這款玩得到的地方：「哪裡玩得到」標的（x.p 指向 edAvail 那一筆，改名會跟著變），
 // 加上標了已購買的我家、標了已購的朋友（edKnown 的那一筆）。記錄原本的地點不在裡面的話照樣列在「其他」；
 // 不在選單裡的（帶自己的遊戲去桌遊店）選「＋ 其他地點」直接輸入（x.nw），不會加進「哪裡玩得到」
 let edKnown = [];

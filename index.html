@@ -750,15 +750,16 @@ button.h2a{background:none;border:0;padding:0;cursor:pointer}
     </div>
    </section>
    <div class="comm" id="comm"></div>
-   <h2 class="mh">我的記錄</h2>
+   <h2 class="mh" id="availH">哪裡玩得到</h2>
    <section class="fs">
     <div id="availF" class="plog">
-     <div class="logh"><h4>哪裡玩得到</h4><span class="fine">這款在哪裡有，點一下就能標記，下面記遊玩時的地點就從這裡選。桌遊店大家看得到，朋友有只有你看得到</span><button type="button" class="btn ghost sm" id="availAdd">＋ 新增</button></div>
+     <div class="logh"><span class="fine">這款在哪裡有，點一下就能標記，下面記遊玩時的地點就從這裡選。桌遊店大家看得到，朋友有只有你看得到</span><button type="button" class="btn ghost sm" id="availAdd">＋ 新增</button></div>
      <p class="where" id="ownersSum" hidden></p>
      <div id="availChips"></div>
      <ul class="log" id="availList"></ul>
     </div>
    </section>
+   <h2 class="mh">我的記錄</h2>
    <section class="fs" id="plS">
     <h3>你玩過這款嗎？</h3>
     <div class="row" role="radiogroup" aria-label="你玩過這款嗎"><label class="tog"><input type="radio" name="pl" value="no"><span>還沒玩過</span></label><label class="tog"><input type="radio" name="pl" value="yes"><span>玩過了</span></label></div>
@@ -872,10 +873,10 @@ button.h2a{background:none;border:0;padding:0;cursor:pointer}
     <li><b>朋友提到的桌遊店：</b>朋友說店裡有這款、或在那裡玩過的桌遊店，分開標示。在那裡玩過不代表店裡有，可能是朋友自己帶去的。</li>
    </ul>
    <h4>哪裡玩得到</h4>
-   <p>「我的記錄」最上面，記的是這款在哪裡有，不用加到想玩也能記。你記過的桌遊店和朋友，還有朋友去過的桌遊店，會先列出來，點一下就標記這裡有，再點一次取消。沒列到的按「＋ 新增」輸入。你標了「已購買」會自動顯示「我有」，朋友標了已購的也會列在上面。</p>
+   <p>遊戲頁「我的記錄」上面的大標題，記的是這款在哪裡有，不用加到想玩也能記。你記過的桌遊店和朋友，還有朋友去過的桌遊店，會先列出來，點一下就標記這裡有，再點一次取消。沒列到的按「＋ 新增」輸入。你標了「已購買」會自動顯示「我有」，朋友標了已購的也會列在上面。</p>
    <p>先標好這款在哪裡有，下面記遊玩（包含第一次玩）時，地點選單就只列這款玩得到的地方，不用再從一長串地點裡找。「在哪裡有」和「在哪裡玩」還是分開的：帶自己的遊戲去桌遊店玩，地點選「＋ 其他地點」輸入那家店就好，不會把店加進這裡，朋友也不會以為那家店有。</p>
    <h4>你玩過這款嗎？</h4>
-   <p>「哪裡玩得到」下面選玩過了沒：</p>
+   <p>「我的記錄」最上面先選玩過了沒：</p>
    <ul>
     <li><b>還沒玩過：</b>看看上面的人數、類型和機制，想玩就勾「加到想玩」，知道哪裡有也可以記在「哪裡玩得到」。</li>
     <li><b>玩過了：</b>可以評分，也可以不評分、只記在哪裡玩。「是第一次玩嗎」下面有「想再玩」，預設不勾，勾了會放進「想再玩」。原本在想玩裡的遊戲，改成玩過了就會離開想玩；還想再玩的話勾「想再玩」。</li>
@@ -1184,6 +1185,6 @@ button.h2a{background:none;border:0;padding:0;cursor:pointer}
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
-<script type="module" src="app.js?v=156"></script>
+<script type="module" src="app.js?v=157"></script>
 </body>
 </html>
