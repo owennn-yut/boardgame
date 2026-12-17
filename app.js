@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "155";
+const APP_VERSION = "156";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -2667,8 +2667,9 @@ function paintTags(){ const extra = edTags.filter(t => !TAGS.includes(t)); $("#f
 const CNT_OPTS = c => `<option value="0"${c === 0 ? " selected" : ""}>n</option>` + Array.from({length:99}, (_, k) => `<option value="${k + 1}"${c === k + 1 ? " selected" : ""}>${k + 1}</option>`).join("");
 let edLog = [], edFirstE = {d:"", w:"", n:"", c:1};
 // 一筆遊玩：日期、地點、場數（n＝不可考），每一項都可以不填。
-// 「這次在哪裡玩」和「這款在哪裡有」是兩件事：地點選單先列這款玩得到的地方（x.p 指向 edAvail 那一筆，改名會跟著變），
-// 再分「個人」（我家、網站上的朋友、記過的人）和桌遊店（edKnown），最後「＋ 其他地點」直接輸入（x.nw）。選後兩種不會加進「哪裡玩得到」
+// 「哪裡玩得到」放在「我的記錄」最上面，遊玩記錄的地點選單只列這款玩得到的地方：「哪裡玩得到」標的（x.p 指向 edAvail 那一筆，改名會跟著變），
+// 加上標了已購買的我家、標了已購的朋友（edKnown 的那一筆）。記錄原本的地點不在裡面的話照樣列在「其他」；
+// 不在選單裡的（帶自己的遊戲去桌遊店）選「＋ 其他地點」直接輸入（x.nw），不會加進「哪裡玩得到」
 let edKnown = [];
 const ME_HOME = {w:"home", n:"我"};
 // 網站上的朋友（基本資料的名字）：選個人地點、「朋友有」都先列出來，不在裡面才自己輸入
@@ -2691,17 +2692,20 @@ function placeSel(x){
   if (ai >= 0) return "a" + ai;
   const ki = edKnown.findIndex(y => placeKey(y) === k); return ki >= 0 ? "k" + ki : "";
 }
+// 不用另外標的玩得到：標了已購買就是我家，朋友標了已購也算（跟「哪裡玩得到」上面的「我有」「朋友裡誰有」一樣），回傳 edKnown 的位置
+function ownPlaces(){
+  const L = [...(ownVal() === "owned" ? [ME_HOME] : []), ...(cur ? ownersOf(cur) : []).map(homeName).filter(n => n && n !== "朋友" && n !== "我").map(n => ({w:"home", n}))];
+  return [...new Set(L.map(y => { ensureKnown(y); return edKnown.findIndex(k => placeKey(k) === placeKey(y)); }).filter(i => i >= 0))];
+}
 function placeOpts(x){
   const sel = placeSel(x), o = (v, t) => `<option value="${v}"${sel === v ? " selected" : ""}>${esc(t)}</option>`;
   const av = edAvail.map((a, i) => [a, i]).filter(([a]) => a.n.trim()), ak = new Set(av.map(([a]) => placeKey(a)));
-  const kn = edKnown.map((y, i) => [y, i]).filter(([y]) => !ak.has(placeKey(y)));
-  const grp = (label, L) => L.length ? `<optgroup label="${label}">${L.join("")}</optgroup>` : "";
+  const ow = ownPlaces().filter(i => !ak.has(placeKey(edKnown[i])));
+  const L = [...ow.map(i => o("k" + i, placeText(edKnown[i]))), ...av.map(([a, i]) => o("a" + i, placeText(a)))];
+  const ki = sel[0] === "k" ? +sel.slice(1) : -1, keep = ki >= 0 && !ow.includes(ki) && edKnown[ki] ? `<optgroup label="其他">${o(sel, placeText(edKnown[ki]))}</optgroup>` : "";
   return o("", "地點")
-    + grp("這款玩得到", av.map(([a, i]) => o("a" + i, placeText(a))))
-    + grp("個人", kn.filter(([y]) => y.w === "home").map(([y, i]) => o("k" + i, placeText(y))))
-    + grp("桌遊店", kn.filter(([y]) => y.w === "shop").map(([y, i]) => o("k" + i, placeText(y))))
-    + grp("其他", kn.filter(([y]) => y.w !== "home" && y.w !== "shop").map(([y, i]) => o("k" + i, placeText(y))))
-    + o("new", "＋ 其他地點…");
+    + (L.length ? `<optgroup label="這款玩得到">${L.join("")}</optgroup>` : `<option disabled>先在上面標記哪裡玩得到</option>`)
+    + keep + o("new", "＋ 其他地點…");
 }
 const rowOut = x => { const a = x.p ? (x.p.n.trim() ? {w:x.p.w, n:x.p.n.trim()} : {w:"", n:""}) : x.nw && !x.n.trim() ? {w:"", n:""} : {w:x.w, n:x.n.trim()}; return Object.assign({d:x.d, c:x.c}, a, x.f ? {f:1} : {}, (x.m || "").trim() ? {m:x.m.trim()} : {}); };
 const rowOf = k => k === "f" ? edFirstE : edLog[+k];
@@ -2920,7 +2924,7 @@ function pwarn(){
 }
 document.querySelectorAll("[name=pl],[name=fp]").forEach(r => r.addEventListener("change", () => { if (r.name === "pl" && r.value === "yes" && !(cur && mine[cur] && mine[cur].played)) $("#f-want").checked = false; renderFirst(); renderLogSum(); sync(); pwarn(); }));
 $("#f-want").addEventListener("change", () => { sync(); pwarn(); });
-document.querySelectorAll("[name=own]").forEach(r => r.addEventListener("change", sync));
+document.querySelectorAll("[name=own]").forEach(r => r.addEventListener("change", () => { sync(); refreshPlaceSelects(); }));   // 已購買會讓「我家」出現在地點選單
 // 購買日期選填：空著就不顯示，填了旁邊有 × 可以清掉
 const paintBought = () => $("#boughtW").classList.toggle("has", !!$("#f-bought").value);
 $("#f-bought").addEventListener("input", paintBought);

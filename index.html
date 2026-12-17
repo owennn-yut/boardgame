@@ -751,6 +751,14 @@ button.h2a{background:none;border:0;padding:0;cursor:pointer}
    </section>
    <div class="comm" id="comm"></div>
    <h2 class="mh">我的記錄</h2>
+   <section class="fs">
+    <div id="availF" class="plog">
+     <div class="logh"><h4>哪裡玩得到</h4><span class="fine">這款在哪裡有，點一下就能標記，下面記遊玩時的地點就從這裡選。桌遊店大家看得到，朋友有只有你看得到</span><button type="button" class="btn ghost sm" id="availAdd">＋ 新增</button></div>
+     <p class="where" id="ownersSum" hidden></p>
+     <div id="availChips"></div>
+     <ul class="log" id="availList"></ul>
+    </div>
+   </section>
    <section class="fs" id="plS">
     <h3>你玩過這款嗎？</h3>
     <div class="row" role="radiogroup" aria-label="你玩過這款嗎"><label class="tog"><input type="radio" name="pl" value="no"><span>還沒玩過</span></label><label class="tog"><input type="radio" name="pl" value="yes"><span>玩過了</span></label></div>
@@ -769,14 +777,6 @@ button.h2a{background:none;border:0;padding:0;cursor:pointer}
     </div>
     <div class="row wantr"><label class="tog"><input type="checkbox" id="f-want"><span id="f-wantL">加到想玩</span></label></div>
     <p class="pwarn" id="pwarn" role="status" hidden></p>
-   </section>
-   <section class="fs">
-    <div id="availF" class="plog">
-     <div class="logh"><h4>哪裡玩得到</h4><span class="fine">這款在哪裡有，點一下就能標記，網站上的朋友會直接列出來。桌遊店大家看得到，朋友有只有你看得到</span><button type="button" class="btn ghost sm" id="availAdd">＋ 新增</button></div>
-     <p class="where" id="ownersSum" hidden></p>
-     <div id="availChips"></div>
-     <ul class="log" id="availList"></ul>
-    </div>
    </section>
    <section class="fs" id="logS">
     <div id="playF" class="plog">
@@ -873,9 +873,9 @@ button.h2a{background:none;border:0;padding:0;cursor:pointer}
    </ul>
    <h4>哪裡玩得到</h4>
    <p>「我的記錄」最上面，記的是這款在哪裡有，不用加到想玩也能記。你記過的桌遊店和朋友，還有朋友去過的桌遊店，會先列出來，點一下就標記這裡有，再點一次取消。沒列到的按「＋ 新增」輸入。你標了「已購買」會自動顯示「我有」，朋友標了已購的也會列在上面。</p>
-   <p>「在哪裡有」和「在哪裡玩」是分開的：帶自己的遊戲去桌遊店玩，遊玩記錄選那家店就好，不會把店加進這裡，朋友也不會以為那家店有。</p>
+   <p>先標好這款在哪裡有，下面記遊玩（包含第一次玩）時，地點選單就只列這款玩得到的地方，不用再從一長串地點裡找。「在哪裡有」和「在哪裡玩」還是分開的：帶自己的遊戲去桌遊店玩，地點選「＋ 其他地點」輸入那家店就好，不會把店加進這裡，朋友也不會以為那家店有。</p>
    <h4>你玩過這款嗎？</h4>
-   <p>「我的記錄」最上面先選玩過了沒：</p>
+   <p>「哪裡玩得到」下面選玩過了沒：</p>
    <ul>
     <li><b>還沒玩過：</b>看看上面的人數、類型和機制，想玩就勾「加到想玩」，知道哪裡有也可以記在「哪裡玩得到」。</li>
     <li><b>玩過了：</b>可以評分，也可以不評分、只記在哪裡玩。「是第一次玩嗎」下面有「想再玩」，預設不勾，勾了會放進「想再玩」。原本在想玩裡的遊戲，改成玩過了就會離開想玩；還想再玩的話勾「想再玩」。</li>
@@ -891,7 +891,7 @@ button.h2a{background:none;border:0;padding:0;cursor:pointer}
    <ul>
     <li><b>其他場次：</b>想記再按「＋ 新增一次」，同一款可以記很多次。日期、地點、場數都可以不填。</li>
     <li><b>紀錄：</b>每一次（包含第一次玩）的地點旁邊有「紀錄」，按了可以寫這次的分數、角色或用了什麼策略，最多 300 字，只有你看得到。</li>
-    <li><b>地點：</b>選單分成「這款玩得到」、「個人」（我家、網站上的朋友、你記過的人）和「桌遊店」。朋友直接選名字就好，不在名單裡的人或店再選「＋ 其他地點」，先選是桌遊店還是個人再輸入名字。想拿掉就選回「地點」；日期想拿掉就按旁邊的 ×。</li>
+    <li><b>地點：</b>選單只列「這款玩得到」的地方：上面「哪裡玩得到」標的桌遊店和朋友，你標了已購買的話還有「我家」，朋友標了已購的也會列出來。所以先在上面標好哪裡玩得到，再來選。不在選單裡的（例如帶自己的遊戲去桌遊店、在朋友家玩別人帶來的）選「＋ 其他地點」，先選是桌遊店還是個人再輸入名字，不會加進哪裡玩得到。以前記過、現在不在玩得到裡的地點會照樣留著。想拿掉就選回「地點」；日期想拿掉就按旁邊的 ×。</li>
     <li><b>場數：</b>想記才記，記不得的話選「n」。網站上的總數都用「款」算，場數只會出現在有記錄的那一款。</li>
     <li><b>算不算玩過：</b>選了「玩過了」就算，不一定要評分或記遊玩。</li>
    </ul>
@@ -1184,6 +1184,6 @@ button.h2a{background:none;border:0;padding:0;cursor:pointer}
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
-<script type="module" src="app.js?v=155"></script>
+<script type="module" src="app.js?v=156"></script>
 </body>
 </html>
