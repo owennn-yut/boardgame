@@ -1,5 +1,5 @@
 """主要功能的冒煙測試：python3 tests/smoke.py（需要 Python 的 playwright）。
-登入、記錄一款遊戲（評分區間、每場紀錄、想再玩）、想玩和想再玩分開、心得排序與分頁、遊戲幫手（起始玩家、計分板）、排名圖、書櫃開放給朋友看、管理者整理桌遊店、逛遊戲、BGA 帳號、使用說明。"""
+登入、記錄一款遊戲（評分區間、每場紀錄、想再玩）、想玩和想再玩分開、心得排序與分頁、遊戲幫手（起始玩家、計分板、計分過的遊戲套用上次的項目）、排名圖、書櫃開放給朋友看、管理者整理桌遊店、逛遊戲、BGA 帳號、使用說明。"""
 import json, sys
 from playwright.sync_api import sync_playwright
 from helpers import server, launch, page, sign_in, Check, ROOT
@@ -258,7 +258,9 @@ with server() as url, sync_playwright() as p:
     ck(pg.evaluate("localStorage.getItem('scoreNow')") is None and pg.inner_text("#scNow") == "", "存好後計分完成")
 
     # 同一款遊戲下次計分帶出上次的項目；玩過的遊戲：新增一筆在最上面
-    pg.fill("#scPick .gpq", "天文"); pg.wait_for_timeout(100); pg.click("#scPick [data-gpk='orloj']"); pg.click("[data-scmode='c']")
+    pg.fill("#scPick .gpq", "天文"); pg.wait_for_timeout(100); pg.click("#scPick [data-gpk='orloj']"); pg.wait_for_timeout(100)
+    ck(pg.eval_on_selector_all("#scGrp .scgc span", "e => e.map(x => x.textContent)") == ["金錢", "建物"] and pg.get_attribute("[data-scmode='c']", "aria-pressed") == "true",
+       "選了計分過的遊戲：列出上次的項目，計分方式直接換成複雜", pg.inner_text("#scGrp").replace("\n", " "))
     pg.click("#scGo"); pg.wait_for_timeout(300)
     ck(pg.locator("#scB .sci").count() == 3 and items(2) == ["金錢 —", "建物 —"], "選複雜、同一款遊戲：每個人都帶出上次的項目", items(2))
     pg.click(".scp[data-i='0'] .scv"); keys("5"); pg.click("#kpOk"); pg.click("#scEnd"); pg.wait_for_timeout(200)
@@ -291,6 +293,57 @@ with server() as url, sync_playwright() as p:
     ck(pg.evaluate("document.getElementById('ed').open") and pg.input_value("#f-zh") == "阿肯自創卡牌", "自己新增的遊戲打開新增畫面")
     pg.click("#edF button[type=submit]"); pg.wait_for_timeout(600)
     ck(pg.evaluate("localStorage.getItem('scoreNow')") is None, "自己新增的遊戲存好後計分完成")
+
+    # 每款遊戲的計分項目：設定裡直接寫（一次打好幾個、常用的點一下、改名、排順序、刪掉），存在帳號裡（users/{uid}/games/__sc）；
+    # 選了有寫的遊戲，計分方式自動換成複雜、開始就帶出來；沒有項目的那場不會把寫好的清掉；另一台手機改了這裡也跟著變
+    pg.evaluate("location.hash='tools'"); pg.wait_for_timeout(300); pg.click("[data-tool='sc']"); pg.click("[data-scmode='s']"); pg.wait_for_timeout(100)
+    grp = lambda: pg.eval_on_selector_all("#scGrp .scgl input", "e => e.map(x => x.value)")
+    pg.fill("#scPick .gpq", "璀璨"); pg.wait_for_timeout(100); pg.click("#scPick [data-gpk='splendor']"); pg.wait_for_timeout(100)
+    ck("還沒計分過" in pg.inner_text("#scGrp") and pg.get_attribute("[data-scmode='s']", "aria-pressed") == "true", "選了沒計分過的遊戲：照原本的方式，也可以先寫項目", pg.inner_text("#scGrp").replace("\n", " "))
+    pg.click("#scGrp [data-scge]"); pg.wait_for_timeout(100)
+    ck(pg.evaluate("document.activeElement.id") == "scgI", "按「寫計分項目」直接可以打字")
+    pg.fill("#scgI", "貴族、卡牌, 寶石"); pg.press("#scgI", "Enter"); pg.wait_for_timeout(100)
+    ck(grp() == ["貴族", "卡牌", "寶石"] and pg.input_value("#scgI") == "" and pg.evaluate("document.activeElement.id") == "scgI", "一次打好幾個（頓號、逗號分開）", grp())
+    pg.click("#scGrp [data-scgp='金錢']"); pg.wait_for_timeout(100)
+    ck(grp()[-1] == "金錢" and pg.locator("#scGrp [data-scgp='金錢'], #scGrp [data-scgp='卡牌']").count() == 0, "常用的點一下加進去，已經有的不列", grp())
+    pg.fill("#scGrp [data-scgn='1']", "發展卡"); pg.press("#scGrp [data-scgn='1']", "Enter"); pg.wait_for_timeout(100)
+    pg.click("#scGrp [data-scgm='3'][data-d='-1']"); pg.wait_for_timeout(100)
+    ck(grp() == ["貴族", "發展卡", "金錢", "寶石"], "改名、往上移", grp())
+    pg.click("#scGrp [data-scgx='0']"); pg.wait_for_timeout(100)
+    pg.fill("#scgI", "金錢"); pg.press("#scgI", "Enter"); pg.wait_for_timeout(100)
+    ck(grp() == ["發展卡", "金錢", "寶石"] and "已經有了" in pg.inner_text("#tmsg"), "刪掉、重複的不加", grp())
+    ck(pg.locator("#scGrp [data-scgm='0'][data-d='-1']").is_disabled() and pg.locator("#scGrp [data-scgm='2'][data-d='1']").is_disabled(), "第一項不能再往上、最後一項不能再往下")
+    pg.wait_for_timeout(1000)
+    d = pg.evaluate("window.BGB_MOCK.get('users','u-me','games','__sc')")
+    ck(d and d["g"].get("splendor") == {"z": "璀璨寶石", "c": ["發展卡", "金錢", "寶石"]} and d["g"].get("orloj", {}).get("c") == ["金錢", "建物"], "存在帳號裡（以前記在這台的也一起）", d)
+    pg.click("#scGrp [data-scgok]"); pg.wait_for_timeout(100)
+    ck(pg.eval_on_selector_all("#scGrp .scgc span", "e => e.map(x => x.textContent)") == ["發展卡", "金錢", "寶石"], "寫好了（框裡剩下重複的字不擋）：列出這款的項目")
+    ck(pg.get_attribute("[data-scmode='c']", "aria-pressed") == "true" and pg.evaluate("localStorage.getItem('scMode')") == "s" and "之前計分過" in pg.inner_text("#scMH"),
+       "有寫好項目的遊戲：計分方式自動換成複雜（預設不變）", pg.inner_text("#scMH"))
+    pg.click("#scPick [data-gpx]"); pg.wait_for_timeout(100)
+    picks = pg.eval_on_selector_all("#scGrp [data-gpk]", "e => e.map(x => x.dataset.gpk)")
+    ck(pg.get_attribute("[data-scmode='s']", "aria-pressed") == "true" and picks[0] == "splendor" and "orloj" in picks, "取消選擇：回到原本的計分方式，下面列出計分過的遊戲", picks)
+    pg.click("#scGrp [data-gpk='splendor']"); pg.wait_for_timeout(100)
+    ck("璀璨寶石" in pg.inner_text("#scPick") and pg.get_attribute("[data-scmode='c']", "aria-pressed") == "true", "點寫好的遊戲就選好")
+    pg.click("#scGo"); pg.wait_for_timeout(300)
+    if pg.locator("#scGo").inner_text().startswith("再按"): pg.click("#scGo"); pg.wait_for_timeout(300)
+    ck(pg.locator("#scB .sci").count() == 3 and items(0) == ["發展卡 —", "金錢 —", "寶石 —"], "開始計分：每個人都有寫好的項目", items(0))
+    pg.click("#scEnd"); pg.click("#scDone"); pg.click("#scDone"); pg.wait_for_timeout(200)
+    # 沒選遊戲、只用簡易的一場，結束時才選這款：寫好的項目不會被清掉
+    pg.click("#scPick [data-gpx]"); pg.click("#scGo"); pg.wait_for_timeout(300); pg.click("#scEnd"); pg.wait_for_timeout(100)
+    pg.fill("#scB .gpq", "璀璨"); pg.wait_for_timeout(100); pg.click("#scB [data-gpk='splendor']"); pg.wait_for_timeout(1000)
+    d = pg.evaluate("window.BGB_MOCK.get('users','u-me','games','__sc')")
+    ck(d["g"].get("splendor", {}).get("c") == ["發展卡", "金錢", "寶石"], "沒有項目的那場不會清掉寫好的", d["g"].get("splendor"))
+    pg.click("#scDone"); pg.click("#scDone"); pg.wait_for_timeout(200)
+    # 另一台手機改了
+    pg.evaluate("window.BGB_MOCK.commit([{t:'set', p:['users','u-me','games','__sc'], data:{g:{splendor:{z:'璀璨寶石', c:['分數', '貴族']}}, upd:2}}])"); pg.wait_for_timeout(200)
+    pg.click("#scGrp [data-gpk='splendor']"); pg.wait_for_timeout(100)
+    ck(pg.eval_on_selector_all("#scGrp .scgc span", "e => e.map(x => x.textContent)") == ["分數", "貴族"] and "orloj" not in pg.evaluate("localStorage.getItem('scCats')"),
+       "另一台手機改的也跟著變", pg.evaluate("localStorage.getItem('scCats')"))
+    pg.click("#scGrp [data-scge]"); pg.click("#scGrp [data-scgx='0']"); pg.click("#scGrp [data-scgx='0']"); pg.click("#scGrp [data-scgok]"); pg.wait_for_timeout(1000)
+    d = pg.evaluate("window.BGB_MOCK.get('users','u-me','games','__sc')")
+    ck("還沒計分過" in pg.inner_text("#scGrp") and d["g"] == {} and pg.get_attribute("[data-scmode='s']", "aria-pressed") == "true", "全部刪掉就清空，計分方式回到簡易", d)
+    pg.click("#scPick [data-gpx]")
 
     # 排名圖：照評分排、點封面選等級、按住拖曳（CDP 模擬手指）、短滑是捲動、拖回還沒排、存檔、存成圖片
     pg.evaluate("location.hash='tools'"); pg.wait_for_timeout(300)

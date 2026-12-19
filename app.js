@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "161";
+const APP_VERSION = "162";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -1790,6 +1790,7 @@ function renderTools(){
   <div id="scNow"></div>
   <p class="pl">玩什麼 <span class="fine">選填，結束後可以存成這款的一場紀錄</span></p>
   <div id="scPick"></div>
+  <div id="scGrp"></div>
   <p class="pl">玩家 <span class="fine" id="scCntL"></span></p>
   <div class="spsel" id="scNames"></div>
   <div class="spin"><input id="scI" maxlength="12" placeholder="輸入名字，按 Enter 加入" autocomplete="off" enterkeyhint="done"><button type="button" class="btn ghost" id="scAdd">加入</button></div>
@@ -1807,6 +1808,7 @@ function renderTools(){
 function toolsLive(){
   const sug = sugHTML(); $("#spSug").innerHTML = sug; $("#spSugT").hidden = !sug; $("#scSug").innerHTML = sug; $("#scSugT").hidden = !sug;
   const q = $("#scPick .gpq"); if (q) q.parentElement.querySelector(".gpl").innerHTML = gpSug(q.value);
+  if (!SCGE) paintSCGrp();
   paintSCNow();
 }
 function paintTool(){
@@ -1939,11 +1941,45 @@ function scLeaders(){ if (SC.n.length < 2) return new Set(); const T = SC.n.map(
 const scTot = i => SC.m[i] === "c" ? SC.g.reduce((a, row) => a + (row[i] || 0), 0) : SC.s[i];
 // 複雜計分的明細（結果、紀錄、分享用）：「金錢 12、建築 30」
 const scBD = (i, sep = "、") => SC.m[i] === "c" ? SC.c.map((t, r) => SC.g[r][i] == null ? "" : `${t} ${fmtN(SC.g[r][i])}`).filter(Boolean).join(sep) : "";
-// 同一款遊戲的項目記在這台裝置上（localStorage scCats，最近 40 款），下次計分自動帶出來
-const scCatsFor = gid => { try { const a = gid && (JSON.parse(localStorage.getItem("scCats") || "{}") || {})[gid]; return Array.isArray(a) ? [...new Set(a.filter(x => typeof x === "string" && x.trim()).map(x => x.trim().slice(0, 20)))].slice(0, 30) : []; } catch { return []; } };
-function scRemember(){
-  if (!SC || !SC.gid) return;
-  try { const o = JSON.parse(localStorage.getItem("scCats") || "{}") || {}; delete o[SC.gid]; if (SC.c.length) o[SC.gid] = SC.c; const k = Object.keys(o); k.slice(0, Math.max(0, k.length - 40)).forEach(x => delete o[x]); localStorage.setItem("scCats", JSON.stringify(o)); } catch {}
+// 每款遊戲的計分項目（項目群組）：可以在計分板設定先寫好，計分時加的項目也會記下來，下次選同一款就自動帶出來。
+// 存在帳號裡 users/{uid}/games/__sc（跟書櫃順序一樣只有自己看得到，換手機也在；id 有「__」不會被當成一款遊戲），這台裝置也留一份（localStorage scCats）。
+// SCG = {遊戲 id: {z 遊戲名稱, c [項目]}}，最近改的放後面，最多 200 款
+const catsOK = a => Array.isArray(a) ? [...new Set(a.filter(x => typeof x === "string" && x.trim()).map(x => x.trim().slice(0, 20)))].slice(0, 30) : [];
+function scg0(o){
+  const r = {}; if (!o || typeof o !== "object" || Array.isArray(o)) return r;
+  for (const k of Object.keys(o)) { const v = o[k], c = catsOK(Array.isArray(v) ? v : v && v.c); if (okId(k) && c.length) r[k] = {z:s0(v && v.z, 60), c}; }
+  return r;
+}
+let SCG = (() => { try { return scg0(JSON.parse(localStorage.getItem("scCats") || "{}")); } catch { return {}; } })(), scgDirty = false, scgUid = "", scgT = 0, scgMig = false;
+const scCatsFor = gid => { const v = gid && (SCG[gid] || SCG[canon(gid)]); return v ? [...v.c] : []; };
+const scgLocal = () => { try { localStorage.setItem("scCats", JSON.stringify(SCG)); if (me) localStorage.setItem("scCatsU", me.uid); } catch {} };
+function scgSet(gid, zh, c){
+  if (!gid || !okId(gid)) return; c = catsOK(c);
+  delete SCG[gid]; if (canon(gid) !== gid) delete SCG[canon(gid)];
+  if (c.length) SCG[gid] = {z:s0(zh, 60), c};
+  const k = Object.keys(SCG); k.slice(0, Math.max(0, k.length - 200)).forEach(x => delete SCG[x]);
+  scgLocal(); scgSave();
+}
+function scgSave(){ scgDirty = true; scgUid = me ? me.uid : ""; clearTimeout(scgT); scgT = setTimeout(scgFlush, 800); }
+function scgFlush(){
+  clearTimeout(scgT); if (!scgDirty) return; scgDirty = false; if (!me || !api || me.uid !== scgUid) return;
+  api.commit([{t:"set", p:["users", me.uid, "games", "__sc"], data:{g:SCG, upd:Date.now()}}]).catch(err => { console.error(err); const w = dbWhy(err); if (w) toast(w); });
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") scgFlush(); });
+window.addEventListener("pagehide", scgFlush);
+// 雲端的有變（換手機、另一個分頁改了）：自己還有沒存的修改先不蓋掉。雲端還沒有（以前只記在這台裝置上）就把這台的傳上去一次
+function scgFromCloud(v, cache){
+  if (scgDirty && me && me.uid === scgUid) return;
+  if (v && v.g && typeof v.g === "object") { const n = scg0(v.g); if (JSON.stringify(n) === JSON.stringify(SCG)) return; SCG = n; scgLocal(); if (!SCGE) paintSCGrp(); return; }
+  if (cache || scgMig) return; scgMig = true;
+  let lu = ""; try { lu = localStorage.getItem("scCatsU") || ""; } catch {}
+  if (lu && me && lu !== me.uid) { SCG = {}; scgLocal(); if (!SCGE) paintSCGrp(); return; }   // 這台裝置上的是別的帳號的
+  scgLocal(); if (Object.keys(SCG).length) scgSave();
+}
+// 計分中加、改、刪的項目記成這款的項目；沒有項目的那場不會把寫好的清掉（要清掉到設定裡編輯）
+function scRemember(clear){
+  if (!SC || !SC.gid || (!SC.c.length && !clear)) return;
+  scgSet(SC.gid, SC.zh, SC.c);
 }
 // 這場玩的遊戲：記錄過的、遊戲庫裡還沒記錄的（bid＝BGG 編號），或自己新增的新遊戲（cn）
 const scGame = () => SC && SC.gid ? {id:SC.gid, zh:(mine[SC.gid] && mine[SC.gid].zh) || SC.zh, bid:SC.bid || 0, cn:!!SC.cn} : null;
@@ -1975,14 +2011,84 @@ function gpPicked(t){
   const c = t.closest("[data-gpc]"); if (c && c.dataset.gpc.trim()) return {id:"c-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), zh:c.dataset.gpc.trim(), bid:0, cn:true};
   return null;
 }
+// 設定裡「這款的計分項目」：選了之前計分過的遊戲，列出上次的項目（開始後直接套用）；沒計分過就照原本的方式。
+// 也可以先寫好或修改（一次打好幾個用頓號分開）、改名、排順序、刪掉，改了就存
+let SCGE = false;   // 正在編輯
+const scgOpts = c => [...new Set([...scUsed(), ...IT_COMMON])].filter(x => !c.includes(x)).slice(0, 24);
+// 選了有寫好項目的遊戲，計分方式先換成「複雜」（不存成預設：取消選擇或換一款沒寫的就回到原本的）
+const scModeSaved = () => { try { return localStorage.getItem("scMode") === "c" ? "c" : "s"; } catch { return "s"; } };
+function scAutoMode(){ SCMODE = SCPICK && scCatsFor(SCPICK.id).length ? "c" : scModeSaved(); }
+// 還沒選遊戲：列出計分過（或先寫好項目）的遊戲，點一下就選（還沒存進記錄的自己新增遊戲不列，存的時候找不到）
+function scgPicks(){
+  const L = Object.keys(SCG).reverse().map(id => ({id, zh:(mine[id] && mine[id].zh) || (shared[id] && shared[id].zh) || SCG[id].z, b:/^bgg-\d+$/.test(id) || BGG[id] ? bidOf(id) : 0}))
+    .filter(x => x.zh && (mine[x.id] || shared[x.id] || CATI[x.id] || COMM[x.id] || x.b)).slice(0, 12);
+  return L.length ? `<p class="pl">計分過的遊戲 <span class="fine">點一下選，直接套用上次的項目</span></p><div class="tp spn">${L.map(x => `<button type="button" data-gpk="${esc(x.id)}" data-gpz="${esc(x.zh)}"${x.b ? ` data-gpb="${x.b}"` : ""}>${esc(x.zh)}</button>`).join("")}</div>` : "";
+}
+function paintSCGrp(){
+  const el = $("#scGrp"); if (!el) return;
+  const g = SCPICK; if (!g) { SCGE = false; el.innerHTML = scgPicks(); return; }
+  const c = scCatsFor(g.id);
+  if (!SCGE) {
+    el.innerHTML = c.length ? `<div class="scg"><div class="scgh"><b>這款的計分項目</b><button type="button" class="lnk" data-scge>修改</button></div><div class="scgc">${c.map(x => `<span>${esc(x)}</span>`).join("")}</div><p class="fine">之前計分過，開始後直接套用。</p></div>`
+      : `<p class="fine scgno">這款還沒計分過，照原本的方式計分。<button type="button" class="lnk" data-scge>先寫好計分項目</button></p>`;
+    return;
+  }
+  el.innerHTML = `<div class="scg ed"><div class="scgh"><b>這款的計分項目</b><span class="fine" id="scgN"></span></div>
+   <div id="scgL"></div>
+   <div class="spin"><input id="scgI" maxlength="120" placeholder="例如：金錢、卡牌" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="新的計分項目"><button type="button" class="btn ghost" id="scgAdd">加入</button></div>
+   <div id="scgO"></div>
+   <div class="row scgf"><span class="fine">改了就會存好，下次選這款直接套用</span><button type="button" class="btn sm" data-scgok>寫好了</button></div></div>`;
+  scgParts();
+}
+// 只重畫項目清單和常用項目（打字的框不動，iPhone 的鍵盤才不會收起來）
+function scgParts(){
+  if (!SCPICK || !$("#scgL")) return; const c = scCatsFor(SCPICK.id), opts = scgOpts(c);
+  $("#scgN").textContent = c.length ? c.length + " 項" : "";
+  $("#scgL").innerHTML = c.length ? `<ol class="scgl">${c.map((x, r) => `<li><span class="scgi">${r + 1}</span><input value="${esc(x)}" data-scgn="${r}" maxlength="20" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="第 ${r + 1} 項的名稱"><button type="button" data-scgm="${r}" data-d="-1" aria-label="${esc(x)}往上移"${r ? "" : " disabled"}>↑</button><button type="button" data-scgm="${r}" data-d="1" aria-label="${esc(x)}往下移"${r < c.length - 1 ? "" : " disabled"}>↓</button><button type="button" class="scgx" data-scgx="${r}" aria-label="刪掉${esc(x)}">×</button></li>`).join("")}</ol>`
+    : '<p class="fine scgm">還沒有項目：在下面打，或點常用的。</p>';
+  $("#scgO").innerHTML = opts.length ? `<p class="fine scgm">常用的，點一下加進去</p><div class="itc">${opts.map(x => `<button type="button" data-scgp="${esc(x)}">＋ ${esc(x)}</button>`).join("")}</div>` : "";
+}
+function scgAdd(raw, quiet){
+  const g = SCPICK; if (!g) return false; const c = scCatsFor(g.id);
+  const L = [...new Set(String(raw || "").split(/[、,，;；\/／\n]+/).map(x => x.trim().slice(0, 20)).filter(Boolean))].filter(x => !c.includes(x));
+  if (!L.length) { if (!quiet) toast(String(raw || "").trim() ? "這些項目已經有了" : "打項目名稱，例如：金錢"); return false; }
+  if (c.length + L.length > 30) { toast("最多 30 個項目"); return false; }
+  scgSet(g.id, g.zh, [...c, ...L]); addUsed(L); scgParts(); return true;
+}
+function scgEdit(fn){ const g = SCPICK; if (!g) return; const c = scCatsFor(g.id); fn(c); scgSet(g.id, g.zh, c); scgParts(); }
+function scgRename(inp){
+  const g = SCPICK, r = +inp.dataset.scgn; if (!g) return; const c = scCatsFor(g.id), v = inp.value.trim().slice(0, 20);
+  if (r >= c.length || v === c[r]) return;
+  if (!v) { inp.value = c[r]; toast("項目名稱不能空白，要刪掉請按 ×"); return; }
+  if (c.includes(v)) { inp.value = c[r]; toast(`已經有「${v}」這一項了`); return; }
+  c[r] = v; scgSet(g.id, g.zh, c); addUsed([v]);
+  const o = $("#scgO"); if (o) { const opts = scgOpts(c); o.innerHTML = opts.length ? `<p class="fine scgm">常用的，點一下加進去</p><div class="itc">${opts.map(x => `<button type="button" data-scgp="${esc(x)}">＋ ${esc(x)}</button>`).join("")}</div>` : ""; }
+}
+// 設定頁的點擊（寫計分項目）；有處理就回傳 true
+function scgClick(t){
+  if (t.closest("[data-scge]")) { SCGE = true; paintSCGrp(); if (SCPICK && !scCatsFor(SCPICK.id).length) $("#scgI").focus(); return true; }
+  if (t.closest("[data-scgok]")) { const i = $("#scgI"); if (i && i.value.trim()) scgAdd(i.value, true); SCGE = false; scAutoMode(); paintSC(); return true; }
+  if (t.closest("#scgAdd")) { const i = $("#scgI"); if (scgAdd(i.value)) i.value = ""; i.focus(); return true; }
+  const p = t.closest("[data-scgp]"); if (p) { scgAdd(p.dataset.scgp); return true; }
+  const m = t.closest("[data-scgm]"); if (m) { const r = +m.dataset.scgm, d = +m.dataset.d; scgEdit(c => { if (c[r + d] != null) [c[r], c[r + d]] = [c[r + d], c[r]]; }); return true; }
+  const x = t.closest("[data-scgx]"); if (x) { const r = +x.dataset.scgx; scgEdit(c => c.splice(r, 1)); return true; }
+  return false;
+}
+$("#view").addEventListener("change", e => { if (e.target.dataset && e.target.dataset.scgn != null) scgRename(e.target); });
+$("#view").addEventListener("keydown", e => {
+  if (e.key !== "Enter" || e.isComposing) return;
+  if (e.target.id === "scgI") { e.preventDefault(); if (scgAdd(e.target.value)) e.target.value = ""; }
+  else if (e.target.dataset && e.target.dataset.scgn != null) { e.preventDefault(); e.target.blur(); }
+});
 // 幫手分頁裡的計分板設定
 function paintSC(){
   if (!$("#tSC")) return;
   paintSCNow(); $("#scPick").innerHTML = gpHTML(SCPICK);
   document.querySelectorAll("[data-sclow]").forEach(b => b.setAttribute("aria-pressed", String((b.dataset.sclow === "1") === SCLOW)));
   document.querySelectorAll("[data-scmode]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.scmode === SCMODE)));
-  $("#scMH").textContent = SCMODE === "c" ? "每個人輸入各個項目（例如金錢、建築）的分數，最後自動加總。" : "點分數打開計算機，直接打總分或加減乘除。";
-  paintSCNames();
+  const has = SCPICK && scCatsFor(SCPICK.id).length;
+  $("#scMH").textContent = SCMODE === "c" ? (has ? "這款之前計分過，用「複雜」的人開始就套用上次的項目，各自填分數、自動加總。" : "每個人輸入各個項目（例如金錢、建築）的分數，最後自動加總。") : "點分數打開計算機，直接打總分或加減乘除。";
+  paintSCGrp(); paintSCNames();
 }
 function paintSCNames(){
   if (!$("#tSC")) return;
@@ -2011,8 +2117,9 @@ function scClick(t){
   if (t.closest("#scAdd")) { spAdd($("#scI").value); $("#scI").value = ""; $("#scI").focus(); return true; }
   if (t.closest("#scGo")) { scStart(); return true; }
   if (t.closest("[data-scopen]")) { openSC(); return true; }
-  const pk = gpPicked(t); if (pk) { SCPICK = pk; paintSC(); return true; }
-  if (t.closest("[data-gpx]")) { SCPICK = null; paintSC(); const q = $("#scPick .gpq"); if (q) q.focus(); return true; }
+  if (scgClick(t)) return true;
+  const pk = gpPicked(t); if (pk) { SCPICK = pk; SCGE = false; scAutoMode(); paintSC(); return true; }
+  if (t.closest("[data-gpx]")) { SCPICK = null; SCGE = false; scAutoMode(); paintSC(); const q = $("#scPick .gpq"); if (q) q.focus(); return true; }
   return false;
 }
 // 計分畫面（全螢幕）
@@ -2214,7 +2321,7 @@ function itDel(){
   if (SC.g[r].some(x => x != null) && !KP.del) { KP.del = true; $("#itDel").textContent = "確定刪掉？大家這一項的分數都會不見"; return; }
   SC.c.splice(r, 1); SC.g.splice(r, 1);
   SC.u = SC.u.filter(u => u.r !== r).map(u => u.r != null && u.r > r ? {...u, r:u.r - 1} : u);
-  saveSC(); scRemember(); kpClose(); renderSCB();
+  saveSC(); scRemember(true); kpClose(); renderSCB();
 }
 // 結束：看排名、存成一場紀錄、分享
 function renderSCEnd(){
@@ -4208,7 +4315,7 @@ function startApp(u){
   document.querySelectorAll(".in-only").forEach(x => { x.hidden = false; });
   $("#authBand").hidden = true;
   const err = e => { console.error(e); warn("讀不到雲端資料（" + ((e && e.code) || "unknown") + "）。" + (e && e.code === "permission-denied" ? "資料庫規則可能還沒發布，請到 Firebase → Firestore Database →「規則」貼上最新版並發布。" : "請重新整理頁面，一直這樣的話截圖給網站管理者。")); };
-  subs.push(api.watchMine(u.uid, (o, cache) => { const n = {}; for (const k in o) if (okId(k)) n[k] = norm(o[k]); mine = n; const sh = o.__shelf || {}; SHELF = {played:ids0(sh.played), want:ids0(sh.want)}; tierFromCloud(o.__tier); ready.mine = true; online = !cache; refresh(); }, err));
+  subs.push(api.watchMine(u.uid, (o, cache) => { const n = {}; for (const k in o) if (okId(k)) n[k] = norm(o[k]); mine = n; const sh = o.__shelf || {}; SHELF = {played:ids0(sh.played), want:ids0(sh.want)}; tierFromCloud(o.__tier); scgFromCloud(o.__sc, cache); ready.mine = true; online = !cache; refresh(); }, err));
   subs.push(api.watchReviews(o => { const n = {}; for (const k in o) n[k] = normRev(o[k]); reviews = n; ready.rev = true; buildComm(); refresh(); }, err));
   subs.push(api.watchProfiles(o => { const n = {}; for (const k in o) n[k] = {name:s0(o[k] && o[k].name, 20), created:numv(o[k] && o[k].created) || 0, color:okColor(o[k] && o[k].color), bga:s0(o[k] && o[k].bga, 40).trim(), bgaId:okBgaId(o[k] && o[k].bgaId)}; profiles = n; ensureProfile(); { const mc = me && profiles[me.uid] && profiles[me.uid].color; if (mc) try { localStorage.setItem(MPKEY, mc); } catch (e) {} } $("#meN").textContent = myName(); $("#meI").textContent = first(myName()); setMp(myColor()); refresh(); }, err));
   subs.push(api.watchColl("places", o => { setPL(o); buildComm(); refresh(); if (!plD.contains(document.activeElement) || !/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)) paintPL(); }, e => console.error(e)));
