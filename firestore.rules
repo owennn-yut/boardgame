@@ -50,6 +50,17 @@ service cloud.firestore {
       allow delete: if member() && uid == me();
     }
 
+    // 計分板每款遊戲的計分項目（大家共用）：g＝{遊戲 id: {z 遊戲名稱, c [項目名稱], t 第一次寫的時間}}，沒有分數、日期和玩家。
+    // 朋友第一次計分那款時直接帶入；只能改自己的那份
+    match /scitems/{uid} {
+      allow read: if member();
+      allow create, update: if member() && uid == me()
+        && request.resource.data.keys().hasOnly(['g', 'upd'])
+        && request.resource.data.g is map && request.resource.data.g.size() <= 200
+        && request.resource.data.upd is number;
+      allow delete: if member() && uid == me();
+    }
+
     // 管理者整理過的桌遊店名字：f＝記錄裡的寫法，t＝大家看到的名字，h＝不顯示。
     // 店家資訊（管理者手填）：map＝Google 地圖連結、addr 地址、hours 營業時間、fee 費用、tel 電話、memo 備註
     // 只改網站上顯示的內容，不會動到任何人的記錄；朋友讀得到，只有管理者能改
