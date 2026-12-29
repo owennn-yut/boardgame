@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "175";
+const APP_VERSION = "176";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -2364,20 +2364,40 @@ const scTot = i => SC.m[i] === "c" ? SC.g.reduce((a, row) => a + (row[i] || 0), 
 const scBD = (i, sep = "、") => SC.m[i] === "c" ? SC.c.map((t, r) => SC.g[r][i] == null ? "" : `${t} ${fmtN(SC.g[r][i])}`).filter(Boolean).join(sep) : "";
 // 每款遊戲的計分項目（項目群組）：可以在計分板設定先寫好，計分時加的項目也會記下來，下次選同一款就自動帶出來。
 // 存在帳號裡 users/{uid}/games/__sc（跟書櫃順序一樣只有自己看得到，換手機也在；id 有「__」不會被當成一款遊戲），這台裝置也留一份（localStorage scCats）。
-// SCG = {遊戲 id: {z 遊戲名稱, c [項目]}}，最近改的放後面，最多 200 款
+// SCG = {遊戲 id: {z 遊戲名稱, c [項目], t 第一次寫的時間, f 從哪位朋友帶入的}}，最近改的放後面，最多 200 款。c 是空的＝自己清掉了，不要再帶入朋友寫的
+// 大家共用（v176）：自己寫的（沒有 f）同步到 scitems/{uid}，朋友讀得到；自己還沒寫過的那款就帶入朋友寫的（SCPUB），好幾個人寫過就用最早寫的那份。
+// 帶入後改了、計分完就存成自己的一份，之後各改各的，不會動到別人的
 const catsOK = a => Array.isArray(a) ? [...new Set(a.filter(x => typeof x === "string" && x.trim()).map(x => x.trim().slice(0, 20)))].slice(0, 30) : [];
 function scg0(o){
   const r = {}; if (!o || typeof o !== "object" || Array.isArray(o)) return r;
-  for (const k of Object.keys(o)) { const v = o[k], c = catsOK(Array.isArray(v) ? v : v && v.c); if (okId(k) && c.length) r[k] = {z:s0(v && v.z, 60), c}; }
+  for (const k of Object.keys(o)) { const v = o[k], c = catsOK(Array.isArray(v) ? v : v && v.c); if (!okId(k) || !(c.length || (v && Array.isArray(v.c)))) continue;
+    r[k] = {z:s0(v && v.z, 60), c}; const t = numv(v && v.t); if (t) r[k].t = t; const f = s0(v && v.f, 128); if (f) r[k].f = f; }
   return r;
 }
+let scgOK = false;   // 這個帳號雲端上的 __sc 讀到了（SCG 確定是這個帳號的），才能同步給朋友
 let SCG = (() => { try { return scg0(JSON.parse(localStorage.getItem("scCats") || "{}")); } catch { return {}; } })(), scgDirty = false, scgUid = "", scgT = 0, scgMig = false;
-const scCatsFor = gid => { const v = gid && (SCG[gid] || SCG[canon(gid)]); return v ? [...v.c] : []; };
+const sameC = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+const scKeys = gid => { const id = canon(gid); return Object.keys(SCG).filter(k => k === gid || canon(k) === id); };   // 連到 BGG 前後 ID 可能不一樣，都算同一款
+const scOwn = gid => (gid && (SCG[gid] || SCG[scKeys(gid)[0]])) || null;
+// 朋友寫的：{uid: {遊戲 id: {z, c, t}}}
+let SCPUB = {}, SCMY = null, scpT = 0;   // SCMY＝雲端上自己共用的那份（null＝還沒讀到）
+function scFrom(gid){
+  if (!gid) return null; const id = canon(gid); let b = null;
+  for (const u in SCPUB) { if ((me && u === me.uid) || REMOVED.has(u)) continue;
+    for (const k in SCPUB[u]) { const v = SCPUB[u][k]; if (!v.c.length || canon(k) !== id) continue; const t = v.t || 0; if (!b || t < b.t || (t === b.t && u < b.u)) b = {u, t, c:v.c}; } }
+  return b;
+}
+// 這款要用的項目：自己有就用自己的，沒有就用朋友寫的
+const scCatsFor = gid => { const v = scOwn(gid) || scFrom(gid); return v ? [...v.c] : []; };
+// 現在用的是朋友寫的（自己還沒寫過這款）
+const scLent = gid => scOwn(gid) ? null : scFrom(gid);
 const scgLocal = () => { try { localStorage.setItem("scCats", JSON.stringify(SCG)); if (me) localStorage.setItem("scCatsU", me.uid); } catch {} };
 function scgSet(gid, zh, c){
   if (!gid || !okId(gid)) return; c = catsOK(c);
-  delete SCG[gid]; if (canon(gid) !== gid) delete SCG[canon(gid)];
-  if (c.length) SCG[gid] = {z:s0(zh, 60), c};
+  const old = scOwn(gid), has = old && old.c.length, pub = scFrom(gid);
+  const f = has ? (old.f && sameC(old.c, c) ? old.f : "") : pub && sameC(pub.c, c) ? pub.u : "";   // 帶入後沒改過的記下是誰寫的，不用再分享一份
+  scKeys(gid).forEach(k => delete SCG[k]);
+  if (c.length || pub) { SCG[gid] = {z:s0(zh, 60), c, t:has && !old.f ? old.t || 1 : Date.now()}; if (f) SCG[gid].f = f; }   // 1＝v176 以前寫的，沒有時間，算最早
   const k = Object.keys(SCG); k.slice(0, Math.max(0, k.length - 200)).forEach(x => delete SCG[x]);
   scgLocal(); scgSave();
 }
@@ -2386,13 +2406,33 @@ function scgFlush(){
   clearTimeout(scgT); if (!scgDirty) return; scgDirty = false; if (!me || !api || me.uid !== scgUid) return;
   api.commit([{t:"set", p:["users", me.uid, "games", "__sc"], data:{g:SCG, upd:Date.now()}}]).catch(err => { console.error(err); const w = dbWhy(err); if (w) toast(w); });
 }
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") scgFlush(); });
-window.addEventListener("pagehide", scgFlush);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") { scgFlush(); pushPub(); } });
+window.addEventListener("pagehide", () => { scgFlush(); pushPub(); });
+// 自己寫的項目同步給朋友：不含從朋友帶入沒改過的、清掉的、還沒存進記錄的自己新增遊戲（朋友選不到）。跟雲端上的一樣就不寫
+function scMine(){
+  const r = {}; for (const k in SCG) { const v = SCG[k]; if (!v.f && v.c.length && (!/^c-/.test(k) || mine[k] || shared[k])) r[k] = {z:v.z, c:v.c, t:v.t || 0}; }
+  return r;
+}
+const scKey = g => JSON.stringify(Object.keys(g).sort().map(k => [k, g[k].z, g[k].c, g[k].t || 0]));
+const canPub = () => me && SCMY && !loading() && !scgDirty && scgOK;
+function pushPub(){
+  clearTimeout(scpT); scpT = 0; if (!canPub()) return; const g = scMine(), was = SCMY; if (scKey(g) === scKey(was)) return;
+  SCMY = g; api.commit([{t:"set", p:["scitems", me.uid], data:{g, upd:Date.now()}}]).catch(e => { console.error(e); if (SCMY === g) SCMY = was; });
+}
+function syncPub(){ if (!canPub() || scpT || scKey(scMine()) === scKey(SCMY)) return; scpT = setTimeout(pushPub, 1500); }
+// 朋友寫的（或改的）讀到了：正在看的那款如果剛好沒有自己的，就換成朋友寫的
+function scPubFrom(o){
+  const had = SCPICK ? scCatsFor(SCPICK.id).length : 0, n = {};
+  for (const k in o) n[k] = scg0(o[k] && o[k].g); SCPUB = n; SCMY = (me && n[me.uid]) || {};
+  syncPub(); if (SCGE) return;
+  if (SCPICK && !had && scCatsFor(SCPICK.id).length) { scAutoMode(); paintSC(); } else paintSCGrp();
+}
 // 雲端的有變（換手機、另一個分頁改了）：自己還有沒存的修改先不蓋掉。雲端還沒有（以前只記在這台裝置上）就把這台的傳上去一次
 function scgFromCloud(v, cache){
+  if (!cache && v && v.g) scgOK = true;
   if (scgDirty && me && me.uid === scgUid) return;
   if (v && v.g && typeof v.g === "object") { const n = scg0(v.g); if (JSON.stringify(n) === JSON.stringify(SCG)) return; SCG = n; scgLocal(); if (!SCGE) paintSCGrp(); return; }
-  if (cache || scgMig) return; scgMig = true;
+  if (cache || scgMig) return; scgMig = scgOK = true;
   let lu = ""; try { lu = localStorage.getItem("scCatsU") || ""; } catch {}
   if (lu && me && lu !== me.uid) { SCG = {}; scgLocal(); if (!SCGE) paintSCGrp(); return; }   // 這台裝置上的是別的帳號的
   scgLocal(); if (Object.keys(SCG).length) scgSave();
@@ -2432,7 +2472,7 @@ function gpPicked(t){
   const c = t.closest("[data-gpc]"); if (c && c.dataset.gpc.trim()) return {id:"c-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), zh:c.dataset.gpc.trim(), bid:0, cn:true};
   return null;
 }
-// 設定裡「這款的計分項目」：選了之前計分過的遊戲，列出上次的項目（開始後直接套用）；沒計分過就照原本的方式。
+// 設定裡「這款的計分項目」：選了之前計分過的遊戲，列出上次的項目（開始後直接套用）；沒計分過但朋友寫過就列朋友寫的；都沒有就照原本的方式。
 // 也可以先寫好或修改（一次打好幾個用頓號分開）、改名、排順序、刪掉，改了就存
 let SCGE = false;   // 正在編輯
 const scgOpts = c => [...new Set([...scUsed(), ...IT_COMMON])].filter(x => !c.includes(x)).slice(0, 24);
@@ -2441,16 +2481,19 @@ const scModeSaved = () => { try { return localStorage.getItem("scMode") === "c" 
 function scAutoMode(){ SCMODE = SCPICK && scCatsFor(SCPICK.id).length ? "c" : scModeSaved(); }
 // 還沒選遊戲：列出計分過（或先寫好項目）的遊戲，點一下就選（還沒存進記錄的自己新增遊戲不列，存的時候找不到）
 function scgPicks(){
-  const L = Object.keys(SCG).reverse().map(id => ({id, zh:(mine[id] && mine[id].zh) || (shared[id] && shared[id].zh) || SCG[id].z, b:/^bgg-\d+$/.test(id) || BGG[id] ? bidOf(id) : 0}))
+  const L = Object.keys(SCG).filter(id => SCG[id].c.length).reverse().map(id => ({id, zh:(mine[id] && mine[id].zh) || (shared[id] && shared[id].zh) || SCG[id].z, b:/^bgg-\d+$/.test(id) || BGG[id] ? bidOf(id) : 0}))
     .filter(x => x.zh && (mine[x.id] || shared[x.id] || CATI[x.id] || COMM[x.id] || x.b)).slice(0, 12);
   return L.length ? `<p class="pl">計分過的遊戲 <span class="fine">點一下選，直接套用上次的項目</span></p><div class="tp spn">${L.map(x => `<button type="button" data-gpk="${esc(x.id)}" data-gpz="${esc(x.zh)}"${x.b ? ` data-gpb="${x.b}"` : ""}>${esc(x.zh)}</button>`).join("")}</div>` : "";
 }
+// 清掉自己的（空的那份），改回用朋友寫的
+function scLend(){ const g = SCPICK; if (!g || !scFrom(g.id)) return; scKeys(g.id).forEach(k => delete SCG[k]); scgLocal(); scgSave(); scAutoMode(); paintSC(); }
 function paintSCGrp(){
   const el = $("#scGrp"); if (!el) return;
   const g = SCPICK; if (!g) { SCGE = false; el.innerHTML = scgPicks(); return; }
-  const c = scCatsFor(g.id);
+  const c = scCatsFor(g.id), fr = scLent(g.id), pub = fr || scFrom(g.id), nm = pub ? esc(nameOf(pub.u)) : "";
   if (!SCGE) {
-    el.innerHTML = c.length ? `<div class="scg"><div class="scgh"><b>這款的計分項目</b><button type="button" class="lnk" data-scge>修改</button></div><div class="scgc">${c.map(x => `<span>${esc(x)}</span>`).join("")}</div><p class="fine">之前計分過，開始後直接套用。</p></div>`
+    el.innerHTML = c.length ? `<div class="scg"><div class="scgh"><b>這款的計分項目</b><button type="button" class="lnk" data-scge>修改</button></div><div class="scgc">${c.map(x => `<span>${esc(x)}</span>`).join("")}</div><p class="fine">${fr ? `${nm}寫的，開始後直接套用。你改的只會存成你自己的，不會動到${nm}的。` : "之前計分過，開始後直接套用。"}</p></div>`
+      : pub ? `<p class="fine scgno">已清掉，照原本的方式計分。<button type="button" class="lnk" data-scge>重新寫</button> <button type="button" class="lnk" data-sclend>用${nm}寫的</button></p>`
       : `<p class="fine scgno">這款還沒計分過，照原本的方式計分。<button type="button" class="lnk" data-scge>先寫好計分項目</button></p>`;
     return;
   }
@@ -2458,7 +2501,7 @@ function paintSCGrp(){
    <div id="scgL"></div>
    <div class="spin"><input id="scgI" maxlength="120" placeholder="例如：金錢、卡牌" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="新的計分項目"><button type="button" class="btn ghost" id="scgAdd">加入</button></div>
    <div id="scgO"></div>
-   <div class="row scgf"><span class="fine">改了就會存好，下次選這款直接套用</span><button type="button" class="btn sm" data-scgok>寫好了</button></div></div>`;
+   <div class="row scgf"><span class="fine">${fr ? `改了會存成你自己的，不會動到${nm}的` : "改了就會存好；還沒寫過這款的朋友也會用到"}</span><button type="button" class="btn sm" data-scgok>寫好了</button></div></div>`;
   scgParts();
 }
 // 只重畫項目清單和常用項目（打字的框不動，iPhone 的鍵盤才不會收起來）
@@ -2488,6 +2531,7 @@ function scgRename(inp){
 // 設定頁的點擊（寫計分項目）；有處理就回傳 true
 function scgClick(t){
   if (t.closest("[data-scge]")) { SCGE = true; paintSCGrp(); if (SCPICK && !scCatsFor(SCPICK.id).length) $("#scgI").focus(); return true; }
+  if (t.closest("[data-sclend]")) { scLend(); return true; }
   if (t.closest("[data-scgok]")) { const i = $("#scgI"); if (i && i.value.trim()) scgAdd(i.value, true); SCGE = false; scAutoMode(); paintSC(); return true; }
   if (t.closest("#scgAdd")) { const i = $("#scgI"); if (scgAdd(i.value)) i.value = ""; i.focus(); return true; }
   const p = t.closest("[data-scgp]"); if (p) { scgAdd(p.dataset.scgp); return true; }
@@ -2507,8 +2551,8 @@ function paintSC(){
   paintSCNow(); $("#scPick").innerHTML = gpHTML(SCPICK);
   document.querySelectorAll("[data-sclow]").forEach(b => b.setAttribute("aria-pressed", String((b.dataset.sclow === "1") === SCLOW)));
   document.querySelectorAll("[data-scmode]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.scmode === SCMODE)));
-  const has = SCPICK && scCatsFor(SCPICK.id).length;
-  $("#scMH").textContent = SCMODE === "c" ? (has ? "這款之前計分過，用「複雜」的人開始就套用上次的項目，各自填分數、自動加總。" : "每個人輸入各個項目（例如金錢、建築）的分數，最後自動加總。") : "點分數打開計算機，直接打總分或加減乘除。";
+  const has = SCPICK && scCatsFor(SCPICK.id).length, fr = has && scLent(SCPICK.id);
+  $("#scMH").textContent = SCMODE === "c" ? (has ? `${fr ? `這款${nameOf(fr.u)}寫過計分項目，用「複雜」的人開始就直接套用` : "這款之前計分過，用「複雜」的人開始就套用上次的項目"}，各自填分數、自動加總。` : "每個人輸入各個項目（例如金錢、建築）的分數，最後自動加總。") : "點分數打開計算機，直接打總分或加減乘除。";
   paintSCGrp(); paintSCNames();
 }
 function paintSCNames(){
@@ -2929,7 +2973,7 @@ scD.addEventListener("change", e => { const s = e.target.closest && e.target.clo
   const v = e.target.closest && e.target.closest("[data-ivu]"); if (v && SC && KP && KP.iv) { setU(SC.n[+v.dataset.ivu], v.value === "-" ? "" : v.value); ivPaint(); if (SC.end) renderSCB(); } });
 scD.addEventListener("cancel", e => { if (KP) { e.preventDefault(); kpClose(); } });
 scD.addEventListener("close", () => { kpClose(); wlOff(); paintSC(); });
-// 遊戲頁上的「計分」：直接到幫手的計分板，這款遊戲已經選好（計分過的會帶出上次的項目），確認玩家後按開始
+// 遊戲頁上的「計分」：直接到幫手的計分板，這款遊戲已經選好（計分過的會帶出上次的項目，沒計分過的帶出朋友寫的），確認玩家後按開始
 $("#edScore").addEventListener("click", () => {
   const id = cur; if (!id) return; const zh = (mine[id] && mine[id].zh) || (curIntro && curIntro.zh) || $("#f-zh").value.trim() || "";
   const bm = /^bgg-(\d+)$/.exec(id), known = mine[id] || shared[id] || CATI[id] || COMM[id];
@@ -3388,7 +3432,7 @@ function refresh0(){
   else renderList();
   if (ed.open && cur) renderCommBox(cur);
   if (ptD.open && PD && PD.mode === "v") ptPaint();
-  syncShelf();
+  syncShelf(); syncPub();
 }
 function route(){
   const h = location.hash.slice(1), was = view;
@@ -4870,7 +4914,7 @@ function ensureProfile(){
 function signedOut(){
   subs.forEach(u => { try { u(); } catch (e) {} }); subs = [];
   setMp(MP0); $("#mpBtn").disabled = true;
-  me = null; madeProfile = false; mine = {}; PTS = {}; INV = {}; PTF = null; if (ptD.open) ptD.close(); SHELF = {played:[], want:[]}; arr = null; SHELVES = {}; shelvesOK = shelvesErr = false; clearTimeout(shSyncT); reviews = {}; profiles = {}; shared = {}; COMM = {}; REV1 = []; C2B = {}; B2C = {}; SAME = {}; sharedOK = sharedErr = false; ready = {mine:false, rev:false}; online = false;
+  me = null; madeProfile = false; mine = {}; PTS = {}; INV = {}; PTF = null; if (ptD.open) ptD.close(); SHELF = {played:[], want:[]}; arr = null; SHELVES = {}; shelvesOK = shelvesErr = false; clearTimeout(shSyncT); clearTimeout(scpT); scpT = 0; SCPUB = {}; SCMY = null; scgOK = scgMig = false; reviews = {}; profiles = {}; shared = {}; COMM = {}; REV1 = []; C2B = {}; B2C = {}; SAME = {}; sharedOK = sharedErr = false; ready = {mine:false, rev:false}; online = false;
   document.querySelectorAll(".in-only").forEach(x => { x.hidden = true; });
   $("#gateBand").hidden = true; REQS = {}; MEMBERS = {}; INVITE = ""; PL = new Map(); GKEY = ""; $("#meBtn").classList.remove("dot"); $("#ac-gate").hidden = true; $("#ac-cg").hidden = true; $("#ac-gp").hidden = true;
   $("#authBand").hidden = false; $("#shelfBand").hidden = true; $("#view").innerHTML = ""; warn(""); setMode();
@@ -4936,6 +4980,7 @@ function startApp(u){
   subs.push(api.watchProfiles(o => { const n = {}; for (const k in o) n[k] = {name:s0(o[k] && o[k].name, 20), created:numv(o[k] && o[k].created) || 0, color:okColor(o[k] && o[k].color), bga:s0(o[k] && o[k].bga, 40).trim(), bgaId:okBgaId(o[k] && o[k].bgaId)}; profiles = n; ensureProfile(); { const mc = me && profiles[me.uid] && profiles[me.uid].color; if (mc) try { localStorage.setItem(MPKEY, mc); } catch (e) {} } $("#meN").textContent = myName(); $("#meI").textContent = first(myName()); setMp(myColor()); refresh(); }, err));
   subs.push(api.watchQ("invites", "to", u.uid, o => { invFrom(o); refresh(); }, e => { console.error(e); INV = {}; }));
   subs.push(api.watchColl("places", o => { setPL(o); buildComm(); refresh(); if (!plD.contains(document.activeElement) || !/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)) paintPL(); }, e => console.error(e)));
+  subs.push(api.watchColl("scitems", scPubFrom, e => { console.error(e); SCPUB = {}; SCMY = null; }));   // 大家寫的計分項目；讀不到就只用自己的
   subs.push(api.watchColl("shelves", o => { const n = {}; for (const k in o) n[k] = normShelf(o[k]); SHELVES = n; shelvesOK = true; shelvesErr = false;
     const mf = spfByKey(n[u.uid] && n[u.uid].font); if (mf && mf !== SPF) setMyFont(mf);   // 帳號上存的字體（別的裝置選的）優先
     refresh(); }, e => { console.error(e); shelvesOK = false; shelvesErr = true; refresh(); }));

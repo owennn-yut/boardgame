@@ -506,7 +506,7 @@ body[data-view=tools] .srch{display:none}
 .gpk{display:flex;align-items:center;gap:10px;margin-top:8px;padding:4px 6px 4px 14px;border-radius:12px;background:var(--soft)}.gpk b{flex:1 1 auto;min-width:0;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gpk .lnk{flex:none;padding:0 8px}
 .scg{margin-top:10px;padding:10px 12px 12px 14px;border:1px solid var(--line);border-radius:14px}
 .scgh{display:flex;align-items:center;gap:10px;min-height:34px}.scgh b{flex:1 1 auto;min-width:0;font-size:15px}.scgh .fine{flex:none}.scgh .lnk{flex:none;min-height:34px;padding:0 4px}.scgh .btn{flex:none}
-.scg>p.fine{margin:6px 0 0}.scgno{margin:8px 2px 0}.scgno .lnk{margin-left:2px;padding:6px 0;min-height:0;font-size:inherit}.scgc{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.scgc span{padding:4px 12px;border-radius:14px;background:var(--soft);font-size:14px;overflow-wrap:anywhere}
+.scg>p.fine{margin:6px 0 0}.scgno{margin:8px 2px 0}.scgno .lnk{margin-left:2px;padding:6px 0;min-height:0;font-size:inherit}.scgno .lnk+.lnk{margin-left:12px}.scgc{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.scgc span{padding:4px 12px;border-radius:14px;background:var(--soft);font-size:14px;overflow-wrap:anywhere}
 .scgl{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}.scgl li{display:flex;align-items:center;gap:5px}
 .scgi{flex:none;width:20px;text-align:center;color:var(--mute);font:600 13px Rubik,sans-serif}
 .scgl input{flex:1 1 auto;min-width:0;min-height:42px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font-size:16px}
@@ -1069,7 +1069,8 @@ button.h2a{background:none;border:0;padding:0;cursor:pointer}
     <li><b>選遊戲：</b>打中文或英文名稱搜尋，會先列你記錄過的，再列遊戲庫裡的（BGG 前 10000 名和大家新增的），第一次玩的新遊戲也選得到。BGG 上找不到的，按「＋ 自己新增」就好。</li>
     <li><b>簡易（打總分）：</b>每個人一張顏色卡片，點大大的分數會打開計算機。直接打數字就是新的總分；先按 ＋ − × ÷ 就從目前的分數接著算（例如按 ＋12 就是加 12 分）。也可以打 3×5＋2 這種算式，會先乘除後加減，÷ 會無條件捨去（跟大部分桌遊一樣）。按「完成」寫進去；結束時要一個一個打總分，按計算機最上面那列的「下一個人」就會換下一個人。卡片上會列出最近幾次的變化，目前領先的人有黃色的「領先」。</li>
     <li><b>複雜（分項目加總）：</b>按卡片上的「＋ 加項目」加上計分項目：常用的（金錢、卡牌、建築…，加上你打過的）點一下就勾選，可以一次勾好幾個，沒有的再自己打，每一項點右邊的格子用計算機輸入分數，總分自動加起來。按「下一項」一路往下打，最後一項可以按「＋ 加一項」接著加。點項目名稱可以改名或刪掉（有分數的項目要按兩次才會刪）。項目是大家共用的：用複雜計分的人都有這些項目，各填各的分數。</li>
-    <li><b>計分過的遊戲直接套用：</b>有選玩什麼的話，這款用過的項目會記在你的帳號裡（換手機也在）。下次選同一款，「玩什麼」下面會列出這款的計分項目，計分方式也會直接換成「複雜」，開始後每個人就有這些項目；沒計分過的遊戲照原本的方式。按「修改」可以改名、排順序、刪掉或加項目（一次加好幾個可以用頓號分開），還沒計分過的也可以按「先寫好計分項目」先寫。還沒選遊戲時，「玩什麼」下面會列出計分過的遊戲，點一下就選好。</li>
+    <li><b>計分過的遊戲直接套用：</b>有選玩什麼的話，這款用過的項目會記在你的帳號裡（換手機也在）。下次選同一款，「玩什麼」下面會列出這款的計分項目，計分方式也會直接換成「複雜」，開始後每個人就有這些項目。按「修改」可以改名、排順序、刪掉或加項目（一次加好幾個可以用頓號分開），還沒計分過的也可以按「先寫好計分項目」先寫。還沒選遊戲時，「玩什麼」下面會列出計分過的遊戲，點一下就選好。</li>
+    <li><b>計分項目大家共用：</b>你還沒計分過、但朋友寫過項目的遊戲，選了就直接帶入朋友寫的，下面會寫是誰寫的（好幾個人寫過就用最早寫的那份）。計分完或改過之後就存成你自己的一份，之後各改各的，不會動到別人的；你寫的，朋友第一次計分那款時也會帶入。自己寫過的遊戲一直用自己的，全部刪掉的話可以按「用某某寫的」換回來。朋友只看得到項目名稱，看不到分數和跟誰玩。都沒有人寫過的遊戲照原本的方式。</li>
     <li><b>中途加人、拿掉人：</b>計分中按所有卡片最下面的「＋ 加人・拿掉人」，可以加後來才來的人（點名單裡的名字或自己打），也可以拿掉不玩的人，其他人的分數都還在，不用重來。拿掉已經有分數的人要按兩次。</li>
     <li><b>事後補記（沒記到、排名）：</b>每張卡片的分數下面有兩個按鈕：左邊「沒記到」是不記得這個人的分數，分數會變成「?」，不會當成 0 分；右邊「排名」可以直接選第幾名。結束時，選了排名的人照你選的名次，有分數又沒選排名的人照分數填進其他名次，沒記到又沒選排名的排最後、不算名次。紀錄欄也會寫「沒記到」和「第幾名」。之後補打分數，「沒記到」會自動取消。</li>
     <li><b>同一場可以混用：</b>每張卡片上都有「簡易／複雜」可以自己換，例如幫對手只打總分，自己分項目算。換過去再換回來，原本的分數都還在。</li>
@@ -1140,6 +1141,7 @@ button.h2a{background:none;border:0;padding:0;cursor:pointer}
     <tr><td>「哪裡玩得到」記的桌遊店</td><td>朋友</td></tr>
     <tr><td>管理者整理過的桌遊店名字、填的店家資訊</td><td>朋友（只有管理者能改，不會改到你的記錄）</td></tr>
     <tr><td>有沒有標「已購買」</td><td>朋友</td></tr>
+    <tr><td>計分板每款遊戲的計分項目（只有項目名稱）</td><td>朋友（改不到你的）</td></tr>
     <tr><td>自己新增的遊戲資料</td><td>朋友，而且大家都能修改</td></tr>
     <tr><td>遊玩記錄的日期、個人地點</td><td>只有你</td></tr>
     <tr><td>遊玩記錄裡的紀錄（分數、角色、策略）</td><td>只有你</td></tr>
@@ -1307,6 +1309,6 @@ button.h2a{background:none;border:0;padding:0;cursor:pointer}
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
-<script type="module" src="app.js?v=175"></script>
+<script type="module" src="app.js?v=176"></script>
 </body>
 </html>
