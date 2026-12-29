@@ -49,6 +49,13 @@ def _png(w=200, h=280, rgb=(150, 90, 60)):
 COVER = _png()
 
 
+# iPhone 點到字小於 16px 的輸入框會自動把整頁放大，之後就能左右滑（v175 使用者回報）；開過的每個輸入框和選單都檢查，太小就算頁面錯誤
+SMALL = """(() => { const seen = new Set(), scan = () => { for (const e of document.querySelectorAll('input,select,textarea,[contenteditable]')) {
+  if (/^(radio|checkbox|file|range|color|hidden|button|submit)$/.test(e.type)) continue; const f = parseFloat(getComputedStyle(e).fontSize); if (!(f < 16)) continue;
+  const n = (e.id ? '#' + e.id : e.tagName.toLowerCase() + '.' + e.className) + ' in #' + ((e.parentElement && e.parentElement.closest('[id]') || {}).id || '') + ' ' + f + 'px'; if (!seen.has(n)) { seen.add(n); console.error('輸入框字太小：' + n); } } };
+  document.addEventListener('focusin', scan, true); setInterval(scan, 300); })()"""
+
+
 def page(browser, width=390, height=844, flags="window.__SEED=1", errors=None):
     """開一個手機大小的分頁，先注入開關和假 Firebase。errors 會收到頁面錯誤。"""
     ctx = browser.new_context(viewport={"width": width, "height": height}, device_scale_factor=2, has_touch=True, is_mobile=width < 700)
@@ -59,6 +66,8 @@ def page(browser, width=390, height=844, flags="window.__SEED=1", errors=None):
     if flags:
         ctx.add_init_script(flags)
     ctx.add_init_script(path=str(MOCK))
+    if width < 700:
+        ctx.add_init_script(SMALL)
     pg = ctx.new_page()
     if errors is not None:
         pg.on("pageerror", lambda e: errors.append(str(e)))

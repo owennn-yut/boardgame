@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "174";
+const APP_VERSION = "175";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -62,7 +62,7 @@ function bgaIdFrom(s){ s = String(s || "").trim(); if (!s) return ""; if (/^\d{1
   const m = s.match(/boardgamearena\.com\/player\/?\?(?:[^#\s]*&)?id=(\d{1,12})(?!\d)/i); return m ? m[1] : null; }
 async function copyText(t){
   try { await navigator.clipboard.writeText(t); return true; }
-  catch (e) { const a = document.createElement("textarea"); a.value = t; a.setAttribute("readonly", ""); a.style.cssText = "position:fixed;top:0;left:0;opacity:0";
+  catch (e) { const a = document.createElement("textarea"); a.value = t; a.setAttribute("readonly", ""); a.style.cssText = "position:fixed;top:0;left:0;opacity:0;font-size:16px";
     document.body.appendChild(a); a.select(); a.setSelectionRange(0, t.length); let ok = false; try { ok = document.execCommand("copy"); } catch (x) {} a.remove(); return ok; }
 }
 const inkOn = c => { const n = parseInt(c.slice(1), 16), r = n >> 16, g = n >> 8 & 255, b = n & 255; return (r*299 + g*587 + b*114) / 1000 > 160 ? "#1a1a1a" : "#fff"; };

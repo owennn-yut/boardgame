@@ -52,7 +52,7 @@ def part_rec(br, url):
     ck(len(c) == 4 and "卡卡城" in c[0] and "殖民火星、強國爭壩" in c[0], "同一天同一個地點的自動排成一場，新的在前面", c)
     ck(pg.locator(".ptm").all_inner_texts()[0].startswith("2026 年 11 月"), "照月份分段", pg.locator(".ptm").all_inner_texts())
     ck("沒填日期" in pg.inner_text("#ptB .pfx"), "沒日期的不排進時間軸，但有說明", pg.inner_text("#ptB .pfx"))
-    ck(snap(pg) == before, "只是看，不會改到資料")
+    now = snap(pg); ck(now == before, "只是看，不會改到資料", "" if now == before else [(k, before.get(k), now.get(k)) for k in {**before, **now} if before.get(k) != now.get(k)])
 
     # ---- 補上跟誰玩 ----
     pg.click("#ptB .ptc >> nth=0"); pg.wait_for_timeout(300)
