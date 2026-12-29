@@ -9,6 +9,7 @@
 //   window.__FSHELF = 1    小美多玩過幾款、書櫃有自己排的順序（測朋友的書櫃）
 //   window.__SHOPS = 1     朋友把同一家店打成「卡卡城／卡卡城桌遊／KKC」，還有一家「asdf」（測管理者整理桌遊店）
 //   window.__MEET = 1      幾款遊戲有每場紀錄（日期、地點），會自動排成聚會（測聚會）
+//   window.__INV = 1      小美送來一場強國爭壩的計分（invites/iv1，跟阿肯和「路人甲」一起玩，昨天；__INVD 改日期），測收到的邀請
 //   window.__BGA = 1       小美填了 BGA 帳號和個人頁、阿肯只填名稱（很長）（測朋友的 BGA 帳號）
 // 讀資料：await window.BGB_MOCK.get('users','u-me','games','orloj')
 window.BGB_MOCK = (() => {
@@ -41,6 +42,7 @@ window.BGB_MOCK = (() => {
     store['reviews/codenames__u-ken'] = {gameId: 'codenames', uid: 'u-ken', zh: '機密代號', en: 'Codenames', rating: 3.5, note: '', tags: [], played: true, want: false, upd: now - 8000, shops: [{n: '卡卡城桌遊', c: 1}, {n: 'asdf', c: 1}], has: ['KKC']};
     store['reviews/barrage__u-amy'].shops = [{n: '貓頭鷹桌遊', c: 3}];
   }
+  if (window.__INV) store['invites/iv1'] = {by: 'u-amy', to: window.__UID || 'u-me', at: now - 60000, d: window.__INVD || new Date(now - 86400000).toLocaleDateString('sv'), g: 'barrage', zh: '強國爭壩', m: '計分：小美 120（贏）、測試者 98、阿肯 90、路人甲 沒記到', who: [{n: '小美', u: 'u-amy'}, {n: '阿肯', u: 'u-ken'}, {n: '路人甲'}]};
   if (window.__BGA) {
     Object.assign(store['profiles/u-amy'], {bga: 'amy_meeple', bgaId: '84467469'});
     Object.assign(store['profiles/u-ken'], {bga: 'KenTheVeryLongBoardGamerName_TW2026'});
@@ -76,6 +78,7 @@ window.BGB_MOCK = (() => {
     async signOut() { user = null; authCb(null); }, async reset() {},
     watchMine: (uid, cb) => watch('users/' + uid + '/games', cb), watchReviews: cb => watch('reviews', cb),
     watchProfiles: cb => watch('profiles', cb), watchGames: cb => watch('games', cb), watchColl: (n, cb) => watch(n, cb),
+    watchQ: (n, f, v, cb) => watch(n, o => { const r = {}; for (const k in o) if (o[k][f] === v) r[k] = o[k]; cb(r, false); }),
     async get(...p) { const k = p.join('/'); return store[k] ? JSON.parse(JSON.stringify(store[k])) : null; },
     async saveProfile(uid, o) {   // 跟 firestore.rules 的 profiles 一樣檢查
       const bad = !user || uid !== user.uid || Object.keys(o).some(k => !['name', 'created', 'upd', 'color', 'bga', 'bgaId'].includes(k))
@@ -103,6 +106,14 @@ window.BGB_MOCK = (() => {
           if (!adm && old && [...(old.fix || []), 'fix'].some(k => !same(k))) perm();
         }
         if (p.startsWith('shelves/') && p !== 'shelves/' + user.uid) perm();
+        // invites（計分邀請）：跟 firestore.rules 一樣，只能用自己的帳號送、不能送給自己、收的人要有暱稱；不能改；送的人或收的人可以刪
+        if (p.startsWith('invites/')) {
+          const d = o.data, old = store[p];
+          if (o.t === 'set' && (old || Object.keys(d).some(k => !['by', 'to', 'at', 'd', 'g', 'zh', 'bid', 'm', 'who'].includes(k)) || d.by !== user.uid || typeof d.to !== 'string' || d.to === user.uid || !store['profiles/' + d.to]
+            || typeof d.at !== 'number' || !/^\d{4}-\d{2}-\d{2}$/.test(d.d) || typeof d.g !== 'string' || !d.g || d.g.length > 80 || typeof d.zh !== 'string' || d.zh.length > 200
+            || ('bid' in d && typeof d.bid !== 'number') || typeof d.m !== 'string' || d.m.length > 300 || !Array.isArray(d.who) || d.who.length > 20)) perm();
+          if (o.t === 'del' && (!old || (old.by !== user.uid && old.to !== user.uid))) perm();
+        }
         if (p.startsWith('members/') && !adm && (o.t !== 'set' || p !== 'members/' + user.uid || !store['config/invite'] || o.data.code !== store['config/invite'].code)) perm();
       }
       for (const o of ops) { const p = o.p.join('/'); if (o.t === 'set') store[p] = JSON.parse(JSON.stringify(o.data)); else delete store[p]; }

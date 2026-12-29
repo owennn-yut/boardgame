@@ -529,6 +529,12 @@ body[data-view=tools] .srch{display:none}
 #scB .scrk{flex:none;width:auto;height:32px;min-height:0;max-width:96px;margin:0;padding:0 4px 0 8px;border:1.5px solid color-mix(in srgb,var(--c) 45%,var(--line));border-radius:10px;background:var(--card);color:var(--ink);font:600 16px "Noto Sans TC",sans-serif}
 .scpl{display:block;width:100%;min-height:46px;margin:2px 0 8px;border:1.5px dashed var(--line);border-radius:14px;background:none;color:var(--ink);font-size:15px;font-weight:700;cursor:pointer}
 .pll{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}.pll li{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 4px 0 12px;border-radius:12px;background:color-mix(in srgb,var(--c) 14%,var(--soft))}
+/* 計分完送給朋友（invites）：結束畫面的按鈕、選朋友的面板、總覽的「朋友送來的計分」 */
+.scinv{display:grid;gap:6px;margin-top:16px;padding:12px 14px;border:1px dashed var(--line);border-radius:14px}.scinv .btn{width:100%}.scinv .fine{margin:0}
+.ivl li{padding-right:6px}.ivs{flex:0 1 52%;min-width:0;height:36px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);padding:0 6px;font:500 16px "Noto Sans TC",sans-serif}.pll.ivl small{max-width:52%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ivpn .ivc{display:grid;gap:8px;margin-top:12px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.ivh{display:flex;align-items:center;gap:10px;margin:0;line-height:1.45;overflow-wrap:anywhere}.ivh .av{grid-row:auto;flex:none;width:36px;height:36px;font-size:15px}.ivh span{min-width:0}.ivh b{margin:0 3px}
+.ivm{margin:0;padding:8px 10px;border-radius:8px;background:var(--soft);font-size:14px;line-height:1.5;white-space:pre-line;overflow-wrap:anywhere}.ivhd{margin:0}.ivb{justify-content:flex-end;gap:8px}
 .pll i{flex:none;width:14px;height:14px;border-radius:50%;background:var(--c)}.pll span{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}.pll small{flex:none;color:var(--mute);font:600 14px Rubik,"Noto Sans TC",sans-serif}.pll .lnk{flex:none;min-height:40px;padding:0 8px}
 .kpnx{flex:none;height:36px;margin:0 auto;padding:0 14px;border:0;border-radius:18px;background:var(--red);color:#fff;font-size:15px;font-weight:700;white-space:nowrap;cursor:pointer;touch-action:manipulation}.kpnx+span{margin-left:0!important}
 #edScore{flex:none;margin-left:auto}
@@ -1068,6 +1074,7 @@ button.h2a{background:none;border:0;padding:0;cursor:pointer}
     <li><b>復原：</b>按錯了按右上角「復原」，會一步一步退回去。</li>
     <li><b>不怕中斷：</b>分數記在這台裝置上，按 × 收起、切到別的 App 或重新整理都不會不見，回到幫手按「繼續」就好。計分中螢幕不會自動變暗。</li>
     <li><b>結束：</b>按「結束計分」看排名。按「存進聚會」會帶入今天的日期、一起玩的人、這款遊戲和每個人的分數（用複雜計分的人，字數放得下的話還會寫每一項），選好地點（可以不選）後按「儲存」就好。今天已經有一場聚會的話會直接加進去，想分開就按「分開記成另一場」。只想記這款遊戲，按「只存這款遊戲」，會打開那款遊戲並新增一筆今天的遊玩。分數只有你看得到。也可以按「分享結果」傳到 LINE。</li>
+    <li><b>送給一起玩的朋友：</b>結束後按「送給一起玩的朋友」，有在用桌遊吧的人會收到這場的分數。一開始從名單點網站上的朋友加入的，已經對好是誰；自己打的名字，在這裡選一下是哪位朋友（選「不是網站上的人」就不送），下次同一個名字就記得。朋友打開網站，會在總覽最上面看到「朋友送來的計分」：按「加入我的紀錄」會帶入那天的日期、一起玩的人、這款遊戲和分數，選好地點後按「儲存」才會存進他的紀錄；那天已經記過這款的話，分數會寫進那一場，不會多算一場。不想要就按「略過」。邀請只有送的人和收的人看得到。</li>
    </ul>
   </section>
 
@@ -1295,6 +1302,6 @@ button.h2a{background:none;border:0;padding:0;cursor:pointer}
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
-<script type="module" src="app.js?v=165"></script>
+<script type="module" src="app.js?v=166"></script>
 </body>
 </html>
