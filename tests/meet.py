@@ -160,7 +160,9 @@ def part_rec(br, url):
     pg.click("[data-ptf0]")
 
     # ---- 遊戲頁 ----
-    go(pg, "played"); pg.click("#grid [data-open='terraforming-mars']"); pg.wait_for_timeout(500)
+    go(pg, "played"); L = pg.locator("#grid .card").all_inner_texts()
+    ck(any("玩過 · 最近 2026/11/20 在卡卡城" in x for x in L) and not any(" 場" in x for x in L), "遊戲清單的卡片不寫玩過幾場，最近日期和地點還在", L)
+    pg.click("#grid [data-open='terraforming-mars']"); pg.wait_for_timeout(500)
     t = pg.inner_text(".pthi")
     ck("小美美" in t and "表弟" in t and "卡卡城" in t, "遊戲頁：跟誰玩過、在哪裡玩過", t)
     row = pg.locator("#logList .ptr").first

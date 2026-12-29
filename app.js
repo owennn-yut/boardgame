@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "168";
+const APP_VERSION = "169";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -78,7 +78,7 @@ const wl = w => w == null ? "" : w < 2 ? "輕度" : w < 3 ? "中度" : w < 3.7 ?
 const first = s => [...String(s || "?")][0];
 // 場數：一筆遊玩算一場，沒有另外填的場數（v167 使用者要拿掉；以前一筆填好幾場、填 n 的，讀進來就當一場，見 log0）
 const pc = g => g.played ? Math.max(1, g.plays || 0) : 0;
-// 總數一律用「款」；場數只在那一款有遊玩記錄時顯示
+// 總數一律用「款」；場數只寫在遊戲頁和地點分頁，遊戲清單的卡片不寫（v169 使用者要拿掉）
 const playedTxt = g => "玩過" + (g.log && g.log.length ? " " + g.log.length + " 場" : "");
 const okId = id => typeof id === "string" && /^[A-Za-z0-9_\-~:@+][A-Za-z0-9_\-.~:@+]{0,119}$/.test(id) && !id.includes("__");
 const catalog = CAT.map(r => ({id:slug(r[1]), zh:r[0], en:r[1]}));
@@ -620,7 +620,7 @@ function stat(g){
   const a = [];
   const lp = g.log && g.log.length ? g.log[0] : null, wh = lp ? placeText(lp) : "";
   const ww = g.want ? [...(g.avail || []).map(availText), ...ownersOf(g.id).map(n => n + "有")].filter((x, i, arr) => arr.indexOf(x) === i) : [];
-  if (g.played) a.push(`<b>${playedTxt(g)}</b>${g.last ? " · 最近 "+esc(fmtD(g.last)) : ""}${wh ? " 在" + esc(wh) : ""}${g.want ? " · 想再玩" + (ww.length ? "（" + esc(ww.join("、")) + "）" : "") : ""}`);
+  if (g.played) a.push(`<b>玩過</b>${g.last ? " · 最近 "+esc(fmtD(g.last)) : ""}${wh ? " 在" + esc(wh) : ""}${g.want ? " · 想再玩" + (ww.length ? "（" + esc(ww.join("、")) + "）" : "") : ""}`);
   else if (g.want) a.push("<b>想玩</b>" + (ww.length ? " · " + esc(ww.join("、")) : ""));
   else if (g.avail && g.avail.length) a.push("<b>玩得到</b> · " + esc([...new Set(g.avail.map(availText))].join("、")));
   if (g.own === "owned") a.push(`<b>已購</b>${g.price != null ? " "+nt(g.price) : ""}${g.shop ? " · "+esc(g.shop) : ""}${g.bought ? " · "+esc(fmtD(g.bought)) : ""}${g.played ? "" : " · 還沒玩過"}`);
