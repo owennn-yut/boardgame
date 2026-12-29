@@ -593,6 +593,31 @@ with server() as url, sync_playwright() as p:
     ck(shelf().get("open") is True and shelf().get("played") == order(), "再打勾就重新開放")
     pg.context.close()
 
+    # 書背一出現就是正確高度（v165 使用者回報「奧拉帕221b 每次打開都彈一下突然長高」）：管理者改過遊戲時間的遊戲，
+    # 遊戲庫（games）比我的記錄晚到時，不能先照 BGG 的時間畫矮的再變高；讀不到遊戲庫時照 BGG 的畫，不會一直載入中
+    LATE = """(() => { const M = window.BGB_MOCK, S = M._store, now = Date.now(), G = M.watchGames;
+      for (const u of ['u-me', 'u-amy']) S['users/' + u + '/games/orapa-221b'] = {zh: '奧拉帕221b', en: 'Orapa 221b', tags: [], played: true, plays: 1, last: '2026-12-20', want: false, rating: 4, note: '', own: '', added: now, upd: now, cover: ''};
+      S['reviews/orapa-221b__u-amy'] = {gameId: 'orapa-221b', uid: 'u-amy', zh: '奧拉帕221b', en: '', rating: 4, note: '', tags: [], played: true, want: false, upd: now};
+      S['games/orapa-221b'] = {zh: '奧拉帕221b', en: 'Orapa 221b', time: 60, wt: 2, fix: ['time', 'wt'], by: 'u-me', eby: 'u-me', eupd: now};
+      if (S['shelves/u-amy']) S['shelves/u-amy'].played.unshift('orapa-221b');
+      M.watchGames = (cb, err) => { if (window.__NOGAMES) { setTimeout(() => err(Object.assign(new Error('x'), {code: 'unavailable'})), 300); return () => {}; }
+        let first = true; return G(o => first ? setTimeout(() => { first = false; cb(o); }, 500) : cb(o)); };
+      window.__H = []; const tick = () => { const b = document.querySelector('.rshelf [aria-label^="奧拉帕221b"]'), r = b && b.getBoundingClientRect(), v = r && r.height ? Math.round(r.height) + 'x' + Math.round(r.width) : '';
+        if (v && v !== window.__H[window.__H.length - 1]) window.__H.push(v); requestAnimationFrame(tick); }; tick(); })()"""
+    for w in (375, 390, 402, 430):
+        pg = page(br, w, errors=errs); pg.context.add_init_script(LATE)
+        sign_in(pg, url); pg.wait_for_timeout(2600)
+        ck(pg.evaluate("window.__H") == ["175x37"], f"遊戲庫晚到時，書背一出現就是正確高度（{w}）", pg.evaluate("window.__H"))
+        pg.context.close()
+    pg = page(br, flags="window.__SEED=1;window.__FSHELF=1", errors=errs); pg.context.add_init_script(LATE)
+    sign_in(pg, url, "fs/u-amy"); pg.wait_for_timeout(1500)
+    ck(set(pg.evaluate("window.__H")) == {"175x37"}, "直接打開朋友的書櫃也一樣", pg.evaluate("window.__H"))
+    pg.context.close()
+    pg = page(br, flags="window.__SEED=1;window.__NOGAMES=1"); pg.context.add_init_script(LATE)
+    sign_in(pg, url); pg.wait_for_timeout(600)
+    ck(pg.evaluate("window.__H") == ["162x40"], "讀不到遊戲庫時照 BGG 的時間畫，不會一直載入中", pg.evaluate("window.__H"))
+    pg.context.close()
+
     # BGG 補資料排隊中：寫實際的 1–2 小時（GitHub 排程常延後）；管理者多一個「到 GitHub 立刻補」，一般人沒有；四種手機寬都不超出
     for w in (375, 390, 402, 430):
         for adm in (True, False):
