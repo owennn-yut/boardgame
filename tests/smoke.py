@@ -294,6 +294,43 @@ with server() as url, sync_playwright() as p:
     pg.click("#edF button[type=submit]"); pg.wait_for_timeout(600)
     ck(pg.evaluate("localStorage.getItem('scoreNow')") is None, "自己新增的遊戲存好後計分完成")
 
+    # 從遊戲頁直接計分；「下一個人」在最上面；計分中加人、拿掉人；事後補記：沒記到、自己選排名
+    pg.evaluate("location.hash='all'"); pg.wait_for_timeout(300)
+    pg.click("#grid [data-open='barrage']"); pg.wait_for_timeout(500)
+    ck(pg.is_visible("#edScore"), "遊戲頁上有「計分」")
+    pg.click("#edScore"); pg.wait_for_timeout(700)
+    ck(pg.evaluate("location.hash") == "#tools" and pg.locator("#tSC").is_visible() and "強國爭壩" in pg.inner_text("#scPick") and not pg.evaluate("document.getElementById('ed').open"),
+       "按「計分」到計分板，這款遊戲已經選好", pg.inner_text("#scPick").replace("\n", " "))
+    pg.click("[data-scmode='s']"); pg.click("#scGo"); pg.wait_for_timeout(300)
+    n3 = pg.evaluate("JSON.parse(localStorage.getItem('scoreNow')).n")
+    pg.click(".scp[data-i='0'] .scv"); pg.wait_for_timeout(100)
+    ck(pg.locator("#kp .kph #kpNx").count() == 1 and pg.locator("#kp .kpf #kpNx").count() == 0, "計算機的「下一個人」在最上面那列（名字和分數變化中間）")
+    keys("30"); pg.click("#kpOk"); pg.wait_for_timeout(100)
+    pg.click("#scPl"); pg.wait_for_timeout(200)
+    pg.fill("#plI", "後來的"); pg.press("#plI", "Enter"); pg.wait_for_timeout(100)
+    ck(pg.locator("#scB .scp").count() == len(n3) + 1 and vals()[0] == "30" and pg.evaluate("JSON.parse(localStorage.getItem('spNames'))")[-1] == "後來的",
+       "計分中加人，其他人的分數留著，名單也加上", vals())
+    pg.click("#kp [data-plx='0']"); pg.wait_for_timeout(100)
+    ck("確定" in pg.inner_text("#kp [data-plx='0']") and pg.locator("#scB .scp").count() == len(n3) + 1, "拿掉有分數的人要按兩次")
+    pg.click("#kp [data-plx='0']"); pg.wait_for_timeout(100); pg.click("#kp [data-kpx]")
+    ck(pg.locator("#scB .scp").count() == len(n3) and "30" not in vals(), "拿掉的人分數一起拿掉", vals())
+    nm = pg.evaluate("JSON.parse(localStorage.getItem('scoreNow')).n")
+    pg.click(".scp[data-i='0'] .scv"); keys("12"); pg.click("#kpOk"); pg.wait_for_timeout(100)
+    pg.click(".scp[data-i='1'] [data-scx]"); pg.select_option(".scp[data-i='1'] [data-scrk]", "1")
+    pg.click(".scp[data-i='2'] [data-scx]"); pg.wait_for_timeout(100)
+    ck(vals() == ["12", "?", "?"] and pg.get_attribute(".scp[data-i='1'] [data-scx]", "aria-pressed") == "true", "沒記到的人分數顯示「?」", vals())
+    pg.click(".scp[data-i='2'] .scv"); keys("5"); pg.click("#kpOk"); pg.wait_for_timeout(100)
+    ck(vals()[2] == "5" and pg.get_attribute(".scp[data-i='2'] [data-scx]", "aria-pressed") == "false", "打了分數就不是「沒記到」")
+    pg.click(".scp[data-i='2'] [data-scx]"); pg.click("#scEnd"); pg.wait_for_timeout(200)
+    rows = pg.eval_on_selector_all("#scB .scr li", "e => e.map(x => x.textContent.replace(/\\s+/g, ''))")
+    ck(rows == [f"1{nm[1]}贏沒記到", f"2{nm[0]}12", f"–{nm[2]}沒記到"], "名次：選了排名的照選的，有分數的填進其他名次，沒記到又沒選的排最後", rows)
+    pg.click("#scSave"); pg.wait_for_timeout(600)
+    memo = pg.input_value("#logList .lr >> nth=0 >> .lm")
+    ck(memo == f"計分：{nm[1]} 沒記到（贏）、{nm[0]} 12（第2名）、{nm[2]} 沒記到", "紀錄欄寫出名次和沒記到", memo)
+    pg.click("#ed .df [data-close]"); pg.wait_for_timeout(300)
+    pg.click("[data-scopen]"); pg.wait_for_timeout(200); pg.click("#scDone"); pg.click("#scDone"); pg.wait_for_timeout(200)
+    pg.click("#scPick [data-gpx]"); pg.wait_for_timeout(100)
+
     # 每款遊戲的計分項目：設定裡直接寫（一次打好幾個、常用的點一下、改名、排順序、刪掉），存在帳號裡（users/{uid}/games/__sc）；
     # 選了有寫的遊戲，計分方式自動換成複雜、開始就帶出來；沒有項目的那場不會把寫好的清掉；另一台手機改了這裡也跟著變
     pg.evaluate("location.hash='tools'"); pg.wait_for_timeout(300); pg.click("[data-tool='sc']"); pg.click("[data-scmode='s']"); pg.wait_for_timeout(100)
