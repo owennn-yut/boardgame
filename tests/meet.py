@@ -1,6 +1,6 @@
 """聚會紀錄的測試：python3 tests/meet.py（需要 Python 的 playwright）。
 自動排成一場、補上跟誰玩、時間軸、玩伴、地點次數、新增（沒記錄過的遊戲、想玩的、自己新增的）、改日期地點、拿掉遊戲還原、
-刪除和復原、遊戲頁鎖住日期地點、計分板存進聚會、有計分的自動帶入跟誰玩，和 375–430 寬的版面。"""
+刪除和復原、遊戲頁鎖住日期地點、計分板存進聚會、有計分的自動帶入跟誰玩、遊戲頁直接標跟誰玩，和 375–430 寬的版面。"""
 import re, sys
 from playwright.sync_api import sync_playwright
 from helpers import server, launch, page, sign_in, Check, fan_out
@@ -251,6 +251,57 @@ def part_auto(br, url):
     pg.context.close()
 
 
+def part_game(br, url):
+    """遊戲頁的遊玩記錄直接標跟誰玩：存檔變成聚會，同一天同一個地點已經有的加進去；沒選人的照原本的方式。"""
+    pg = page(br, 390, flags=FL, errors=errs); sign_in(pg, url, "played"); pg.set_default_timeout(6000)
+    submit = lambda: (pg.click("#edF [type=submit]"), pg.wait_for_timeout(600))
+    pick = lambda n, v: pg.click(f"#ed label:has([name={n}][value={v}])")
+    def open_game(id):
+        pg.evaluate("location.hash='all'"); pg.wait_for_timeout(300); pg.click(f"#grid [data-open='{id}']"); pg.wait_for_timeout(400)
+    def place(row, name):
+        row.locator("select.lp").select_option("new"); pg.wait_for_timeout(100); row.locator(".ln").fill(name)
+
+    # 第一次玩：選朋友、打名字
+    open_game("ark-nova"); pick("pl", "yes"); pick("fp", "first"); pg.wait_for_timeout(150)
+    row = pg.locator("#firstList .lr")
+    ck(row.locator("[data-rw]").inner_text() == "＋ 跟誰玩", "第一次玩那格有「跟誰玩」", row.locator(".rw").inner_text())
+    row.locator(".ld").fill("2026-12-20"); place(row, "貓頭鷹桌遊"); row.locator("[data-rw]").click(); pg.wait_for_timeout(100)
+    row.locator("[data-ptw='u:u-amy']").click(); row.locator(".rwi").fill("測試者、表弟"); row.locator(".rwi").press("Enter"); pg.wait_for_timeout(150)
+    t = row.locator(".rw").inner_text(); ck("已選 2 人" in t and "會變成一場聚會" in t and pg.evaluate("document.querySelector('#ed').open"), "選法跟聚會一樣，按 Enter 是加名字、不會存檔，自己不會加", t)
+    row.locator("[data-rw]").click(); pg.wait_for_timeout(100); ck(row.locator(".rwb").inner_text() == "跟 小美、表弟", "收起後寫跟誰玩", row.locator(".rwb").inner_text())
+    ck("小美" in pg.inner_text("#withSum"), "上面的「跟這些人玩過」馬上算進去", pg.inner_text("#withSum")); submit()
+    P = parts(pg); g = game(pg, "ark-nova")
+    ck(len(P) == 1 and P[0]["who"] == [{"n": "小美", "u": "u-amy"}, {"n": "表弟"}] and (P[0]["d"], P[0]["w"], P[0]["n"]) == ("2026-12-20", "shop", "貓頭鷹桌遊"), "儲存後變成一場聚會", P)
+    ck(g["played"] and len(g["log"]) == 1 and g["log"][0]["pt"] == P[0]["id"] and g["log"][0]["f"] == 1 and "小美" not in str(rev(pg, "ark-nova")), "只有一筆遊玩，朋友看不到跟誰玩", g["log"])
+    ck("也記進聚會了" in toast(pg) and "看聚會" in toast(pg), "提示可以去看聚會", toast(pg))
+    # 另一款，同一天同一個地點：加進那場
+    open_game("splendor"); pick("pl", "yes"); pick("fp", "before"); pg.click("#logAdd"); pg.wait_for_timeout(150)
+    row = pg.locator("#logList .lr").first; row.locator(".ld").fill("2026-12-20"); place(row, "貓頭鷹桌遊"); pg.wait_for_timeout(150)
+    ck(row.locator("[data-rw]").inner_text() == "跟 小美、表弟", "那天那個地點已經有聚會，直接列出那場的人", row.locator(".rw").inner_text())
+    row.locator("[data-rw]").click(); row.locator("[data-ptw='u:u-ken']").click(); pg.wait_for_timeout(100)
+    ck("會加進 2026/12/20 貓頭鷹桌遊 那場聚會" in row.locator(".rwn").inner_text(), "說明會加進那場", row.locator(".rwn").inner_text())
+    row.locator("[data-ptw='n:表弟']").click(); row.locator(".rwi").fill("小華"); submit()   # 打好名字沒按加入就存
+    P = parts(pg); ck(len(P) == 1 and [x["n"] for x in P[0]["who"]] == ["小美", "阿肯", "小華"], "加進同一場，不另開；拿掉的人拿掉，沒按「加入」的名字也算", P)
+    ck(game(pg, "splendor")["log"][0]["pt"] == P[0]["id"], "那筆記上同一場聚會"); go(pg, "meet")
+    ck("方舟動物園" in cards(pg)[0] and "璀璨寶石" in cards(pg)[0], "時間軸同一場有兩款", cards(pg)[0])
+    # 沒選人：照原本的方式
+    open_game("gaia-project"); pg.click("#logAdd"); pg.wait_for_timeout(100); pg.locator("#logList .ld").first.fill("2026-12-21"); submit()
+    ck(len(parts(pg)) == 1 and "pt" not in game(pg, "gaia-project")["log"][0] and "聚會" not in toast(pg), "沒選人就只記遊玩", game(pg, "gaia-project")["log"])
+    # 以前的一筆補上人；同一次存兩筆同一天同地點的只有一場；沒日期的自己一場
+    open_game("terraforming-mars"); L = pg.locator("#logList .lr"); n0 = L.count()
+    L.nth(0).locator("[data-rw]").click(); L.nth(0).locator("[data-ptw='u:u-amy']").click(); pg.wait_for_timeout(100)
+    pg.click("#logAdd"); pg.wait_for_timeout(150); L.nth(0).locator(".ld").fill("2026-11-20"); place(L.nth(0), "卡卡城"); L.nth(0).locator("[data-rw]").click(); L.nth(0).locator("[data-ptw='u:u-ken']").click()
+    L.nth(n0).locator("[data-rw]").click(); L.nth(n0).locator(".rwi").fill("表弟"); L.nth(n0).locator("[data-rwa]").click(); pg.wait_for_timeout(100); submit()
+    P = {x["d"]: x for x in parts(pg)}; ck(len(P) == 3 and {x["n"] for x in P["2026-11-20"]["who"]} == {"小美", "阿肯"} and P[""]["who"] == [{"n": "表弟"}], "以前的紀錄也能補；同一次存的同一天同地點只有一場；沒日期的自己一場", P)
+    ck(len(game(pg, "terraforming-mars")["log"]) == n0 + 1, "場數沒有多算", game(pg, "terraforming-mars")["log"])
+    # 取消不會存；選了人沒存就去改聚會會提醒
+    s0 = snap(pg); open_game("codenames"); r = pg.locator("#logList .lr").first; r.locator("[data-rw]").click(); r.locator("[data-ptw='u:u-amy']").click(); pg.click("#ed .df [data-close]"); pg.wait_for_timeout(200)
+    ck(snap(pg) == s0, "按取消不會存")
+    open_game("terraforming-mars"); r = pg.locator("#logList .lr:not(.ptr)").first; r.locator("[data-rw]").click(); r.locator("[data-ptw='u:u-amy']").click(); pg.click("#logList .ptr [data-pt] >> nth=0"); pg.wait_for_timeout(200); pg.click("#ptEd"); pg.wait_for_timeout(200)
+    ck("還沒儲存的修改" in toast(pg), "選了人還沒存，先提醒", toast(pg))
+    pg.context.close()
+
+
 OVER = """sel => { const W = document.documentElement.clientWidth, L = [...document.querySelectorAll(sel)].filter(e => { const r = e.getBoundingClientRect(); return r.width && getComputedStyle(e).position !== 'fixed' && (r.right > W + 0.5 || r.left < -0.5); }).map(e => e.tagName + '#' + e.id + '.' + e.className + ' ' + Math.round(e.getBoundingClientRect().right));
   const T = [...document.querySelectorAll(sel)].filter(e => /auto|scroll/.test(getComputedStyle(e).overflowX) && e.scrollWidth > e.clientWidth + 1).map(e => 'track ' + e.tagName + '#' + e.id + '.' + e.className);
   return [...L.slice(0, 5), ...T, ...(document.documentElement.scrollWidth > W ? ['page ' + document.documentElement.scrollWidth] : [])]; }"""
@@ -276,7 +327,8 @@ def part_width(br, url, w):
     ck(not small, f"{w} 寬：輸入框的字夠大，iPhone 點了不會自動放大", small)
     pg.click("[data-ptcancel]"); pg.click("#ptFt [data-close]")
     go(pg, "places"); chk("地點")
-    go(pg, "played"); pg.click("#grid [data-open='barrage']"); pg.wait_for_timeout(400); chk("遊戲頁", "#ed, #ed *")
+    go(pg, "played"); pg.click("#grid [data-open='barrage']"); pg.wait_for_timeout(400); pg.evaluate("document.querySelectorAll('#logList [data-rw]').forEach(b => b.click())"); pg.wait_for_timeout(150); pg.click("#logList .rw [data-ptw] >> nth=0"); chk("遊戲頁", "#ed, #ed *")
+    small = pg.evaluate("[...document.querySelectorAll('#ed .rwi')].filter(e => parseFloat(getComputedStyle(e).fontSize) < 16).length"); ck(pg.locator("#ed .rwi").count() and not small, f"{w} 寬：遊戲頁輸入名字的字夠大", small)
     pg.context.close()
 
 
@@ -287,9 +339,9 @@ def part_empty(br, url):
     pg.context.close()
 
 
-PARTS = {"rec": part_rec, "score": part_score, "empty": part_empty, "auto": part_auto, **{str(w): (lambda br, url, w=w: part_width(br, url, w)) for w in (360, 375, 390, 402, 430)}}
+PARTS = {"rec": part_rec, "score": part_score, "empty": part_empty, "auto": part_auto, "game": part_game, **{str(w): (lambda br, url, w=w: part_width(br, url, w)) for w in (360, 375, 390, 402, 430)}}
 if not sys.argv[1:]:
-    sys.exit(fan_out(__file__, [["rec"], ["score", "empty"], ["auto"], ["360", "375", "390"], ["402", "430"]]))   # 沒指定就分成幾段同時跑
+    sys.exit(fan_out(__file__, [["rec"], ["score", "empty"], ["auto"], ["game"], ["360", "375", "390"], ["402", "430"]]))   # 沒指定就分成幾段同時跑
 with server() as url, sync_playwright() as p:
     br = launch(p)
     for k in sys.argv[1:]: PARTS[k](br, url)

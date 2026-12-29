@@ -831,7 +831,7 @@ button.h2a{background:none;border:0;padding:0;cursor:pointer}
      <p class="pl">是第一次玩嗎？</p>
      <div class="row" role="radiogroup" aria-label="是第一次玩嗎"><label class="tog"><input type="radio" name="fp" value="first"><span>第一次玩</span></label><label class="tog"><input type="radio" name="fp" value="before"><span>之前就玩過</span></label></div>
      <div id="firstF" class="plog" hidden>
-      <div class="logh"><h4>第一次玩</h4><span class="fine">第一次的回憶最珍貴，記下日期、地點和紀錄，都可以不填</span></div>
+      <div class="logh"><h4>第一次玩</h4><span class="fine">第一次的回憶最珍貴，記下日期、地點、跟誰玩和紀錄，都可以不填</span></div>
       <ul class="log" id="firstList"></ul>
      </div>
      <h4 class="rh">我的評分<small>可以不評；分數、標籤和心得朋友看得到</small></h4>
@@ -947,7 +947,7 @@ button.h2a{background:none;border:0;padding:0;cursor:pointer}
    </ul>
    <p>選了玩過，會再問是不是第一次玩：</p>
    <ul>
-    <li><b>第一次玩：</b>新遊戲的第一次最值得記，會出現一列記第一次的日期、地點和紀錄，日期預設今天，每一項都可以不填。</li>
+    <li><b>第一次玩：</b>新遊戲的第一次最值得記，會出現一列記第一次的日期、地點、跟誰玩和紀錄，日期預設今天，每一項都可以不填。</li>
     <li><b>之前就玩過：</b>在用這個網站以前就玩過了，不用記第一次，照一般流程評分或記遊玩就好。</li>
    </ul>
    <p><b>想玩和想再玩分開：</b>「想玩」是還沒玩過、想玩的遊戲，「想再玩」是玩過了、還想再玩的。想玩比較重要：總覽的想玩書櫃、朋友看到的想玩、「最多人想玩」都只算還沒玩過的；想再玩的遊戲已經在玩過那排，不會重複出現。以前玩過又勾「還想再玩」的遊戲，現在都在「想再玩」。</p>
@@ -958,6 +958,7 @@ button.h2a{background:none;border:0;padding:0;cursor:pointer}
     <li><b>紀錄：</b>每一次（包含第一次玩）的地點旁邊有「紀錄」，按了可以寫這次的分數、角色或用了什麼策略，最多 300 字，只有你看得到。</li>
     <li><b>地點：</b>選單只列「這款玩得到」的地方：上面「哪裡玩得到」標的桌遊店和朋友，你標了已購買的話還有「我家」，朋友標了已購的也會列出來。所以先在上面標好哪裡玩得到，再來選。不在選單裡的（例如帶自己的遊戲去桌遊店、在朋友家玩別人帶來的）選「＋ 其他地點」，先選是桌遊店還是個人再輸入名字，不會加進哪裡玩得到。以前記過、現在不在玩得到裡的地點會照樣留著。想拿掉就選回「地點」；日期想拿掉就按旁邊的 ×。</li>
     <li><b>場數：</b>不用自己填，記了幾次就是幾場（包含第一次玩）。以前一次填好幾場的，現在也算一場。網站上的總數都用「款」算，遊戲清單的卡片不寫場數，要看就點進那款遊戲。</li>
+    <li><b>跟誰玩：</b>每一筆（包含第一次玩）按「＋ 跟誰玩」，點名字或自己打名字，按「儲存」就會變成一場聚會；同一天同一個地點已經有聚會的話，會加進那一場。沒選人就只記這款的遊玩。</li>
     <li><b>跟誰玩過：</b>上面會列出第一次和最近玩的日期、跟哪些人玩過、在哪裡玩過。屬於某一場<b>聚會</b>的那筆，日期、地點和跟誰玩要到聚會裡改（點那一格就會打開），紀錄在這裡也能改。</li>
     <li><b>算不算玩過：</b>選了「玩過了」就算，不一定要評分或記遊玩。</li>
    </ul>
@@ -979,6 +980,7 @@ button.h2a{background:none;border:0;padding:0;cursor:pointer}
     <li><b>在哪裡玩：</b>選去過的桌遊店、我家或朋友，沒有的選「＋ 其他地點」輸入。</li>
     <li><b>玩了什麼：</b>可以加好幾款，每一款勾是不是第一次玩，按「寫分數、紀錄」寫分數。同一款玩了兩場，就再加一次。加進來的遊戲會自動記一筆遊玩，不用再到遊戲頁記一次；沒記錄過的會加進你的記錄，想玩的會變成玩過。</li>
     <li><b>以前記的也在：</b>在遊戲頁記過日期的遊玩，同一天同一個地點的會自動排成一場。打開按「補上跟誰玩」就會存成聚會，用的是原本那幾筆，場數不會多。沒填日期的不會排進來。</li>
+    <li><b>也可以在遊戲頁記：</b>在遊戲頁的遊玩記錄選「跟誰玩」，存檔就會變成聚會，不用再到這裡記一次。</li>
     <li><b>有計分的自動帶入：</b>用計分板記過分數的（紀錄裡有「計分：」那一行），跟誰玩會直接帶入計分的玩家，以前的紀錄也會，名字跟你的暱稱一樣的不算。帶錯了按「編輯」改，存檔後就照你改的。</li>
     <li><b>同一天分開記的：</b>編輯時下面會列出「這天在遊戲頁也記了」，點一下加進這場，不會重複算。</li>
     <li><b>改和刪：</b>點一場聚會，按「編輯」。改日期或地點，裡面每款遊戲的那筆會一起改。把遊戲拿掉或刪掉整場，那幾筆遊玩也會刪掉（評分和心得留著），因為這場才加進來的遊戲會回到原本的樣子。刪掉後可以馬上按「復原」。</li>
@@ -1286,12 +1288,15 @@ button.h2a{background:none;border:0;padding:0;cursor:pointer}
 .ptwl{display:flex;flex-wrap:wrap;gap:8px}.ptwl span{display:inline-flex;align-items:center;gap:8px;max-width:100%;padding:4px 14px 4px 4px;border-radius:22px;background:var(--soft);font-weight:700;overflow-wrap:anywhere}.ptwl .av{flex:none;width:32px;height:32px;font-size:15px}
 .ptgv button{align-items:flex-start}.ptgv button>span:last-child{min-width:0}.ptmm{display:block;margin-top:4px;padding:6px 10px;border-radius:8px;background:var(--soft);font-size:14px;line-height:1.5;white-space:pre-line;overflow-wrap:anywhere}.ptnt{margin:0;white-space:pre-line;line-height:1.6;overflow-wrap:anywhere}.ptau{padding-bottom:6px}
 .ptin{margin-top:0}.ptin input{min-width:0}.ptlw{text-align:left}.tp .lnk{height:40px;border:0;background:none;color:var(--red);padding:0 8px}.ptnp{display:flex;gap:8px;align-items:center}.ptnp .seg3{flex:none}.ptnp input{flex:1 1 auto;min-width:0}#ptPn:empty,#ptSd:empty{display:none}
-.ptw0{width:22px;height:22px;margin:0 6px 0 -6px;font-size:12px;vertical-align:middle}#ptWl .tp button{display:inline-flex;align-items:center;max-width:100%}
+.ptw0{width:22px;height:22px;margin:0 6px 0 -6px;font-size:12px;vertical-align:middle}#ptWl .tp button,.ptwp .tp button{display:inline-flex;align-items:center;max-width:100%}
 .ptg{display:grid;grid-template-columns:auto minmax(0,1fr) 40px;gap:8px 10px;align-items:center;padding:8px;border:1px solid var(--line);border-radius:12px;background:var(--card)}.ptg b{font-size:16px;overflow-wrap:anywhere}.ptg .lm{grid-column:1/-1;min-height:64px;font-size:16px;background:var(--soft)}
 .ptgo{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:8px}.ptgo:empty{display:none}.ptgo .tog span{height:36px;padding:0 14px;font-size:14px}.ptgo .mb{height:36px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--mute);font-size:13px;font-weight:700;cursor:pointer}
 .ptsl{margin-bottom:6px}.ptjn{margin:12px 0 0;padding:10px 12px;border-radius:10px;background:light-dark(#eef6ee,#1f2f22);color:light-dark(#2f5d3c,#a6dcb4);font-size:14px}.ptjn .lnk{display:block;min-height:36px;padding:4px 0 0}
 .plr.ptr .ptrd{grid-column:1/3;grid-row:1;padding-left:8px;font-weight:700;font-size:15px;white-space:nowrap}.ptrl{grid-column:1/3;grid-row:2;min-width:0;min-height:40px;padding:5px 10px;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--ink);text-align:left;cursor:pointer}.ptrl b{display:block;font-size:14px;overflow-wrap:anywhere}.ptrl small{display:block;color:var(--mute);font-size:13px;overflow-wrap:anywhere}.plr.ptr.mo .ptrl{grid-column:1/-1}
 .pthi{display:grid;gap:4px}
+.plr .rw{grid-column:1/-1;grid-row:3;display:grid;gap:6px;min-width:0}.plr.nw .rw{grid-row:4}.plr.nw .lm{grid-row:5}.plr.ptr .lm{grid-row:3}
+.rwb{min-height:40px;padding:8px 12px;border:1px dashed var(--line);border-radius:10px;background:none;color:var(--mute);font-size:15px;line-height:1.4;text-align:left;overflow-wrap:anywhere;cursor:pointer}.rwb.on{border-style:solid;background:var(--card);color:var(--ink);font-weight:700}
+.rwx{display:grid;gap:8px;padding:10px;border:1px solid var(--line);border-radius:10px}#ed .rwx .pl{display:flex;align-items:center;gap:8px;margin:0}.rwx .pl small{flex:1;font-weight:400}.rwx .pl .lnk{padding:0 4px;min-height:32px}.db .lr .rwi{min-height:44px;padding:8px 12px;font-size:16px}.rwn{margin:0}
 @media(max-width:600px){.subt:has(a:nth-child(4)){display:grid;width:100%;grid-template-columns:repeat(4,auto);grid-auto-flow:row;gap:2px;justify-content:space-between}.subt:has(a:nth-child(4)) a{padding:0 clamp(6px,2.2vw,10px);gap:4px;font-size:15px;white-space:nowrap}}
 </style>
 <dialog id="ptD" aria-labelledby="ptT">
@@ -1301,6 +1306,6 @@ button.h2a{background:none;border:0;padding:0;cursor:pointer}
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
-<script type="module" src="app.js?v=169"></script>
+<script type="module" src="app.js?v=170"></script>
 </body>
 </html>

@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "169";
+const APP_VERSION = "170";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -571,9 +571,9 @@ function commit(ops){
     return r;
   });
 }
-function put(id, o, meta){
+function put(id, o, meta, more){
   if (loading()) { toast("資料還在載入，請稍等一下"); return Promise.resolve("wait"); }
-  const ops = opsFor(id, o, meta);
+  const ops = [...opsFor(id, o, meta), ...(more || [])];   // more：一起寫的（聚會）
   putLocal(id, o, meta); buildComm(); refresh();
   return commit(ops);
 }
@@ -1432,10 +1432,14 @@ function ptDraft(e){
   PD = {k:e ? e.k : "", id:e && e.p ? e.k : "", mode:"e", d:e ? e.d : today(), who:e ? whoUniq(e.who).map(x => ({...x})) : [], w:e ? e.w : "", n:e ? e.n : "", nw:false, m:e ? e.m : "", rows0,
     G:e ? e.rows.map(({id, x}, r) => ({id, zh:gmName(id), bid:0, cn:false, f:!!x.f, m:x.m || "", mo:false, r})) : [], all:false, arm:false, busy:false, sc:false, join:""};
   PD.known = knownPlaces(); if (PD.w || PD.n) if (!PD.known.some(y => placeKey(y) === placeKey(PD))) PD.known.push({w:PD.w, n:PD.n, c:0});
-  const G = ptGroups(), sug = mates(G).sort(byN).map(o => o.uid ? {n:o.name, u:o.uid} : {n:o.name});
+  const G = ptGroups(); PD.sug = whoSug(G); PD.lastWho = (G.find(x => x.who.length && x.k !== PD.k) || {who:[]}).who;
+}
+// 選人的名單（聚會和遊戲頁共用）：一起玩過的照次數、網站上的朋友、計分板名單上的
+function whoSug(G){
+  const sug = mates(G).sort(byN).map(o => o.uid ? {n:o.name, u:o.uid} : {n:o.name});
   for (const [u, p] of Object.entries(profiles)) if (!(me && u === me.uid) && !REMOVED.has(u) && p.name) sug.push({n:p.name, u});
   for (const n of SPN) if (!isMeName(n)) sug.push(mkWho(n));
-  PD.sug = whoUniq(sug); PD.lastWho = (G.find(x => x.who.length && x.k !== PD.k) || {who:[]}).who;
+  return whoUniq(sug);
 }
 const mkWho = n => { n = String(n || "").trim().slice(0, 20); const u = whoIdx().get(shk(n)); return u ? {n:profiles[u].name, u} : {n}; };
 function ptNew(){ if (loading()) { toast("資料還在載入，請稍等一下"); return; } ptDraft(null); ptShow(); loadIndex(); }
@@ -1476,18 +1480,22 @@ function ptPaintEdit(){
   $("#ptFt").innerHTML = `${D.k && !D.sc ? '<button type="button" class="btn ghost" id="ptDl">刪除</button>' : ""}<span class="gap"></span><button type="button" class="btn ghost" data-ptcancel>取消</button><button type="button" class="btn" id="ptOk">儲存</button>`;
   fillPlaceLists(); ptPaintWho(); ptPaintNew(); ptPaintGs();
 }
-function ptPaintWho(){
-  const D = PD, on = new Set(D.who.map(whoKey)), A = whoUniq([...D.who.filter(x => !D.sug.some(y => whoKey(y) === whoKey(x))), ...D.sug]), N = 14;
+const whoCnt = L => L.length ? `已選 ${L.length} 人，不用選自己` : "點名字選人，不用選自己";
+// 點名字選人：D＝{who 選了誰, sug 名單, lastWho 上次跟誰, all 全部列出來}
+function whoChips(D){
+  const on = new Set(D.who.map(whoKey)), A = whoUniq([...D.who.filter(x => !D.sug.some(y => whoKey(y) === whoKey(x))), ...D.sug]), N = 14;
   const show = D.all || A.length <= N + 2 ? A : A.filter((x, i) => i < N || on.has(whoKey(x)));
-  $("#ptWn").textContent = D.who.length ? `已選 ${D.who.length} 人，不用選自己` : "點名字選人，不用選自己";
   const last = !D.who.length && D.lastWho.length ? `<button type="button" class="lnk ptlw" data-ptlw>跟上次一樣：${esc(whoTxt(D.lastWho))}</button>` : "";
-  $("#ptWl").innerHTML = (A.length ? `<div class="tp">${show.map(x => `<button type="button" data-ptw="${esc(whoKey(x))}" aria-pressed="${on.has(whoKey(x))}">${whoUid(x) ? `<i class="av ptw0" style="${avStyle(whoUid(x))}">${esc(first(whoName(x)))}</i>` : ""}${esc(whoName(x))}</button>`).join("")}${show.length < A.length ? `<button type="button" class="lnk" data-ptall>還有 ${A.length - show.length} 個</button>` : ""}</div>` : '<p class="hint">還沒有名單，在下面輸入名字。</p>') + last;
+  return (A.length ? `<div class="tp">${show.map(x => `<button type="button" data-ptw="${esc(whoKey(x))}" aria-pressed="${on.has(whoKey(x))}">${whoUid(x) ? `<i class="av ptw0" style="${avStyle(whoUid(x))}">${esc(first(whoName(x)))}</i>` : ""}${esc(whoName(x))}</button>`).join("")}${show.length < A.length ? `<button type="button" class="lnk" data-ptall>還有 ${A.length - show.length} 個</button>` : ""}</div>` : '<p class="hint">還沒有名單，在下面輸入名字。</p>') + last;
 }
-function ptWhoAdd(raw){
-  const L = String(raw || "").split(/[、,，;；\/／\n]+/).map(x => x.trim()).filter(Boolean); let n = 0;
-  for (const x of L) { if (isMeName(x)) { toast("不用加自己"); continue; } const w = mkWho(x), k = whoKey(w); if (!w.n || PD.who.some(y => whoKey(y) === k)) continue; if (PD.who.length >= 30) { toast("最多 30 個人"); break; } PD.who.push(w); n++; }
-  if (n) ptPaintWho();
+// 輸入的名字（可以用頓號一次好幾個）加進 L，回傳加了幾個
+function whoType(raw, L){
+  let n = 0;
+  for (const x of String(raw || "").split(/[、,，;；\/／\n]+/).map(x => x.trim()).filter(Boolean)) { if (isMeName(x)) { toast("不用加自己"); continue; } const w = mkWho(x), k = whoKey(w); if (!w.n || L.some(y => whoKey(y) === k)) continue; if (L.length >= 30) { toast("最多 30 個人"); break; } L.push(w); n++; }
+  return n;
 }
+function ptPaintWho(){ $("#ptWn").textContent = whoCnt(PD.who); $("#ptWl").innerHTML = whoChips(PD); }
+function ptWhoAdd(raw){ if (whoType(raw, PD.who)) ptPaintWho(); }
 // 「＋ 其他地點」：選桌遊店或個人，再輸入名字
 function ptPaintNew(){ const D = PD; $("#ptPn").innerHTML = D.nw ? `<span class="nwp ptnp"><span class="seg3" role="group" aria-label="地點類型">${Object.entries(WHERE).map(([k, t]) => `<button type="button" data-ptpw="${k}" aria-pressed="${D.w === k}">${t}</button>`).join("")}</span><input id="ptPi" maxlength="40" value="${esc(D.n)}" list="${D.w === "home" ? "dl-home" : "dl-shop"}" placeholder="${LPH[D.w] || LPH.shop}" aria-label="${LPH[D.w] || LPH.shop}" autocomplete="off" autocorrect="off" spellcheck="false"></span>` : ""; }
 // 這款有沒有別的「第一次玩」（不是這場的）：有的話就不問
@@ -3539,7 +3547,49 @@ const memoOn = x => !!(x.mo || (x.m || "").trim());
 // 屬於聚會的那筆：日期、地點、跟誰玩在聚會裡改，這裡只能改紀錄
 const inPt = x => !!(x.pt && PTS[x.pt]);
 const ptRowTop = x => { const w = (ptFind(x.pt) || PTS[x.pt]).who; return `<span class="ptrd">${esc(ptDate(x.d))}</span><button type="button" class="ptrl" data-pt="${esc(x.pt)}"><b>${esc(placeText(x) || "沒填地點")}</b><small>${esc(w.length ? "跟 " + whoTxt(w) : "聚會")} ›</small></button>`; };
-const rowHTML = (x, key, del) => `<li class="lr plr${inPt(x) ? " ptr" : ""}${del ? "" : " nodel"}${x.nw ? " nw" : ""}${memoOn(x) ? " mo" : ""}" data-i="${key}">${inPt(x) ? ptRowTop(x) : `<span class="ldw${x.d ? " has" : ""}"><input type="date" class="ld" value="${esc(x.d)}" aria-label="日期"><button type="button" class="clr" data-clr="d" aria-label="清除日期">×</button></span><select class="lp${placeOn(x) || x.nw ? " on" : ""}" aria-label="地點">${placeOpts(x)}</select>${newPlaceHTML(x)}`}${del ? `<button type="button" class="lx" aria-label="刪除這筆">×</button>` : ""}${memoOn(x) ? `<textarea class="lm" rows="2" maxlength="${MEMO_MAX}" placeholder="分數、角色、這場的策略…（只有你看得到）" aria-label="這次的紀錄">${esc(x.m || "")}</textarea>` : `<button type="button" class="mb" data-memo aria-label="寫這次的紀錄（分數、角色、策略）">紀錄</button>`}</li>`;
+/* 遊玩記錄直接標跟誰玩（v170）：選了人（x.wt，x.who）按「儲存」就變成一場聚會；同一天同一個地點已經有存過的聚會就加進那場，不另開一場。
+   沒選過的只顯示：那天那場聚會的人，或從計分帶入的。x.wr＝特地拿掉的人，加進原有的聚會時才會從那場拿掉 */
+let RW = null;   // 選人的名單，打開遊戲頁後第一次用到才算
+const rwG = () => { if (!RW) { const GS = ptGroups(); RW = {GS, sug:whoSug(GS), lastWho:(GS.find(e => e.who.length) || {who:[]}).who}; } return RW; };
+const rwPt = y => { const L = y.d ? Object.entries(PTS).filter(([, p]) => p.d === y.d && placeKey(p) === placeKey(y)).sort((a, b) => a[1].at - b[1].at) : []; return L.length ? L[0][0] : ""; };
+function rwWho(x){ if (x.wt) return x.who; const e = ptOfRow(rowOut(x), rwG().GS); return e && (e.who.length || (e.p && e.p.wx)) ? whoUniq(e.who) : memoWho(x.m); }
+function rwNote(x){ if (!x.wt || !x.who.length) return ""; const y = rowOut(x), id = rwPt(y); return `<p class="fine rwn">${id ? `按「儲存」會加進 ${esc([fmtD(y.d), placeText(y)].filter(Boolean).join(" "))} 那場聚會` : "按「儲存」會變成一場聚會"}</p>`; }
+function rwIn(x){
+  const L = rwWho(x), t = whoTxt(L);
+  if (!x.wo) return `<button type="button" class="rwb${t ? " on" : ""}" data-rw aria-expanded="false">${t ? "跟 " + esc(t) : "＋ 跟誰玩"}</button>${rwNote(x)}`;
+  return `<div class="rwx"><p class="pl">跟誰玩<small>${whoCnt(L)}</small><button type="button" class="lnk" data-rw aria-expanded="true">收起</button></p><div class="ptwp">${whoChips({who:L, sug:rwG().sug, lastWho:rwG().lastWho, all:x.wall})}</div><div class="spin ptin"><input class="rwi" maxlength="20" placeholder="其他人的名字" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="其他人的名字"><button type="button" class="btn ghost" data-rwa>加入</button></div></div>${rwNote(x)}`;
+}
+// 改了日期或地點，那天可能已經有聚會：更新每一筆的「跟誰玩」。正在輸入名字的那格不重畫，免得字和鍵盤不見
+function paintRW(){ document.querySelectorAll("#logList .rw, #firstList .rw").forEach(b => { const x = rowOf(b.closest(".lr").dataset.i); if (x && !b.contains(document.activeElement)) b.innerHTML = rwIn(x); }); }
+function rwClick(e, x, li){
+  const b = li.querySelector(".rw"); if (!b || !b.contains(e.target)) return false;
+  const t = e.target, paint = () => { b.innerHTML = rwIn(x); renderLogSum(); }, start = () => { if (!x.wt) { x.who = rwWho(x).map(w => ({...w})); x.wt = true; x.wr = []; } };
+  if (t.closest("[data-rw]")) { rwType(x, li); x.wo = !x.wo; paint(); return true; }
+  const w = t.closest("[data-ptw]"); if (w) { start(); const k = w.dataset.ptw, i = x.who.findIndex(y => whoKey(y) === k); if (i >= 0) { x.who.splice(i, 1); x.wr.push(k); } else { const y = rwG().sug.find(y => whoKey(y) === k); if (y) x.who.push({...y}); x.wr = x.wr.filter(z => z !== k); } paint(); return true; }
+  if (t.closest("[data-ptall]")) { x.wall = true; paint(); return true; }
+  if (t.closest("[data-ptlw]")) { start(); x.who = whoUniq(rwG().lastWho).map(y => ({...y})); paint(); return true; }
+  if (t.closest("[data-rwa]")) { if (rwType(x, li)) paint(); const i = b.querySelector(".rwi"); if (i) { i.value = ""; i.focus(); } }
+  return true;
+}
+// 輸入框裡打好、還沒按「加入」的名字
+function rwType(x, li){
+  const i = li.querySelector(".rwi"), v = i && i.value.trim(); if (!v) return 0; i.value = "";
+  const L = rwWho(x).map(w => ({...w})), n = whoType(v, L); if (!n) return 0;
+  if (!x.wt) { x.wt = true; x.wr = []; } x.who = L; const on = new Set(L.map(whoKey)); x.wr = x.wr.filter(k => !on.has(k)); return n;
+}
+// 存檔：選了人的那幾筆變成聚會（或加進那天那個地點原有的），那幾筆記上聚會編號。回傳要一起寫的聚會編號
+function rwSave(L){
+  const now = Date.now(), ids = new Set();
+  for (const x of L) {
+    if (!x.wt || inPt(x)) continue;
+    const y = rowOut(x), auto = memoWho(x.m).length > 0, k = rwPt(y), p = k ? PTS[k] : null; if (!p && !x.who.length && !auto) continue;
+    const id = k || now.toString(36) + ids.size.toString(36) + Math.random().toString(36).slice(2, 6).padEnd(4, "0"), rm = new Set(x.wr);
+    const who = whoUniq([...(p ? p.who.filter(w => !rm.has(whoKey(w))) : []), ...x.who]);
+    PTS[id] = normPt({...(p || {d:y.d, w:y.w, n:y.n, m:"", at:now, nw:{}}), who, upd:now, wx:!who.length && (auto || !!(p && p.wx))}); x.pt = id; ids.add(id);
+  }
+  return [...ids];
+}
+const rowHTML = (x, key, del) => `<li class="lr plr${inPt(x) ? " ptr" : ""}${del ? "" : " nodel"}${x.nw ? " nw" : ""}${memoOn(x) ? " mo" : ""}" data-i="${key}">${inPt(x) ? ptRowTop(x) : `<span class="ldw${x.d ? " has" : ""}"><input type="date" class="ld" value="${esc(x.d)}" aria-label="日期"><button type="button" class="clr" data-clr="d" aria-label="清除日期">×</button></span><select class="lp${placeOn(x) || x.nw ? " on" : ""}" aria-label="地點">${placeOpts(x)}</select>${newPlaceHTML(x)}<div class="rw">${rwIn(x)}</div>`}${del ? `<button type="button" class="lx" aria-label="刪除這筆">×</button>` : ""}${memoOn(x) ? `<textarea class="lm" rows="2" maxlength="${MEMO_MAX}" placeholder="分數、角色、這場的策略…（只有你看得到）" aria-label="這次的紀錄">${esc(x.m || "")}</textarea>` : `<button type="button" class="mb" data-memo aria-label="寫這次的紀錄（分數、角色、策略）">紀錄</button>`}</li>`;
 function refreshPlaceSelects(){
   document.querySelectorAll("#logList .lp, #firstList .lp").forEach(s => { const x = rowOf(s.closest(".lr").dataset.i); if (!x || inPt(x)) return; s.innerHTML = placeOpts(x); s.classList.toggle("on", placeOn(x) || !!x.nw); });
   renderLogSum();
@@ -3550,10 +3600,12 @@ function renderLogSum(){
   $("#logN").textContent = all0.length ? `${all0.length} 場${firstOn() ? "（含第一次）" : ""}` : "";
   const ds = all0.map(x => x.d).filter(Boolean).sort(), WM = new Map(), done = new Set(), GS = ptGroups();
   $("#histSum").innerHTML = ds.length ? `第一次 <b>${esc(fmtD(ds[0]))}</b>${ds.length > 1 && ds[ds.length - 1] !== ds[0] ? `・最近 <b>${esc(fmtD(ds[ds.length - 1]))}</b>` : ""}` : "";
-  for (const x of all0) { const p = ptOfRow(x, GS); if (p && done.has(p)) continue; if (p) done.add(p); for (const w of p ? whoUniq(p.who) : memoWho(x.m)) { const k = whoKey(w), r = WM.get(k) || {name:whoName(w), n:0}; r.n++; WM.set(k, r); } }
+  const raw = [...(firstOn() ? [edFirstE] : []), ...edLog];
+  for (const [i, x] of all0.entries()) { const t = raw[i].wt && !inPt(raw[i]), p = t ? null : ptOfRow(x, GS); if (p && done.has(p)) continue; if (p) done.add(p); for (const w of t ? raw[i].who : p ? whoUniq(p.who) : memoWho(x.m)) { const k = whoKey(w), r = WM.get(k) || {name:whoName(w), n:0}; r.n++; WM.set(k, r); } }
   $("#withSum").innerHTML = WM.size ? "跟這些人玩過：" + nTxt([...WM.values()].sort(byN)) : "";
   const ws = placesFrom([{id:cur, log:log0(all0)}]).filter(p => p.name !== "沒填地點");
   $("#whereSum").innerHTML = ws.length ? "在這些地方玩過：" + ws.map(p => `<b>${esc(p.name)}</b> ${p.plays} 場`).join("、") : "";
+  paintRW();
 }
 function renderLog(){
   renderLogSum();
@@ -3564,6 +3616,7 @@ function renderFirst(){ $("#firstList").innerHTML = rowHTML(edFirstE, "f", false
 function bindRows(el, get, rerender){
   el.addEventListener("click", e => {
     const li = e.target.closest(".lr"); if (!li) return; const k = li.dataset.i, x = get(k);
+    if (rwClick(e, x, li)) return;
     if (e.target.closest("[data-clr]")) { x.d = ""; li.querySelector(".ld").value = ""; li.querySelector(".ldw").classList.remove("has"); renderLogSum(); return; }
     const w = e.target.closest("[data-w]"); if (w) {
       x.w = w.dataset.w; li.querySelectorAll("[data-w]").forEach(b => b.setAttribute("aria-pressed", String(x.w === b.dataset.w)));
@@ -3586,10 +3639,12 @@ function bindRows(el, get, rerender){
   });
   el.addEventListener("input", e => {
     const li = e.target.closest(".lr"); if (!li) return; const x = get(li.dataset.i);
-    if (e.target.classList.contains("ld")) { x.d = e.target.value; e.target.parentElement.classList.toggle("has", !!e.target.value); }
+    if (e.target.classList.contains("ld")) { x.d = e.target.value; e.target.parentElement.classList.toggle("has", !!e.target.value); paintRW(); }
     if (e.target.classList.contains("ln")) { x.n = e.target.value.slice(0, 40); renderLogSum(); }
     if (e.target.classList.contains("lm")) x.m = e.target.value.slice(0, MEMO_MAX);
   });
+  // 名字按 Enter 是加入，不是存檔
+  el.addEventListener("keydown", e => { if (!e.target.classList.contains("rwi") || e.key !== "Enter" || e.isComposing) return; e.preventDefault(); const li = e.target.closest(".lr"); li.querySelector("[data-rwa]").click(); });
 }
 let edAvail = [];
 // 已購買就自動算「我有」，朋友標了已購的也列出來
@@ -3688,7 +3743,7 @@ function openEd(id, base){
   $("#introHint").textContent = adm ? "管理者可以改所有欄位：改過的會固定用你填的，每週 BGG 更新不會蓋掉；清空或改回跟 BGG 一樣（灰字），就恢復跟著 BGG" : fromBGG ? "中文名稱大家都可以改，其他資料每週從 BGG 更新" : "BGG 上沒有的遊戲，大家都可以補充和修改";
   ["note","price","bought","shop","budget"].forEach(k => { $("#f-"+k).value = g[k] ?? ""; }); paintBought();
   const L0 = g.log && g.log.length ? g.log.map(x => Object.assign({}, x)) : (g.last ? [{d:g.last, w:"", n:""}] : []), fe = L0.find(x => x.f);
-  edLog = L0.filter(x => !x.f); edFirstE = fe ? Object.assign({}, fe) : {d:g.first || today(), w:"", n:""};
+  RW = null; edLog = L0.filter(x => !x.f); edFirstE = fe ? Object.assign({}, fe) : {d:g.first || today(), w:"", n:""};
   const pl0 = g.played ? "yes" : base ? "" : "no", fp0 = fe || g.first ? "first" : g.played ? "before" : "";
   document.querySelectorAll("[name=pl]").forEach(r => { r.checked = r.value === pl0; }); document.querySelectorAll("[name=fp]").forEach(r => { r.checked = r.value === fp0; });
   edAvail = (g.avail || []).map(x => Object.assign({}, x)); edKnown = knownPlaces();
@@ -3707,7 +3762,7 @@ function openEd(id, base){
 }
 // 遊戲頁現在填的內容；跟打開時（edSnap）不一樣就是有還沒存的修改
 let edSnap = "";
-const edState = () => JSON.stringify([[...$("#edF").querySelectorAll("input:not([type=file]):not(.ld):not(.ln):not(.an),textarea:not(.lm)")].map(x => x.type === "checkbox" || x.type === "radio" ? x.checked : x.value), $("#f-bought").value, $("#f-prio").value, rowOut(edFirstE), edLog.map(rowOut), edAvail.map(x => [x.w, x.n]), edRate, edTags, edCover, inCats, inMechs, inCover]);
+const edState = () => JSON.stringify([[...$("#edF").querySelectorAll("input:not([type=file]):not(.ld):not(.ln):not(.an):not(.rwi),textarea:not(.lm)")].map(x => x.type === "checkbox" || x.type === "radio" ? x.checked : x.value), $("#f-bought").value, $("#f-prio").value, rowOut(edFirstE), edLog.map(rowOut), [edFirstE, ...edLog].map(x => x.wt ? x.who : 0), edAvail.map(x => [x.w, x.n]), edRate, edTags, edCover, inCats, inMechs, inCover]);
 function openGame(id){ if (!mine[id] && canon(id) !== id) id = canon(id); if (mine[id]) return openEd(id); const m = introFor(id); if (m && okId(id)) openEd(id, {zh:m.zh, en:m.en, year:m.year, pmin:m.pmin, pmax:m.pmax, time:m.time, wt:m.wt, tags:[]}); }
 let gDelArm = false, gUnArm = false;
 $("#intro").addEventListener("click", async e => {
@@ -3777,13 +3832,15 @@ $("#edF").addEventListener("submit", e => {
   const zh = t.zh || "未命名";
   const old = isNew ? null : mine[cur], own = ownVal();
   const wantOn = $("#f-want").checked, played = playedOn(), fOn = firstOn();
+  document.querySelectorAll("#edF .rwi").forEach(i => { const li = i.closest(".lr"), x = rowOf(li.dataset.i); if (x) rwType(x, li); });
+  const pts = played && !loading() ? rwSave([...(fOn ? [edFirstE] : []), ...edLog]) : [];
   const log = played ? log0([...(fOn ? [Object.assign(rowOut(edFirstE), {f:1})] : []), ...edLog.map(rowOut)]).sort((a, b) => (b.d || "").localeCompare(a.d || "")) : [];
   const keepOld = old && !old.played;   // 沒玩過的舊記錄若本來有標籤、心得，原樣留著
   const o = norm({zh, en:t.en, year:t.year, pmin:t.pmin, pmax:t.pmax, time:t.time, wt:t.wt, tags:played ? edTags : keepOld ? old.tags : [], played, first:fOn ? edFirstE.d : "", last:played ? ((log.find(x => x.d) || {}).d || "") : "", log,
     want:wantOn, rating:played ? edRate : null, note:played ? v("note") : keepOld ? old.note : "", own, price:own === "owned" ? v("price") : "", bought:own === "owned" ? v("bought") : "", shop:own === "owned" ? v("shop") : "",
     budget:own === "wish" ? v("budget") : "", prio:$("#f-prio").value, avail:edAvail, added:old ? old.added : Date.now(), upd:Date.now(), cover:edCover});
   const id = cur; ed.close();
-  put(id, o, meta).then(r => { if (r === "ok") toast(`「${zh}」已存到雲端`); });
+  put(id, o, meta, pts.map(k => ({t:"set", p:["users", me.uid, "games", PTK + k], data:PTS[k]}))).then(r => { if (r !== "ok") return; if (pts.length) toast(`「${zh}」已存到雲端，也記進聚會了`, "看聚會", () => { PTAB = "time"; PTF = null; location.hash = "meet"; }); else toast(`「${zh}」已存到雲端`); });
 });
 $("#edDel").addEventListener("click", () => {
   const d = $("#edDel"); if (!delArm) { delArm = true; d.textContent = "確定刪除？"; d.classList.add("armed"); return; }
