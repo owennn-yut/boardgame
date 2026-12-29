@@ -51,7 +51,7 @@ with server() as url, sync_playwright() as p:
     ck(not pg.evaluate("document.getElementById('rzD').open") and pg.evaluate("document.getElementById('ed').open"), "點外面關掉小視窗，遊戲頁還開著")
 
     # 遊玩記錄沒有場數選單，一筆算一場
-    ck(not pg.locator("#ed .plr select:not(.lp)").count() and "場數" not in pg.inner_text("#firstF") and pg.inner_text("#logN") == "1 場（含第一次）", "遊玩記錄沒有場數選單", pg.inner_text("#logN"))
+    ck(not pg.locator("#ed .plr select:not(.lp)").count() and "場數" not in pg.inner_text("#firstF") and " 場" not in pg.inner_text("#playF"), "遊玩記錄沒有場數選單，也不寫玩過幾場", pg.inner_text("#playF"))
     # 每場紀錄
     pg.click("#firstList [data-memo]"); pg.keyboard.type("我 82 分，走時間軸")
     pg.click("#logAdd"); pg.wait_for_timeout(100)
@@ -935,7 +935,7 @@ with server() as url, sync_playwright() as p:
     mc.locator("[data-pgt]").click(); pg.wait_for_timeout(100)
     rows = mc.locator(".pg li").all_inner_texts()
     ck(len(rows) == 4 and "收藏 3 款" in head and "在這裡玩過 1 款" in head, "我家有收藏的 3 款加上在家玩過的 1 款", (head, rows))
-    ck(any("機密代號" in r and "我玩過 1 場" in r for r in rows) and any("璀璨寶石" in r and "已購" in r and "還沒玩過" in r for r in rows), "每款標已購或在家玩過", rows)
+    ck(any("機密代號" in r and "我玩過（最近 2026/12/06）" in r for r in rows) and not any(" 場" in r for r in rows) and any("璀璨寶石" in r and "已購" in r and "還沒玩過" in r for r in rows), "每款標已購或在家玩過", rows)
     pg.click(".pc:has(h3:text-is('伊比')) [data-pgt]"); pg.wait_for_timeout(100)
     ck("還沒一起玩過" in pg.locator(".pc:has(h3:text-is('伊比'))").inner_text() and "伊比有" in pg.locator(".pc:has(h3:text-is('伊比'))").inner_text(), "朋友的地點：還沒一起玩過、伊比有")
     ck(pg.locator("[data-pf='me'] small").inner_text() == "2", "個人頁算 2 個地點（我家、伊比）", pg.locator("[data-pf='me'] small").inner_text())

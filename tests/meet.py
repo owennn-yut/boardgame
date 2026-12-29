@@ -167,7 +167,7 @@ def part_rec(br, url):
     ck("小美美" in t and "表弟" in t and "卡卡城" in t, "遊戲頁：跟誰玩過、在哪裡玩過", t)
     row = pg.locator("#logList .ptr").first
     ck(row.count() == 1 and row.locator("[data-pt]").count() == 1 and not row.locator("input[type=date]").count(), "屬於聚會的那筆不能在這裡改日期", row.locator("[data-pt]").all_inner_texts())
-    ck(not pg.locator("#ed .plr select:not(.lp)").count() and "3 場" in pg.inner_text("#logN"), "遊玩記錄沒有場數選單，記了 3 筆就是 3 場", pg.inner_text("#logN"))
+    ck(not pg.locator("#ed .plr select:not(.lp)").count() and " 場" not in pg.inner_text("#playF") and "在這些地方玩過：卡卡城、" in pg.inner_text("#whereSum"), "遊玩記錄沒有場數選單，也不寫玩過幾場", pg.inner_text("#playF"))
     row.locator(".lm").fill("我 85 分"); pg.click("#logAdd"); pg.wait_for_timeout(150); pg.locator("#logList .ld").first.fill("2026-11-20"); pg.click("#logList .ptr [data-pt]"); pg.wait_for_timeout(300); pg.click("#ptEd"); pg.wait_for_timeout(200)
     ck("還沒儲存的修改" in toast(pg), "遊戲頁有沒存的修改，先提醒", toast(pg))
     pg.click("#ptFt [data-close]"); pg.wait_for_timeout(200); pg.click("#edF [type=submit]"); pg.wait_for_timeout(600)
