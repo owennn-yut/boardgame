@@ -682,7 +682,7 @@ body[data-view=tools] .srch{display:none}
 .plr .ldw{grid-column:1/3;grid-row:1}.plr.nodel .ldw{grid-column:1/-1}.plr .lx{grid-column:3;grid-row:1}.plr .lp{grid-column:1/-1;grid-row:2}
 .db select.lp{min-height:40px;padding:6px 10px;color:var(--mute)}.db select.lp.on{color:var(--ink)}.db select.lp option,.db select.lp optgroup{color:var(--ink)}
 #playedF{display:grid;gap:12px}.wantr{padding-top:12px;border-top:1px dashed var(--line)}.wantr .tog span::before{content:"♡ "}.wantr .tog input:checked+span::before{content:"♥ "}#playedF .pl{margin-top:4px}.rh{margin:8px 0 0;font-size:16px}.rh small{margin-left:8px;font-size:12px;font-weight:400;color:var(--mute)}
-#availChips:empty{display:none}#availChips{display:grid;gap:10px}.avc .pl{margin-bottom:6px}.avc .tp button{height:36px;padding:0 12px;font-size:14px}
+#availChips:empty{display:none}#availChips{display:grid;gap:10px}.avc .pl{margin-bottom:6px}.avc .tp button{height:36px;padding:0 12px;font-size:14px}.avc .tp .avm{border-style:dashed;background:none;color:var(--mute);font-weight:700}
 .plr .lp{grid-column:1/3}.plr .mb{grid-column:3;grid-row:2;width:40px;height:40px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--mute);font-size:13px;font-weight:700;padding:0;cursor:pointer}.plr .mb:hover{color:var(--ink)}.plr.mo .lp{grid-column:1/-1}
 .plr .lm{grid-column:1/-1;grid-row:4;width:100%;min-height:64px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--ink);font-family:inherit;font-size:15px;line-height:1.5;resize:vertical}
 .plr .nwp{grid-column:1/-1;grid-row:3;display:flex;gap:8px;align-items:center;min-width:0}.plr .nwp .seg3{flex:none}.plr .nwp .seg3 button{padding:0 12px}.plr .nwp .ln{flex:1 1 auto;min-width:0}
@@ -690,6 +690,7 @@ body[data-view=tools] .srch{display:none}
 .first{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:700}.first .ldw{max-width:220px;flex:1}
 .lr .seg3{grid-column:2/4}.lr .ln{grid-column:1}.lr .lx{grid-column:3}
 .lr.avl{grid-template-columns:auto minmax(0,1fr) 40px}.lr.avl .seg3{grid-column:1}.lr.avl .an{grid-column:2;min-width:0}.lr.avl .lx{grid-column:3}
+#availList:empty{display:none}.lr.avl.in{animation:avIn .25s ease-out}@keyframes avIn{from{transform:translateY(-10px);opacity:0}}
 .fbtn{display:inline-flex;align-items:center;gap:6px}
 .fbtn b{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--red);color:#fff;font:700 13px Rubik,sans-serif}
 .fbtn b:empty{display:none}
@@ -818,9 +819,9 @@ button.h2a{background:none;border:0;padding:0;cursor:pointer}
    <section class="fs">
     <div id="availF" class="plog">
      <div class="logh"><span class="fine">這款在哪裡有，點一下就能標記，下面記遊玩時的地點就從這裡選。桌遊店大家看得到，朋友有只有你看得到</span><button type="button" class="btn ghost sm" id="availAdd">＋ 新增</button></div>
+     <ul class="log" id="availList"></ul>
      <p class="where" id="ownersSum" hidden></p>
      <div id="availChips"></div>
-     <ul class="log" id="availList"></ul>
     </div>
    </section>
    <h2 class="mh">我的記錄</h2>
@@ -937,7 +938,7 @@ button.h2a{background:none;border:0;padding:0;cursor:pointer}
     <li><b>朋友提到的桌遊店：</b>朋友說店裡有這款、或在那裡玩過的桌遊店，分開標示。在那裡玩過不代表店裡有，可能是朋友自己帶去的。</li>
    </ul>
    <h4>哪裡玩得到</h4>
-   <p>遊戲頁「我的記錄」上面的大標題，記的是這款在哪裡有，不用加到想玩也能記。你記過的桌遊店和朋友，還有朋友去過的桌遊店，會先列出來，點一下就標記這裡有，再點一次取消。沒列到的按「＋ 新增」輸入。你標了「已購買」會自動顯示「我有」，朋友標了已購的也會列在上面。</p>
+   <p>遊戲頁「我的記錄」上面的大標題，記的是這款在哪裡有，不用加到想玩也能記。你記過的桌遊店和朋友，還有朋友去過的桌遊店，都在名單裡，點一下就標記這裡有，再點一次取消。名單平常只露出標記過的和你常去的幾個，其他收在「還有 N 家」，點了才展開。完全沒有的按「＋ 新增」，按鈕正下方會出現一格讓你直接輸入，不想加了按 × 拿掉。你標了「已購買」會自動顯示「我有」，朋友標了已購的也會列在上面。</p>
    <p>先標好這款在哪裡有，下面記遊玩（包含第一次玩）時，地點選單就只列這款玩得到的地方，不用再從一長串地點裡找。「在哪裡有」和「在哪裡玩」還是分開的：帶自己的遊戲去桌遊店玩，地點選「＋ 其他地點」輸入那家店就好，不會把店加進這裡，朋友也不會以為那家店有。</p>
    <h4>你玩過這款嗎？</h4>
    <p>「我的記錄」最上面先選玩過了沒：</p>
@@ -1306,6 +1307,6 @@ button.h2a{background:none;border:0;padding:0;cursor:pointer}
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
-<script type="module" src="app.js?v=172"></script>
+<script type="module" src="app.js?v=173"></script>
 </body>
 </html>

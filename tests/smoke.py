@@ -1,6 +1,6 @@
 """主要功能的冒煙測試：python3 tests/smoke.py（需要 Python 的 playwright）。
 登入、記錄一款遊戲（評分區間、每場紀錄、想再玩）、想玩和想再玩分開、心得排序與分頁、遊戲幫手（起始玩家、計分板、計分過的遊戲套用上次的項目）、排名圖、書櫃開放給朋友看、管理者整理桌遊店、逛遊戲、BGA 帳號、使用說明。"""
-import json, sys
+import json, re, sys
 from playwright.sync_api import sync_playwright
 from helpers import server, launch, page, sign_in, Check, ROOT
 
@@ -61,6 +61,21 @@ with server() as url, sync_playwright() as p:
     opts = lambda sel: pg.evaluate(f"[...document.querySelector('{sel}').options].map(o => [o.parentElement.label || '', o.textContent, o.disabled])")
     o0 = opts("#logList .lp")
     ck(not any(g in ("個人", "桌遊店") for g, _, _ in o0) and any(d and "哪裡玩得到" in t for _, t, d in o0) and [t for _, t, d in o0 if not d] == ["地點", "＋ 其他地點…"], "還沒標哪裡玩得到：地點選單只有提示和其他地點", o0)
+    # 「＋ 新增」按了馬上看得到：輸入框在按鈕正下方、游標在裡面，連按不會多出空格，Enter 不會把整張存掉
+    pg.click("#availAdd"); pg.wait_for_timeout(350)
+    vis = pg.evaluate("(() => { const b = document.querySelector('#availAdd').getBoundingClientRect(), i = document.querySelector('#availList .an'), r = i.getBoundingClientRect(); return [document.activeElement === i, Math.round(r.top - b.bottom), r.bottom <= innerHeight && r.top >= 0]; })()")
+    ck(vis[0] and 0 < vis[1] < 60 and vis[2], "按「＋ 新增」，輸入框出現在按鈕正下方、游標在裡面", vis)
+    pg.click("#availAdd"); pg.wait_for_timeout(350)
+    ck(pg.locator("#availList .lr").count() == 1 and pg.evaluate("document.activeElement.classList.contains('an')"), "還沒填又按一次，不會多一格空的")
+    pg.keyboard.type("新開的店"); pg.keyboard.press("Enter"); pg.wait_for_timeout(100)
+    ck(pg.evaluate("document.getElementById('ed').open") and "新開的店" in [t for _, t, _ in opts("#logList .lp")], "打完按 Enter 只收鍵盤，地點選單有這家", opts("#logList .lp"))
+    pg.click("#availAdd"); pg.wait_for_timeout(350)
+    ck(pg.evaluate("[...document.querySelectorAll('#availList .an')].map(i => i.value)") == ["", "新開的店"] and pg.evaluate("document.activeElement === document.querySelector('#availList .an')"), "再新增一家，新的一格在最上面")
+    pg.locator("#availList .lx").first.click(); pg.locator("#availList .lx").first.click(); pg.wait_for_timeout(100)
+    ck(not pg.locator("#availList .lr").count(), "按 × 拿掉")
+    # 自己沒記過的地點全部收在「看全部 N 位／家」，點開才列出來
+    ck(re.fullmatch(r"看全部 \d+ [位家] ▾", pg.locator("#availChips [data-cm]").first.inner_text()) and not pg.locator("#availChips [data-ci]").count(), "沒記過的地點先收起來", pg.inner_text("#availChips"))
+    pg.locator("#availChips [data-cm]").first.click(); pg.wait_for_timeout(100)
     shop = pg.locator("#availChips [data-ci]").first.inner_text()
     pg.click(f"#availChips [data-ci]:text-is('{shop}')"); pg.wait_for_timeout(100)
     o1 = opts("#firstList .lp")
@@ -942,10 +957,18 @@ with server() as url, sync_playwright() as p:
     pg.screenshot(path="/tmp/v149-me.png")
     pg.goto(url + "#all"); pg.wait_for_timeout(500)
     pg.click("#grid [data-open='codenames']"); pg.wait_for_timeout(500)
+    # 名單縮合：先只露出標記的和自己常去的，其他收在「還有 N 位／看全部 N 位」
+    c0 = pg.locator("#availChips .avc:has(.pl:text-is('朋友有')) .tp button").all_inner_texts()
+    ck(len(c0) <= 4 and re.fullmatch(r"(還有|看全部) \d+ 位 ▾", c0[-1]), "「朋友有」平常只露出幾個，其他收起來", c0)
+    pg.click("#availChips [data-cm=home]"); pg.wait_for_timeout(100)
+    ck(pg.get_attribute("#availChips [data-cm=home]", "aria-expanded") == "true" and pg.inner_text("#availChips [data-cm=home]") == "收起 ▴", "點了展開，變成「收起」")
     chips = pg.locator("#availChips .avc:has(.pl:text-is('朋友有')) [data-ci]").all_inner_texts()
+    pg.click("#availChips [data-ci]:text-is('小美')"); pg.click("#availChips [data-ci]:text-is('小美')"); pg.wait_for_timeout(100)
+    ck("小美" in pg.locator("#availChips [data-ci][aria-pressed=false]").all_inner_texts(), "標了又取消，不會突然不見")
     ck(all(n in chips for n in ["小美", "阿肯", "伊比"]) and "我" not in chips and "測試者" not in chips, "「哪裡玩得到」的朋友有列出網站上的朋友", chips)
     pg.click("#availChips [data-ci]:text-is('小美')"); pg.wait_for_timeout(100)
     pg.click("#availChips [data-ci]:text-is('阿肯')"); pg.wait_for_timeout(100)
+    ck(not pg.locator("#availChips [data-cm=home]").count(), "剩下的都露出來了，就不用「收起」")
     pg.click("#logAdd"); pg.wait_for_timeout(100)
     grp = pg.evaluate("[...document.querySelector('#logList .lp').querySelectorAll('optgroup')].map(g => [g.label, [...g.children].map(o => o.textContent)])")
     av_grp = dict(grp).get("這款玩得到", [])

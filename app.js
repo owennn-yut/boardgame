@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "172";
+const APP_VERSION = "173";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -3506,10 +3506,10 @@ const ME_HOME = {w:"home", n:"我"};
 // 網站上的朋友（基本資料的名字）：選個人地點、「朋友有」都先列出來，不在裡面才自己輸入
 const friendNames = () => [...new Set(Object.keys(profiles).filter(u => !(me && u === me.uid) && !REMOVED.has(u)).map(u => homeName(profiles[u].name)).filter(n => n && n !== "朋友" && n !== "我"))].sort((a, b) => a.localeCompare(b, "zh-Hant"));
 function knownPlaces(){
-  const m = new Map(), add = (x, wt) => { const n0 = (x.n || "").trim(); if (!n0) return; const n = x.w === "shop" ? shopCanon(n0) : n0, k = placeKey(x); const e = m.get(k) || {w:x.w || "", n, c:0}; e.c += wt; m.set(k, e); };
+  const m = new Map(), add = (x, wt, my) => { const n0 = (x.n || "").trim(); if (!n0) return; const n = x.w === "shop" ? shopCanon(n0) : n0, k = placeKey(x); const e = m.get(k) || {w:x.w || "", n, c:0}; e.c += wt; if (my) e.my = 1; m.set(k, e); };
   add(ME_HOME, 1e9);
-  for (const g of Object.values(mine)) { for (const x of g.log || []) add(x, 1); for (const x of g.avail || []) add(x, 0); }
-  for (const p of Object.values(PTS)) add(p, 0);
+  for (const g of Object.values(mine)) { for (const x of g.log || []) add(x, 1, 1); for (const x of g.avail || []) add(x, 0, 1); }
+  for (const p of Object.values(PTS)) add(p, 0, 1);   // my＝自己記過的地點（其他是朋友去過的店、網站上的朋友）
   for (const sh of SHOPS.values()) add({w:"shop", n:sh.name}, 0);
   for (const n of friendNames()) add({w:"home", n}, 0);
   return [...m.values()].sort((a, b) => b.c - a.c || a.n.localeCompare(b.n, "zh-Hant"));
@@ -3652,15 +3652,27 @@ function renderOwners(){
   $("#ownersSum").hidden = !$("#ownersSum").innerHTML;
 }
 // 先列出目前知道的地點（你記過的、朋友公開的桌遊店），點一下就標「這裡有」；沒列到的再按「＋ 新增」輸入
-let edChips = [];
+// 名單很長，平常只露出 AVMIN 個：標記的一定在，不夠再補自己常去的；其他收在「還有 N 家」，點了才展開。
+// 這次點過的（edShow）不會因為取消標記就突然不見
+let edChips = [], edShow = new Set(), edMore = {};
+const AVMIN = 3, AVMORE = {shop:"家", home:"位"};
+function resetChips(){
+  edChips = chipPlaces(); edMore = {}; edShow = new Set(edChips.map((y, i) => i).filter(i => availIdx(edChips[i]) >= 0));
+  for (const w of Object.keys(AVMORE)) { let n = [...edShow].filter(i => edChips[i].w === w).length; edChips.forEach((y, i) => { if (n < AVMIN && y.w === w && y.my && !edShow.has(i)) { edShow.add(i); n++; } }); }
+}
 function chipPlaces(){
-  const me0 = placeKey(ME_HOME), L = edKnown.filter(y => (y.w === "shop" || y.w === "home") && placeKey(y) !== me0).map(y => ({w:y.w, n:y.n}));
+  const me0 = placeKey(ME_HOME), L = edKnown.filter(y => (y.w === "shop" || y.w === "home") && placeKey(y) !== me0).map(y => ({w:y.w, n:y.n, my:y.my}));
   for (const a of edAvail) if (a.n.trim() && !L.some(y => placeKey(y) === placeKey(a))) L.push({w:a.w, n:a.n.trim()});
   return L;
 }
 const availIdx = y => edAvail.findIndex(a => a.n.trim() && placeKey(a) === placeKey(y));
 function renderChips(){
-  const grp = (w, label) => { const L = edChips.map((y, i) => [y, i]).filter(([y]) => y.w === w); return L.length ? `<div class="avc"><p class="pl">${label}</p><div class="tp">${L.map(([y, i]) => `<button type="button" data-ci="${i}" aria-pressed="${availIdx(y) >= 0}">${esc(w === "home" ? homeName(y.n) : y.n)}</button>`).join("")}</div></div>` : ""; };
+  const grp = (w, label) => {
+    const L = edChips.map((y, i) => [y, i, availIdx(y) >= 0]).filter(([y]) => y.w === w), S = L.filter(([, i, on]) => on || edShow.has(i)), more = L.length - S.length;
+    // 只剩一個沒露出來就直接列，不用為了它多一顆按鈕
+    const V = edMore[w] || more < 2 ? L : S, bt = more < 2 ? "" : `<button type="button" class="avm" data-cm="${w}" aria-expanded="${!!edMore[w]}">${edMore[w] ? "收起 ▴" : `${S.length ? "還有" : "看全部"} ${more} ${AVMORE[w]} ▾`}</button>`;
+    return L.length ? `<div class="avc"><p class="pl">${label}</p><div class="tp">${V.map(([y, i, on]) => `<button type="button" data-ci="${i}" aria-pressed="${on}">${esc(w === "home" ? homeName(y.n) : y.n)}</button>`).join("")}${bt}</div></div>` : "";
+  };
   $("#availChips").innerHTML = grp("shop", "桌遊店") + grp("home", "朋友有");
 }
 // 從「哪裡玩得到」拿掉一筆：用到它的遊玩記錄保留原來的地點
@@ -3670,13 +3682,23 @@ function removeAvail(i){
 }
 function renderAvail(){
   renderOwners(); renderChips();
-  const typed = edAvail.map((x, i) => [x, i]).filter(([x]) => x.typed);
+  const typed = edAvail.map((x, i) => [x, i]).filter(([x]) => x.typed).reverse();   // 最新加的排最上面，緊接在「＋ 新增」下面
   $("#availList").innerHTML = typed.length ? typed.map(([x, i]) => `<li class="lr avl" data-i="${i}"><span class="seg3" role="group" aria-label="類型">${Object.entries(AVW).map(([k, t]) => `<button type="button" data-aw="${k}" aria-pressed="${x.w === k}">${t}</button>`).join("")}</span><input class="an" value="${esc(x.n)}" list="${x.w === "home" ? "dl-home" : "dl-shop"}" placeholder="${x.w === "home" ? "誰有？例如：阿肯" : "店家名稱"}" aria-label="${x.w === "home" ? "誰有" : "店家名稱"}" autocomplete="off" autocorrect="off" spellcheck="false"><button type="button" class="lx" aria-label="刪除">×</button></li>`).join("")
     : edChips.length ? "" : '<li class="none">知道哪家桌遊店有、或哪個朋友有這款，按「＋ 新增」記在這裡。</li>';
 }
-$("#availAdd").addEventListener("click", () => { edAvail.push({w:(edAvail.filter(x => x.typed).pop() || {}).w || "shop", n:"", typed:true}); renderAvail(); });
+// 按「＋ 新增」：輸入框出現在按鈕正下方（桌遊店名單很長，放在名單後面會在畫面外、看起來像沒反應），游標直接放進去。
+// 已經有一格還沒填就用那格，不再多加；focus 要在 click 裡同步做，iPhone 才會跳出鍵盤
+$("#availAdd").addEventListener("click", () => {
+  const T = edAvail.filter(x => x.typed); let x = T.find(y => !y.n.trim());
+  if (!x) { x = {w:(T.pop() || {}).w || "shop", n:"", typed:true}; edAvail.push(x); }
+  renderAvail();
+  const li = $(`#availList .lr[data-i="${edAvail.indexOf(x)}"]`); li.classList.add("in"); li.querySelector(".an").focus();
+});
+// 鍵盤的「前往／換行」只收起鍵盤，不要把整張記錄存檔關掉
+$("#availList").addEventListener("keydown", e => { if (e.target.classList.contains("an") && e.key === "Enter" && !e.isComposing) { e.preventDefault(); e.target.blur(); } });
 $("#availChips").addEventListener("click", e => {
-  const b = e.target.closest("[data-ci]"); if (!b) return; const y = edChips[+b.dataset.ci], i = availIdx(y);
+  const m = e.target.closest("[data-cm]"); if (m) { const w = m.dataset.cm; edMore[w] = !edMore[w]; renderChips(); $(`#availChips [data-cm="${w}"]`).focus({preventScroll:edMore[w]}); return; }
+  const b = e.target.closest("[data-ci]"); if (!b) return; const y = edChips[+b.dataset.ci], i = availIdx(y); edShow.add(+b.dataset.ci);
   if (i >= 0) removeAvail(i); else edAvail.push({w:y.w, n:y.n});
   renderAvail(); refreshPlaceSelects(); pwarn();
 });
@@ -3750,7 +3772,7 @@ function openEd(id, base){
     const k = placeKey(x), a = edAvail.find(y => placeKey(y) === k);
     if (a) x.p = a; else ensureKnown(x);
   }
-  edChips = chipPlaces();
+  resetChips();
   fillPlaceLists(); renderLog(); renderFirst(); renderAvail(); $("#pwarn").hidden = true;
   $("#f-prio").value = String(g.prio); $("#f-want").checked = g.want;
   document.querySelectorAll("[name=own]").forEach(r => { r.checked = r.value === g.own; });
