@@ -592,7 +592,7 @@ body[data-view=tools] .srch{display:none}
 .dh{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 20px;background:var(--bg);border-bottom:1px solid var(--line)}
 .dh h2{font-size:24px}
 .x{flex:none;width:44px;height:44px;border:0;background:var(--soft);border-radius:50%;font-size:22px;cursor:pointer}
-.db{padding:4px 20px 16px}
+.db{padding:4px 20px calc(16px + var(--kb,0px))}.an,.ln,#ptPi{-webkit-appearance:none;appearance:none}:is(.an,.ln,#ptPi)::-webkit-search-cancel-button,:is(.an,.ln,#ptPi)::-webkit-search-decoration{-webkit-appearance:none;display:none}
 .fs{display:grid;gap:12px;padding:16px 0;border-top:1px solid var(--line)}
 .fs:first-child{border-top:0}
 .fs h3{font-size:17px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
@@ -690,7 +690,7 @@ body[data-view=tools] .srch{display:none}
 .first{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:700}.first .ldw{max-width:220px;flex:1}
 .lr .seg3{grid-column:2/4}.lr .ln{grid-column:1}.lr .lx{grid-column:3}
 .lr.avl{grid-template-columns:auto minmax(0,1fr) 40px}.lr.avl .seg3{grid-column:1}.lr.avl .an{grid-column:2;min-width:0}.lr.avl .lx{grid-column:3}
-#availList:empty{display:none}.lr.avl.in{animation:avIn .25s ease-out}@keyframes avIn{from{transform:translateY(-10px);opacity:0}}
+#availList:empty{display:none}.lr.avl.in{animation:avIn .25s ease-out}@keyframes avIn{from{opacity:0}}
 .fbtn{display:inline-flex;align-items:center;gap:6px}
 .fbtn b{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--red);color:#fff;font:700 13px Rubik,sans-serif}
 .fbtn b:empty{display:none}
@@ -1307,6 +1307,6 @@ button.h2a{background:none;border:0;padding:0;cursor:pointer}
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
-<script type="module" src="app.js?v=173"></script>
+<script type="module" src="app.js?v=174"></script>
 </body>
 </html>

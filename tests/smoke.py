@@ -62,7 +62,12 @@ with server() as url, sync_playwright() as p:
     o0 = opts("#logList .lp")
     ck(not any(g in ("個人", "桌遊店") for g, _, _ in o0) and any(d and "哪裡玩得到" in t for _, t, d in o0) and [t for _, t, d in o0 if not d] == ["地點", "＋ 其他地點…"], "還沒標哪裡玩得到：地點選單只有提示和其他地點", o0)
     # 「＋ 新增」按了馬上看得到：輸入框在按鈕正下方、游標在裡面，連按不會多出空格，Enter 不會把整張存掉
+    # iPhone 的鍵盤會蓋住畫面下半部、又不會自己往上捲（使用者回報輸入框整格被擋住）：按鈕在畫面下面時，要先捲到標題列下面
+    pg.evaluate("(() => { const d = document.querySelector('#ed'); d.scrollTop += document.querySelector('#availAdd').getBoundingClientRect().top - (innerHeight - 160); })()")
     pg.click("#availAdd"); pg.wait_for_timeout(350)
+    kb = pg.evaluate("(() => { const t = s => document.querySelector(s).getBoundingClientRect(); return [t('#ed .dh').bottom, t('#availAdd').top, t('#availList .an').bottom, innerHeight * .4]; })()")
+    ck(kb[0] <= kb[1] and kb[2] < kb[3], "按鈕在畫面下面時按「＋ 新增」，按鈕和輸入框捲到上半部，不會被鍵盤擋住", kb)
+    ck(pg.evaluate("(() => { const i = document.querySelector('#availList .an'); return i.type === 'search' && !/名/.test(i.placeholder + i.getAttribute('aria-label')); })()"), "店名那格不會被當成填自己的姓名（自動填寫聯絡人）")
     vis = pg.evaluate("(() => { const b = document.querySelector('#availAdd').getBoundingClientRect(), i = document.querySelector('#availList .an'), r = i.getBoundingClientRect(); return [document.activeElement === i, Math.round(r.top - b.bottom), r.bottom <= innerHeight && r.top >= 0]; })()")
     ck(vis[0] and 0 < vis[1] < 60 and vis[2], "按「＋ 新增」，輸入框出現在按鈕正下方、游標在裡面", vis)
     pg.click("#availAdd"); pg.wait_for_timeout(350)

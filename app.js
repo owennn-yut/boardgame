@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "173";
+const APP_VERSION = "174";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -1497,7 +1497,7 @@ function whoType(raw, L){
 function ptPaintWho(){ $("#ptWn").textContent = whoCnt(PD.who); $("#ptWl").innerHTML = whoChips(PD); }
 function ptWhoAdd(raw){ if (whoType(raw, PD.who)) ptPaintWho(); }
 // 「＋ 其他地點」：選桌遊店或個人，再輸入名字
-function ptPaintNew(){ const D = PD; $("#ptPn").innerHTML = D.nw ? `<span class="nwp ptnp"><span class="seg3" role="group" aria-label="地點類型">${Object.entries(WHERE).map(([k, t]) => `<button type="button" data-ptpw="${k}" aria-pressed="${D.w === k}">${t}</button>`).join("")}</span><input id="ptPi" maxlength="40" value="${esc(D.n)}" list="${D.w === "home" ? "dl-home" : "dl-shop"}" placeholder="${LPH[D.w] || LPH.shop}" aria-label="${LPH[D.w] || LPH.shop}" autocomplete="off" autocorrect="off" spellcheck="false"></span>` : ""; }
+function ptPaintNew(){ const D = PD; $("#ptPn").innerHTML = D.nw ? `<span class="nwp ptnp"><span class="seg3" role="group" aria-label="地點類型">${Object.entries(WHERE).map(([k, t]) => `<button type="button" data-ptpw="${k}" aria-pressed="${D.w === k}">${t}</button>`).join("")}</span><input id="ptPi" type="search" enterkeyhint="done" maxlength="40" value="${esc(D.n)}" list="${D.w === "home" ? "dl-home" : "dl-shop"}" placeholder="${LPH[D.w] || LPH.shop}" aria-label="${LPH[D.w] || LPH.shop}" autocomplete="off" autocorrect="off" spellcheck="false"></span>` : ""; }
 // 這款有沒有別的「第一次玩」（不是這場的）：有的話就不問
 const ptHasFirst = (id, D) => { const own = new Set(D.rows0.filter(r => r.id === id).map(r => r.j)); return logRows(mine[id]).some(x => x.f && !own.has(JSON.stringify(x))); };
 function ptPaintGs(){
@@ -1614,7 +1614,7 @@ ptD.addEventListener("click", e => {
   const sd = t.closest("[data-ptsd]"); if (sd) { const s = D.same[+sd.dataset.ptsd]; D.rows0.push({id:s.id, j:s.j, add:true}); D.G.push({id:s.id, zh:gmName(s.id), bid:0, cn:false, f:!!s.x.f, m:s.x.m || "", mo:false, r:D.rows0.length - 1}); for (const w of memoWho(s.x.m)) if (D.who.length < 30 && !D.who.some(y => whoKey(y) === whoKey(w))) D.who.push(w); ptPaintWho(); ptPaintGs(); return; }   // 那筆有計分的，一起玩的人也帶進來
   const li = t.closest(".ptg"); if (li) { const i = +li.dataset.i, g = D.G[i];
     if (t.closest("[data-ptgx]")) { D.G.splice(i, 1); if (g.r != null && D.rows0[g.r].add) D.rows0[g.r].j = ""; ptPaintGs(); return; }   // 從「這天也記了」加進來又拿掉的：那筆維持原樣
-    if (t.closest("[data-ptgm]")) { g.mo = true; ptPaintGs(); $(`#ptGl .ptg[data-i="${i}"] .lm`).focus(); } return; }
+    if (t.closest("[data-ptgm]")) { g.mo = true; ptPaintGs(); kbFocus($(`#ptGl .ptg[data-i="${i}"] .lm`)); } return; }
   const p = gpPicked(t); if (p) ptAddGame(p);
 });
 ptD.addEventListener("keydown", e => { if (e.target.id === "ptWi" && e.key === "Enter" && !e.isComposing) { e.preventDefault(); ptWhoAdd(e.target.value); e.target.value = ""; } });
@@ -1625,7 +1625,7 @@ ptD.addEventListener("input", e => { const t = e.target, D = PD; if (!D || D.mod
   else if (t.classList.contains("lm")) D.G[+t.closest(".ptg").dataset.i].m = t.value.slice(0, MEMO_MAX); });
 ptD.addEventListener("change", e => { const t = e.target, D = PD; if (!D || D.mode !== "e") return;
   if (t.id === "ptDt") ptPaintGs();
-  else if (t.id === "ptPl") { const v = t.value; D.nw = v === "new"; if (D.nw) { D.w = "shop"; D.n = ""; } else { const y = v[0] === "k" ? D.known[+v.slice(1)] : null; D.w = y ? y.w : ""; D.n = y ? y.n : ""; } ptPaintNew(); if (D.nw) $("#ptPi").focus(); }
+  else if (t.id === "ptPl") { const v = t.value; D.nw = v === "new"; if (D.nw) { D.w = "shop"; D.n = ""; } else { const y = v[0] === "k" ? D.known[+v.slice(1)] : null; D.w = y ? y.w : ""; D.n = y ? y.n : ""; } ptPaintNew(); if (D.nw) kbFocus($("#ptPi"), t); }
   else if (t.dataset.ptgf != null) D.G[+t.closest(".ptg").dataset.i].f = t.checked; });
 document.addEventListener("click", e => {
   const t = e.target.closest ? e.target : null; if (!t || !me) return;
@@ -2689,6 +2689,28 @@ function kpGo(){ if (!KP || !kpApply()) return; const nx = kpNext(KP.i, KP.r); i
 const IT_COMMON = ["金錢", "卡牌", "建築", "任務", "目標", "獎勵", "資源", "區域", "軍事", "科技", "回合分", "終局分"];
 const scUsed = () => { try { const a = JSON.parse(localStorage.getItem("scUsed") || "[]"); return Array.isArray(a) ? a.filter(x => typeof x === "string" && x.trim()).map(x => x.trim().slice(0, 20)) : []; } catch { return []; } };
 const addUsed = L => { try { localStorage.setItem("scUsed", JSON.stringify([...new Set([...L, ...scUsed()])].slice(0, 24))); } catch {} };
+// iPhone 的鍵盤是蓋在畫面上面（視窗大小不變），程式自己把游標放進輸入框時又不會往上捲，畫面下半部的輸入框會整個被擋住。
+// 所以會自動跳鍵盤的按鈕都用 kbFocus：先把輸入框捲到標題列下面再放游標（from＝要一起露出來的東西，例如它上面的按鈕）。
+// 下面內容不夠長、捲不上去就先墊高（--kb），離開輸入框再拿掉
+const TOUCH = matchMedia("(pointer:coarse)").matches, KBF = "textarea,input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range])";
+function kbUp(el, from, top0){
+  const d = el.closest("dialog:not(.sm)"), h = d && d.querySelector(".dh"), b = d && d.querySelector(".db"); if (!h || !b) return;
+  const t = x => x.getBoundingClientRect().top; if (!from || el.getBoundingClientRect().bottom - t(from) > innerHeight * .3) from = el;
+  const dy = t(from) - Math.max(h.getBoundingClientRect().bottom, top0 || 0) - 12; if (dy <= 0) return;
+  const lack = Math.ceil(d.scrollTop + dy - (d.scrollHeight - d.clientHeight)); if (lack > 0) b.style.setProperty("--kb", (parseFloat(b.style.getPropertyValue("--kb")) || 0) + lack + "px");
+  d.scrollTop += dy;
+}
+function kbFocus(el, from){ if (TOUCH && el.getBoundingClientRect().bottom > innerHeight * .4) kbUp(el, from); el.focus(); }
+document.addEventListener("focusout", e => {
+  const d = e.target.closest && e.target.closest("dialog"), b = d && d.querySelector(".db"); if (!b || !b.style.getPropertyValue("--kb")) return;
+  setTimeout(() => { const a = document.activeElement; if (!(d.open && d.contains(a) && a.matches(KBF))) b.style.removeProperty("--kb"); }, 300);
+});
+// 自己點輸入框時 iPhone 通常會捲好；鍵盤出來後還是被擋住的話補捲一次。鍵盤上面還有一條浮著的列，多留 60
+if (window.visualViewport) visualViewport.addEventListener("resize", () => {
+  const v = visualViewport, a = document.activeElement;
+  if (!TOUCH || !a || !a.matches(KBF) || a.closest(".kpw") || v.scale > 1.01 || innerHeight - v.height < 120) return;
+  if (a.getBoundingClientRect().bottom > v.offsetTop + v.height - 60) kbUp(a, a, v.offsetTop);
+});
 // 視窗放在看得到的範圍正中間；iPhone 打字時鍵盤會擋住下面，所以照 visualViewport 的大小放
 function kpFit(){
   const w = $("#kpW"), v = window.visualViewport; if (!w) return; const on = !!v && !w.hidden && w.classList.contains("mid");
@@ -3541,8 +3563,10 @@ function placeOpts(x){
 }
 const rowOut = x => { const a = x.p ? (x.p.n.trim() ? {w:x.p.w, n:x.p.n.trim()} : {w:"", n:""}) : x.nw && !x.n.trim() ? {w:"", n:""} : {w:x.w, n:x.n.trim()}; return Object.assign({d:x.d}, a, x.f ? {f:1} : {}, (x.m || "").trim() ? {m:x.m.trim()} : {}, x.pt && PTS[x.pt] ? {pt:x.pt} : {}); };
 const rowOf = k => k === "f" ? edFirstE : edLog[+k];
-const LPH = {shop:"店家名稱", home:"名字，例如：阿肯"};
-const newPlaceHTML = x => x.nw ? `<span class="nwp"><span class="seg3" role="group" aria-label="地點類型">${Object.entries(WHERE).map(([k, t]) => `<button type="button" data-w="${k}" aria-pressed="${x.w === k}">${t}</button>`).join("")}</span><input class="ln" value="${esc(x.n)}" list="${x.w === "home" ? "dl-home" : "dl-shop"}" placeholder="${LPH[x.w] || LPH.shop}" aria-label="${LPH[x.w] || LPH.shop}" autocomplete="off" autocorrect="off" spellcheck="false"></span>` : "";
+// 地點輸入框：iPhone 看到「名稱」「名字」會以為要填自己的姓名，在鍵盤上面跳「自動填寫聯絡人」（autocomplete=off 擋不掉），
+// 所以提示文字不寫這些字，並用 type=search（不會自動填聯絡人）
+const LPH = {shop:"哪一家店？", home:"誰家？例如：阿肯"};
+const newPlaceHTML = x => x.nw ? `<span class="nwp"><span class="seg3" role="group" aria-label="地點類型">${Object.entries(WHERE).map(([k, t]) => `<button type="button" data-w="${k}" aria-pressed="${x.w === k}">${t}</button>`).join("")}</span><input class="ln" type="search" enterkeyhint="done" value="${esc(x.n)}" list="${x.w === "home" ? "dl-home" : "dl-shop"}" placeholder="${LPH[x.w] || LPH.shop}" aria-label="${LPH[x.w] || LPH.shop}" autocomplete="off" autocorrect="off" spellcheck="false"></span>` : "";
 const memoOn = x => !!(x.mo || (x.m || "").trim());
 // 屬於聚會的那筆：日期、地點、跟誰玩在聚會裡改，這裡只能改紀錄
 const inPt = x => !!(x.pt && PTS[x.pt]);
@@ -3621,7 +3645,7 @@ function bindRows(el, get, rerender){
       const n = li.querySelector(".ln"); n.placeholder = LPH[x.w]; n.setAttribute("aria-label", LPH[x.w]); n.setAttribute("list", x.w === "home" ? "dl-home" : "dl-shop"); renderLogSum(); return;
     }
     if (e.target.closest(".lx")) { edLog.splice(+k, 1); rerender(); pwarn(); return; }
-    if (e.target.closest("[data-memo]")) { x.mo = true; const n = document.createElement("template"); n.innerHTML = rowHTML(x, k, !li.classList.contains("nodel")); const nl = n.content.firstElementChild; li.replaceWith(nl); nl.querySelector(".lm").focus(); }
+    if (e.target.closest("[data-memo]")) { x.mo = true; const n = document.createElement("template"); n.innerHTML = rowHTML(x, k, !li.classList.contains("nodel")); const nl = n.content.firstElementChild; li.replaceWith(nl); kbFocus(nl.querySelector(".lm"), nl); }
   });
   el.addEventListener("change", e => {
     const li = e.target.closest(".lr"); if (!li) return; const x = get(li.dataset.i);
@@ -3683,7 +3707,7 @@ function removeAvail(i){
 function renderAvail(){
   renderOwners(); renderChips();
   const typed = edAvail.map((x, i) => [x, i]).filter(([x]) => x.typed).reverse();   // 最新加的排最上面，緊接在「＋ 新增」下面
-  $("#availList").innerHTML = typed.length ? typed.map(([x, i]) => `<li class="lr avl" data-i="${i}"><span class="seg3" role="group" aria-label="類型">${Object.entries(AVW).map(([k, t]) => `<button type="button" data-aw="${k}" aria-pressed="${x.w === k}">${t}</button>`).join("")}</span><input class="an" value="${esc(x.n)}" list="${x.w === "home" ? "dl-home" : "dl-shop"}" placeholder="${x.w === "home" ? "誰有？例如：阿肯" : "店家名稱"}" aria-label="${x.w === "home" ? "誰有" : "店家名稱"}" autocomplete="off" autocorrect="off" spellcheck="false"><button type="button" class="lx" aria-label="刪除">×</button></li>`).join("")
+  $("#availList").innerHTML = typed.length ? typed.map(([x, i]) => `<li class="lr avl" data-i="${i}"><span class="seg3" role="group" aria-label="類型">${Object.entries(AVW).map(([k, t]) => `<button type="button" data-aw="${k}" aria-pressed="${x.w === k}">${t}</button>`).join("")}</span><input class="an" type="search" enterkeyhint="done" value="${esc(x.n)}" list="${x.w === "home" ? "dl-home" : "dl-shop"}" placeholder="${x.w === "home" ? "誰有？例如：阿肯" : "哪一家店？"}" aria-label="${x.w === "home" ? "誰有" : "哪一家店"}" autocomplete="off" autocorrect="off" spellcheck="false"><button type="button" class="lx" aria-label="刪除">×</button></li>`).join("")
     : edChips.length ? "" : '<li class="none">知道哪家桌遊店有、或哪個朋友有這款，按「＋ 新增」記在這裡。</li>';
 }
 // 按「＋ 新增」：輸入框出現在按鈕正下方（桌遊店名單很長，放在名單後面會在畫面外、看起來像沒反應），游標直接放進去。
@@ -3692,10 +3716,10 @@ $("#availAdd").addEventListener("click", () => {
   const T = edAvail.filter(x => x.typed); let x = T.find(y => !y.n.trim());
   if (!x) { x = {w:(T.pop() || {}).w || "shop", n:"", typed:true}; edAvail.push(x); }
   renderAvail();
-  const li = $(`#availList .lr[data-i="${edAvail.indexOf(x)}"]`); li.classList.add("in"); li.querySelector(".an").focus();
+  const li = $(`#availList .lr[data-i="${edAvail.indexOf(x)}"]`); li.classList.add("in"); kbFocus(li.querySelector(".an"), $("#availAdd"));
 });
 // 鍵盤的「前往／換行」只收起鍵盤，不要把整張記錄存檔關掉
-$("#availList").addEventListener("keydown", e => { if (e.target.classList.contains("an") && e.key === "Enter" && !e.isComposing) { e.preventDefault(); e.target.blur(); } });
+for (const q of ["#availList", "#logList", "#firstList"]) $(q).addEventListener("keydown", e => { if (e.target.matches(".an, .ln") && e.key === "Enter" && !e.isComposing) { e.preventDefault(); e.target.blur(); } });
 $("#availChips").addEventListener("click", e => {
   const m = e.target.closest("[data-cm]"); if (m) { const w = m.dataset.cm; edMore[w] = !edMore[w]; renderChips(); $(`#availChips [data-cm="${w}"]`).focus({preventScroll:edMore[w]}); return; }
   const b = e.target.closest("[data-ci]"); if (!b) return; const y = edChips[+b.dataset.ci], i = availIdx(y); edShow.add(+b.dataset.ci);
@@ -3707,8 +3731,8 @@ $("#availList").addEventListener("click", e => {
   const w = e.target.closest("[data-aw]"); if (w) {
     const x = edAvail[i]; x.w = w.dataset.aw;
     li.querySelectorAll("[data-aw]").forEach(b => b.setAttribute("aria-pressed", String(x.w === b.dataset.aw)));
-    const n = li.querySelector(".an"), ph = x.w === "home" ? "誰有？例如：阿肯" : "店家名稱";
-    n.placeholder = ph; n.setAttribute("aria-label", x.w === "home" ? "誰有" : "店家名稱"); n.setAttribute("list", x.w === "home" ? "dl-home" : "dl-shop"); refreshPlaceSelects(); return;
+    const n = li.querySelector(".an"), ph = x.w === "home" ? "誰有？例如：阿肯" : "哪一家店？";
+    n.placeholder = ph; n.setAttribute("aria-label", x.w === "home" ? "誰有" : "哪一家店"); n.setAttribute("list", x.w === "home" ? "dl-home" : "dl-shop"); refreshPlaceSelects(); return;
   }
   if (e.target.closest(".lx")) { removeAvail(i); renderAvail(); refreshPlaceSelects(); pwarn(); }
 });
