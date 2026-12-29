@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "176";
+const APP_VERSION = "177";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -1456,10 +1456,47 @@ function ptPaint(){
   $("#ptT").textContent = "聚會";
   $("#ptBd").innerHTML = `<div class="ptvh"><b>${esc(ptDate(e.d))}</b><span>${ICON[e.w === "home" ? "home" : e.w === "shop" ? "shop" : "x"]}${esc(pl || "沒填地點")}</span></div>
   <section class="fs"><h3>跟誰玩${who.length ? `<small>${who.length + 1} 個人（含我）${e.auto ? "・從計分帶入" : ""}</small>` : ""}</h3>${who.length ? `<div class="ptwl">${who.map(w => { const u = whoUid(w), n = whoName(w); return `<span><i class="av" style="${u ? avStyle(u) : `background:${hue(n)};color:#fff`}">${esc(first(n))}</i>${esc(n)}</span>`; }).join("")}</div>` : '<p class="hint">還沒記跟誰玩。</p>'}</section>
-  <section class="fs"><h3>玩了什麼<small>${G.length ? G.length + " 款" : ""}</small></h3>${G.length ? `<ul class="pg ptgv">${G.map(g => `<li><button type="button" data-game="${esc(g.id)}">${gmCover(g.id, g.zh)}<span><b>${esc(g.zh)}</b><small>${esc([g.c < 2 ? "" : g.c + " 場", g.f ? "第一次玩" : "", mine[g.id] && mine[g.id].rating ? `我給 ${mine[g.id].rating.toFixed(1)}` : ""].filter(Boolean).join("・"))}</small>${g.memo.map(m => `<span class="ptmm">${esc(m)}</span>`).join("")}</span></button></li>`).join("")}</ul>` : '<p class="hint">還沒記玩了什麼。</p>'}</section>
+  <section class="fs"><h3>玩了什麼<small>${G.length ? G.length + " 款" : ""}</small></h3>${G.length ? `<ul class="pg ptgv">${G.map(g => `<li><button type="button" data-game="${esc(g.id)}">${gmCover(g.id, g.zh)}<span><b>${esc(g.zh)}</b><small>${esc([g.c < 2 ? "" : g.c + " 場", g.f ? "第一次玩" : "", mine[g.id] && mine[g.id].rating ? `我給 ${mine[g.id].rating.toFixed(1)}` : ""].filter(Boolean).join("・"))}</small>${g.memo.map(m => `<span class="ptmm">${esc(m)}</span>`).join("")}</span></button>${ptScBtn(e, g)}</li>`).join("")}</ul>` : '<p class="hint">還沒記玩了什麼。</p>'}</section>
   ${e.m ? `<section class="fs"><h3>這場的紀錄</h3><p class="ptnt">${esc(e.m)}</p></section>` : ""}
   ${e.p ? "" : `<p class="fine ptau">這場是照你在遊戲頁記的日期和地點自動排的。${e.auto ? "跟誰玩要改的話按「編輯」，存檔後" : "補上跟誰玩之後"}會存成聚會，用的是原本那幾筆，不會多記。</p>`}`;
   $("#ptFt").innerHTML = `<button type="button" class="btn ghost" data-close>關閉</button><span class="gap"></span><button type="button" class="btn" id="ptEd">${e.who.length ? "編輯" : "補上跟誰玩"}</button>`;
+}
+/* 從聚會直接計分：玩家帶入這場的人（加上自己），算完存回同一場的那一款，不會多一筆。
+   SC.pt＝從哪一場開始的 {k 聚會, d 日期, p 地點}；還沒存成聚會的那種存檔後編號會變，所以也用日期和地點找 */
+const SCLN = /^\s*計分(（低分贏）)?\s*[：:]/m;
+let SCBK = "";   // 從聚會打開計分畫面的：收起來就回到那場聚會
+function scPt(){
+  const p = SC && SC.pt; if (!p) return null; const G = ptGroups(), id = SC.gid ? canon(SC.gid) : "";
+  return G.find(e => e.k === p.k) || (p.d && (G.find(e => e.d === p.d && placeKey(e) === p.p) || G.find(e => e.d === p.d && e.rows.some(r => canon(r.id) === id)))) || null;
+}
+const scHere = (e, id) => { const x = SC && SC.gid && canon(SC.gid) === canon(id) ? scPt() : null; return !!x && x.k === e.k; };
+function ptScBtn(e, g){
+  const on = scHere(e, g.id);
+  return `<button type="button" class="btn ghost sm ptsb${on ? " on" : ""}" data-ptsc="${esc(g.id)}" aria-label="${esc(g.zh)}${on ? (SC.end ? "看計分結果" : "繼續計分") : "計分"}">${on ? (SC.end ? "看結果" : "繼續計分") : "計分"}</button>`
+    + (SC && !on && PD.ask === g.id ? `<div class="ptsk"><p>${SC.zh ? `「${esc(SC.zh)}」` : "另一場"}的計分還沒存，開始新的會清掉那場的分數。</p><div class="row"><button type="button" class="btn ghost sm" data-ptscold>看那場計分</button><button type="button" class="btn sm" data-ptscnew="${esc(g.id)}">清掉，開始新的</button></div></div>` : "");
+}
+function ptScore(id, force){
+  const e = ptFind(PD.k); if (!e) return; if (loading()) { toast("資料還在載入，請稍等一下"); return; }
+  const on = scHere(e, id);
+  if (SC && !on && !force) { PD.ask = id; ptPaint(); const b = ptD.querySelector(".ptsk"); if (b) b.scrollIntoView({block:"nearest"}); return; }   // 另一場還沒存：先問
+  if (ed.open) { if (edState() !== edSnap) { toast("遊戲頁有還沒儲存的修改，先回去按「儲存」再計分"); return; } ed.close(); }
+  if (!on) {
+    const n = [SPN.find(isMeName) || myName()];
+    for (const w of whoUniq(e.who)) { const x = whoName(w), u = whoUid(w); if (isMeName(x) || n.includes(x) || n.length >= 20) continue; if (u && uidOf(x) !== u) setU(x, u); n.push(x); }
+    // 高分贏還是低分贏：照這款上次的計分紀錄，沒有就高分贏（結果那頁可以改）
+    const old = logRows(mine[id]).filter(x => SCLN.test(x.m || "")).sort((a, b) => (b.d || "").localeCompare(a.d || ""))[0];
+    SC = scNew({id, zh:gmName(id), bid:0, cn:false}, n, scCatsFor(id).length ? "c" : scModeSaved(), !!old && !!SCLN.exec(old.m)[1]);
+    SC.pt = {k:e.k, d:e.d, p:placeKey(e)}; saveSC(); paintSC();
+  }
+  const k = PD.k; ptD.close(); SCBK = k; openSC();
+  if (!on && SC.n.length < 2) { plOpen(); toast("這場還沒記跟誰玩，先加一起玩的人"); }
+}
+// 分數接在原本寫的紀錄後面，原本的字一定留著；放不下明細就只寫總分
+function scJoin(old, m){
+  old = (old || "").trimEnd(); if (!old) return m;
+  const L = [m, m.split("\n")[0]].map(x => old + "\n" + x), ok = L.find(x => x.length <= MEMO_MAX);
+  if (!ok) setTimeout(() => toast(`這款的紀錄快滿了（最多 ${MEMO_MAX} 字），分數沒有全部寫進去，存之前看一下`), 0);
+  return ok || L[1].slice(0, MEMO_MAX);
 }
 function ptPlaceOpts(){
   const D = PD, sel = D.nw ? "new" : D.w || D.n ? "k" + D.known.findIndex(y => placeKey(y) === placeKey(D)) : "", o = (y, i) => `<option value="k${i}"${sel === "k" + i ? " selected" : ""}>${esc(placeText(y))}</option>`;
@@ -1468,8 +1505,8 @@ function ptPlaceOpts(){
 }
 function ptPaintEdit(){
   const D = PD;
-  $("#ptT").textContent = D.k ? (D.join ? (D.d === today() ? "加進今天的聚會" : "加進那天的聚會") : "編輯聚會") : "記一場聚會";
-  $("#ptBd").innerHTML = `${D.join ? `<p class="ptjn">${D.d === today() ? "今天" : esc(ptDate(D.d))}已經有一場聚會（${esc(D.join)}），${D.inv ? "分數直接寫進這場" : "這款直接加進去"}。<button type="button" class="lnk" data-ptsep>分開記成另一場</button></p>` : ""}
+  $("#ptT").textContent = D.back ? "分數存回這場聚會" : D.k ? (D.join ? (D.d === today() ? "加進今天的聚會" : "加進那天的聚會") : "編輯聚會") : "記一場聚會";
+  $("#ptBd").innerHTML = `${D.back ? `<p class="ptjn">「${esc(D.back)}」的分數已經寫進下面這款的紀錄，看過沒問題就按「儲存」。</p>` : D.join ? `<p class="ptjn">${D.d === today() ? "今天" : esc(ptDate(D.d))}已經有一場聚會（${esc(D.join)}），${D.inv ? "分數直接寫進這場" : "這款直接加進去"}。<button type="button" class="lnk" data-ptsep>分開記成另一場</button></p>` : ""}
   <section class="fs"><h3>哪天玩的</h3><span class="ldw${D.d ? " has" : ""}"><input type="date" class="ld" id="ptDt" value="${esc(D.d)}" aria-label="日期"><button type="button" class="clr" data-ptdc aria-label="清除日期">×</button></span></section>
   <section class="fs"><h3>跟誰玩<small id="ptWn"></small></h3><div id="ptWl"></div><div class="spin ptin"><input id="ptWi" maxlength="20" placeholder="其他人的名字，按 Enter 加入" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="其他人的名字"><button type="button" class="btn ghost" data-ptwa>加入</button></div></section>
   <section class="fs"><h3>在哪裡玩</h3><select id="ptPl" aria-label="地點">${ptPlaceOpts()}</select><div id="ptPn"></div></section>
@@ -1590,16 +1627,23 @@ async function ptDelete(){
 function scToMeet(sep){
   const g = scGame(); if (!g) { const q = scD.querySelector(".gpq"); if (q) q.focus(); toast("先選這場玩的是哪一款遊戲"); return; }
   if (loading()) { toast("資料還在載入，請稍等一下"); return; }
-  scRemember(); if (scD.open) { kpClose(); scD.close(); }
-  const e = sep ? null : ptGroups().find(x => x.d === today()) || null, id = g.cn ? g.id : canon(g.id);
-  ptDraft(e); const D = PD; D.sc = true; if (e) D.join = [placeText(e), e.who.length ? "跟 " + whoTxt(e.who) : ""].filter(Boolean).join("，") || ptGames(e).map(x => x.zh).join("、");
+  scRemember(); SCBK = ""; if (scD.open) { kpClose(); scD.close(); }
+  // 從聚會開始計分的：存回那一場（以前的日期也是）；那場已經刪掉的話就用那天
+  const pt = SC.pt, day = (pt && pt.d) || today(), back = scPt(), e = back || (sep ? null : ptGroups().find(x => x.d === day) || null), id = g.cn ? g.id : canon(g.id);
+  ptDraft(e); const D = PD; D.sc = true; if (!e) D.d = day; if (back) D.back = g.zh; else if (e) D.join = [placeText(e), e.who.length ? "跟 " + whoTxt(e.who) : ""].filter(Boolean).join("，") || ptGames(e).map(x => x.zh).join("、");
   for (const n of SC.n) if (!isMeName(n)) { const u = uidOf(n), w = u ? {n:profiles[u].name, u} : mkWho(n); if (!D.who.some(y => whoKey(y) === whoKey(w))) D.who.push(w); }
-  D.G.push({id, zh:g.zh, bid:g.bid, cn:g.cn, f:!(mine[id] && mine[id].played) && !D.G.some(x => x.id === id), m:scMemo(), mo:false, sc:true});
+  // 那場裡已經有這款：寫進那一筆（記了好幾筆的，先找還沒計分的），不會多一場
+  const L = back ? D.G.filter(x => canon(x.id) === id) : [], hit = L.find(x => !SCLN.test(x.m)) || L[L.length - 1];
+  if (hit) hit.m = scJoin(hit.m, scMemo());
+  else D.G.push({id, zh:g.zh, bid:g.bid, cn:g.cn, f:!(mine[id] && mine[id].played) && !D.G.some(x => x.id === id), m:scMemo(), mo:false, sc:true});
   ptShow(); loadIndex();
 }
 ptD.addEventListener("click", e => {
   const t = e.target, D = PD; if (!D) return;
   if (t.closest("#ptEd")) { ptEdit(); return; }
+  const sb = t.closest("[data-ptsc]"); if (sb) { ptScore(sb.dataset.ptsc, false); return; }
+  const sn = t.closest("[data-ptscnew]"); if (sn) { ptScore(sn.dataset.ptscnew, true); return; }
+  if (t.closest("[data-ptscold]")) { const k = D.k; if (ed.open) ed.close(); ptD.close(); SCBK = k; openSC(); return; }
   if (D.mode !== "e") return;
   if (t.closest("#ptOk")) { ptSave(); return; }
   if (t.closest("#ptDl")) { ptDelete(); return; }
@@ -2319,7 +2363,7 @@ function bindFZ(){
 /* ---------- 計分板：每個人一張顏色卡片，按鈕或數字鍵加減分；結束後可以存成那款遊戲的一場紀錄 ---------- */
 // 進行中的分數存在這台裝置（localStorage scoreNow），收起、切 App、重新整理都不會不見。
 // SC = {gid 遊戲, zh 名稱, n 玩家, k 每個人的顏色, x 沒記到分數, rk 自己選的名次（0＝照分數）, s 簡易的總分, h 每個人加減的歷史, m 每個人的計分方式（s 簡易／c 複雜）, c 項目名稱（大家共用）, g 每一項每個人的分數（g[項目][玩家]，沒填是 null）,
-//       u 復原用, low 低分贏, t 開始時間, end 已結束}
+//       u 復原用, low 低分贏, t 開始時間, end 已結束, pt 從哪一場聚會開始的（見 scPt）}
 let TOOL = (() => { try { return localStorage.getItem("tool") === "sc" ? "sc" : "sp"; } catch { return "sp"; } })();
 let SCLOW = (() => { try { return localStorage.getItem("scLow") === "1"; } catch { return false; } })();
 let SCMODE = (() => { try { return localStorage.getItem("scMode") === "c" ? "c" : "s"; } catch { return "s"; } })();
@@ -2336,7 +2380,8 @@ function loadSC(){
       u:(Array.isArray(o.u) ? o.u : []).filter(x => x && Number.isInteger(x.i) && x.i >= 0 && x.i < n.length && (x.r == null ? Number.isFinite(x.b) : Number.isInteger(x.r) && x.r >= 0 && x.r < C.length && (x.b === null || Number.isFinite(x.b)))).slice(-100),
       x:n.map((_, i) => Array.isArray(o.x) && o.x[i] === true), rk:n.map((_, i) => Array.isArray(o.rk) && Number.isInteger(o.rk[i]) && o.rk[i] > 0 && o.rk[i] <= n.length ? o.rk[i] : 0),
       iv:(Array.isArray(o.iv) ? o.iv : []).filter(x => typeof x === "string" && x && x.length <= 128).slice(0, 20),
-      low:!!o.low, t:numv(o.t) || Date.now(), end:!!o.end};
+      low:!!o.low, t:numv(o.t) || Date.now(), end:!!o.end,
+      ...(o.pt && typeof o.pt.k === "string" && o.pt.k ? {pt:{k:o.pt.k.slice(0, 200), d:/^\d{4}-\d{2}-\d{2}$/.test(o.pt.d) ? o.pt.d : "", p:s0(o.pt.p, 200)}} : {})};
   } catch { return null; }
 }
 let SC = loadSC();
@@ -2567,12 +2612,13 @@ function paintSCNow(){
   const sub = SC.end ? "已經結束，還沒存成紀錄" : SC.n.length < 2 ? `目前 ${fmtN(scTot(0))} 分` : top ? `領先：${top}` : "目前同分";
   el.innerHTML = `<div class="scnow"><div><b>${esc(SC.zh || "計分")}・${SC.end ? "已結束" : "計分中"}</b>${SC.n.length} 人・${esc(sub)}</div><button type="button" class="btn sm" data-scopen>${SC.end ? "看結果" : "繼續"}</button></div>`;
 }
+const scNew = (g, n, mode, low) => { const cats = g ? scCatsFor(g.id) : [];
+  return {gid:g ? g.id : "", zh:g ? g.zh : "", bid:g ? g.bid : 0, cn:!!(g && g.cn), n:[...n], s:n.map(() => 0), h:n.map(() => []),
+    m:n.map(() => mode), k:colorsFor(n), c:cats, g:cats.map(() => n.map(() => null)), x:n.map(() => false), rk:n.map(() => 0), iv:[], u:[], low, t:Date.now(), end:false}; };
 function scStart(){
   if (!SPN.length) return;
   if (SC && !scArm) { scArm = true; $("#scGo").textContent = "再按一次：清掉目前的分數重新開始"; return; }
-  scArm = false; const g = SCPICK, cats = g ? scCatsFor(g.id) : [];
-  SC = {gid:g ? g.id : "", zh:g ? g.zh : "", bid:g ? g.bid : 0, cn:!!(g && g.cn), n:[...SPN], s:SPN.map(() => 0), h:SPN.map(() => []),
-    m:SPN.map(() => SCMODE), k:colorsFor(SPN), c:cats, g:cats.map(() => SPN.map(() => null)), x:SPN.map(() => false), rk:SPN.map(() => 0), iv:[], u:[], low:SCLOW, t:Date.now(), end:false};
+  scArm = false; SC = scNew(SCPICK, SPN, SCMODE, SCLOW);
   saveSC(); paintSC(); openSC();
 }
 // 幫手分頁的點擊（設定、選遊戲）；有處理就回傳 true
@@ -2806,7 +2852,7 @@ function plPaint(){
   <div class="kpf kpf1"><button type="button" class="btn" data-kpx>完成</button></div>`;
   $("#plI").value = keep;
 }
-const scSyncN = () => { SPN = [...SC.n]; saveSPN(); };
+const scSyncN = () => { if (SC.pt) return; SPN = [...SC.n]; saveSPN(); };   // 從聚會開始的不動抽名單那份
 function scAddP(n){
   n = (n || "").trim().slice(0, 12); if (!n) return false;
   if (SC.n.includes(n)) { toast(`已經有「${n}」了`); return false; } if (SC.n.length >= 20) { toast("最多 20 人"); return false; }
@@ -2843,12 +2889,14 @@ function itDel(){
 }
 // 結束：看排名、存成一場紀錄、分享
 function renderSCEnd(){
-  const r = scRank(), solo = SC.n.length < 2;
+  const r = scRank(), solo = SC.n.length < 2, e = scPt();
   $("#scB").innerHTML = `<ol class="spo scr">${r.map(x => `<li${x.r === 1 && !solo ? ' class="win"' : ""}><b>${x.r || "–"}</b><span class="scrn"><span>${esc(x.n)}${x.r === 1 && !solo ? "<small>贏</small>" : ""}</span>${scBD(x.i) && !x.x ? `<em>${esc(scBD(x.i, "・"))}</em>` : ""}</span><span class="sv${x.x ? " unk" : ""}">${x.x ? "沒記到" : fmtN(x.s)}</span></li>`).join("")}</ol>
+  ${SC.pt && !solo ? `<div class="sclw"><span class="seg3" role="group" aria-label="怎麼算贏">${[["", "分數高的贏"], ["1", "分數低的贏"]].map(([v, l]) => `<button type="button" data-sclw="${v}" aria-pressed="${SC.low === !!v}">${l}</button>`).join("")}</span></div>` : ""}
   <div class="scgp"><p class="pl">玩什麼</p>${gpHTML(scGame())}</div>
   ${scInvBox()}
-  <p class="fine scm">「存進聚會」會帶入今天的日期、玩家、這款遊戲和分數，選好地點就能存；今天已經有聚會的話直接加進去。只想記在這款遊戲，按「只存這款遊戲」。</p>
-  <div class="row scx"><button type="button" class="lnk" id="scSave">只存這款遊戲</button><button type="button" class="lnk" id="scShare">分享結果</button><button type="button" class="lnk" id="scDone">不存了</button></div>`;
+  ${e ? `<p class="fine scm">按「存進聚會」會存回${esc(ptDate(e.d) + placeText(e))}那場，${e.rows.some(x => SC.gid && canon(x.id) === canon(SC.gid)) ? "分數寫進這款原本的紀錄，不會多一筆" : "這款會加進那場"}。</p>
+  <div class="row scx"><button type="button" class="lnk" id="scShare">分享結果</button><button type="button" class="lnk" id="scDone">不存了</button></div>` : `<p class="fine scm">「存進聚會」會帶入今天的日期、玩家、這款遊戲和分數，選好地點就能存；今天已經有聚會的話直接加進去。只想記在這款遊戲，按「只存這款遊戲」。</p>
+  <div class="row scx"><button type="button" class="lnk" id="scSave">只存這款遊戲</button><button type="button" class="lnk" id="scShare">分享結果</button><button type="button" class="lnk" id="scDone">不存了</button></div>`}`;
   $("#scF").innerHTML = '<button type="button" class="btn ghost" id="scBack">改分數</button><span class="gap"></span><button type="button" class="btn" id="scMeet">存進聚會</button>';
 }
 // 送給一起玩的朋友（有在用桌遊吧的）：每人一份邀請（invites），他按「加入我的紀錄」才會存進他自己的記錄
@@ -2878,9 +2926,9 @@ function ivPaint(){
 async function ivSend(){
   const g = scGame(), T = ivTargets(); if (!g || !T.length || !KP || KP.busy || !me) return;
   const id = g.cn ? g.id : canon(g.id), bm = /^bgg-(\d+)$/.exec(id), at = Date.now();
-  const nm = i => isMeName(SC.n[i]) ? myName() : scU(i) ? profiles[scU(i)].name : SC.n[i], m = scMemo(nm);
+  const nm = i => isMeName(SC.n[i]) ? myName() : scU(i) ? profiles[scU(i)].name : SC.n[i], m = scMemo(nm), pe = scPt(), d = (pe && pe.d) || (SC.pt && SC.pt.d) || today();   // 從以前的聚會計分的：送那天的日期
   const who = u => [{n:myName(), u:me.uid}, ...scOthers().filter(i => scU(i) !== u).map(i => scU(i) ? {n:profiles[scU(i)].name, u:scU(i)} : {n:SC.n[i]})].slice(0, 20);
-  const ops = T.map((u, k) => ({t:"set", p:["invites", at.toString(36) + k + Math.random().toString(36).slice(2, 8)], data:{by:me.uid, to:u, at, d:today(), g:id, zh:s0(g.zh, 200) || id, ...(bm ? {bid:+bm[1]} : {}), m, who:who(u)}}));
+  const ops = T.map((u, k) => ({t:"set", p:["invites", at.toString(36) + k + Math.random().toString(36).slice(2, 8)], data:{by:me.uid, to:u, at, d, g:id, zh:s0(g.zh, 200) || id, ...(bm ? {bid:+bm[1]} : {}), m, who:who(u)}}));
   KP.busy = true; ivPaint();
   const r = await commit(ops);
   if (r === "fail") { if (KP && KP.iv) { KP.busy = false; ivPaint(); } return; }
@@ -2951,6 +2999,7 @@ scD.addEventListener("click", e => {
   if (t.closest("#scUndo")) { scUndo(); return; }
   if (t.closest("#scEnd")) { SC.end = true; saveSC(); wlOff(); renderSCB(); scD.scrollTop = 0; return; }
   if (t.closest("#scBack")) { SC.end = false; saveSC(); renderSCB(); wlOn(); return; }
+  const lw = t.closest("[data-sclw]"); if (lw) { SC.low = !!lw.dataset.sclw; saveSC(); renderSCB(); return; }
   if (t.closest("#scSave")) { scToGame(); return; }
   if (t.closest("#scMeet")) { scToMeet(false); return; }
   if (t.closest("#scShare")) { scShare(); return; }
@@ -2972,7 +3021,7 @@ scD.addEventListener("input", e => { if (e.target.id === "itN") itPaint(); });
 scD.addEventListener("change", e => { const s = e.target.closest && e.target.closest("[data-scrk]"); if (s && SC) { SC.rk[+s.dataset.scrk] = +s.value || 0; saveSC(); updSC(); }
   const v = e.target.closest && e.target.closest("[data-ivu]"); if (v && SC && KP && KP.iv) { setU(SC.n[+v.dataset.ivu], v.value === "-" ? "" : v.value); ivPaint(); if (SC.end) renderSCB(); } });
 scD.addEventListener("cancel", e => { if (KP) { e.preventDefault(); kpClose(); } });
-scD.addEventListener("close", () => { kpClose(); wlOff(); paintSC(); });
+scD.addEventListener("close", () => { kpClose(); wlOff(); paintSC(); const k = SCBK; SCBK = ""; if (k && !scD.open && !ptD.open && !ed.open && ptFind(k)) ptOpenView(k); });   // 從聚會開始的：收起來回到那場
 // 遊戲頁上的「計分」：直接到幫手的計分板，這款遊戲已經選好（計分過的會帶出上次的項目，沒計分過的帶出朋友寫的），確認玩家後按開始
 $("#edScore").addEventListener("click", () => {
   const id = cur; if (!id) return; const zh = (mine[id] && mine[id].zh) || (curIntro && curIntro.zh) || $("#f-zh").value.trim() || "";

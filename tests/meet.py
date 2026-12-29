@@ -1,6 +1,6 @@
 """聚會紀錄的測試：python3 tests/meet.py（需要 Python 的 playwright）。
 自動排成一場、補上跟誰玩、時間軸、玩伴、地點次數、新增（沒記錄過的遊戲、想玩的、自己新增的）、改日期地點、拿掉遊戲還原、
-刪除和復原、遊戲頁鎖住日期地點、計分板存進聚會、有計分的自動帶入跟誰玩、遊戲頁直接標跟誰玩，和 375–430 寬的版面。"""
+刪除和復原、遊戲頁鎖住日期地點、計分板存進聚會、有計分的自動帶入跟誰玩、遊戲頁直接標跟誰玩、從聚會直接計分，和 375–430 寬的版面。"""
 import re, sys
 from playwright.sync_api import sync_playwright
 from helpers import server, launch, page, sign_in, Check, fan_out
@@ -302,6 +302,89 @@ def part_game(br, url):
     pg.context.close()
 
 
+def part_sc(br, url):
+    # ---- 從聚會直接計分，存回同一場的那一款 ----
+    pg = page(br, 390, flags=FL, errors=errs); sign_in(pg, url); pg.set_default_timeout(6000)
+    today = pg.evaluate("(() => { const d = new Date(); return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-'); })()")
+    pg.evaluate(f"""async t => {{ const s = {STORE}, g = id => s['users/u-me/games/' + id];
+      s['users/u-me/games/__ptodayone'] = {{d: t, w: 'home', n: '我', who: [{{n: '阿肯', u: 'u-ken'}}], m: '', at: 9, upd: 9, nw: {{}}}};
+      s['users/u-me/games/__poldone11'] = {{d: '2026-12-18', w: 'shop', n: '她的遊戲', who: [{{n: '小美', u: 'u-amy'}}, {{n: '表弟'}}], m: '好玩', at: 8, upd: 8, nw: {{}}}};
+      const add = (id, r) => {{ const x = g(id); x.played = true; x.log = [r, ...(x.log || [])]; }};
+      add('gaia-project', {{d: t, w: 'home', n: '我', pt: 'todayone'}});
+      add('barrage', {{d: '2026-12-18', w: 'shop', n: '她的遊戲', m: '水壩被堵死', pt: 'oldone11'}}); add('codenames', {{d: '2026-12-18', w: 'shop', n: '她的遊戲', pt: 'oldone11'}});
+      await window.BGB_MOCK.commit([]); }}""", today); pg.wait_for_timeout(400)
+    sc = lambda: pg.evaluate("JSON.parse(localStorage.getItem('scoreNow') || 'null')")
+    names = lambda: pg.locator(".scp .nm").all_inner_texts()
+    count = lambda: {k.split("/")[-1]: len(v.get("log") or []) for k, v in snap(pg).items() if k.startswith("users/u-me/games/") and "/__" not in k}
+    dlg = lambda: pg.evaluate("[...document.querySelectorAll('dialog[open]')].map(d => d.id)")
+    def pts(*L):
+        for i, x in enumerate(L):
+            pg.click(f".scp[data-i='{i}'] .scv"); [pg.click(f"#kp [data-kpn='{d}']") for d in x]; pg.click("#kpOk")
+    def meet(text):
+        go(pg, "meet"); pg.click(f"#ptB .ptc:has-text('{text}')"); pg.wait_for_timeout(300)
+    spn = pg.evaluate("localStorage.getItem('spNames')"); n0 = count(); np = len(parts(pg))
+
+    meet("她的遊戲")
+    ck(pg.locator("#ptD [data-ptsc]").all_inner_texts() == ["計分", "計分"], "聚會裡每款遊戲旁邊有「計分」", pg.locator("#ptD [data-ptsc]").all_inner_texts())
+    pg.click("#ptD [data-ptsc='barrage']"); pg.wait_for_timeout(300)
+    ck(dlg() == ["scD"] and names() == ["測試者", "小美", "表弟"] and "強國爭壩" in pg.inner_text("#scT"), "直接開始計分，玩家自動帶入，自己也在", (dlg(), names()))
+    ck(pg.evaluate("localStorage.getItem('spNames')") == spn, "抽名單的名單沒有被換掉")
+    pts("50", "45"); pg.click("#scD [data-close]"); pg.wait_for_timeout(400)
+    ck(dlg() == ["ptD"] and pg.inner_text("#ptD [data-ptsc='barrage']") == "繼續計分", "收起來回到那場聚會，按鈕變成「繼續計分」", (dlg(), pg.inner_text("#ptD [data-ptsc='barrage']")))
+    # 另一款要計分：先問，不直接蓋掉
+    pg.click("#ptD [data-ptsc='codenames']"); pg.wait_for_timeout(200)
+    ck("「強國爭壩」的計分還沒存" in pg.inner_text(".ptsk") and sc()["s"][:2] == [50, 45], "有另一場還沒存：先問，分數還在", pg.inner_text(".ptsk"))
+    pg.click("[data-ptscold]"); pg.wait_for_timeout(300); ck(dlg() == ["scD"] and pg.locator(".scp .scv").all_inner_texts()[:2] == ["50", "45"], "可以回去看那場", dlg())
+    # 重新整理也接得回來，從幫手繼續
+    pg.reload(); pg.wait_for_timeout(300)
+    if not pg.locator("#tabs a").first.is_visible(): sign_in(pg, url)
+    pg.evaluate(f"0"); go(pg, "tools"); pg.wait_for_timeout(300)
+    ck(sc()["pt"]["d"] == "2026-12-18", "重新整理後還記得是哪一場", sc()["pt"])
+    pg.context.close()
+
+    # 第二輪：一路算完存檔（重新整理會清掉假資料庫，所以重開）
+    pg = page(br, 390, flags=FL, errors=errs); sign_in(pg, url); pg.set_default_timeout(6000)
+    pg.evaluate(f"""async t => {{ const s = {STORE}, g = id => s['users/u-me/games/' + id];
+      s['users/u-me/games/__ptodayone'] = {{d: t, w: 'home', n: '我', who: [{{n: '阿肯', u: 'u-ken'}}], m: '', at: 9, upd: 9, nw: {{}}}};
+      s['users/u-me/games/__poldone11'] = {{d: '2026-12-18', w: 'shop', n: '她的遊戲', who: [{{n: '小美', u: 'u-amy'}}, {{n: '表弟'}}], m: '好玩', at: 8, upd: 8, nw: {{}}}};
+      const add = (id, r) => {{ const x = g(id); x.played = true; x.log = [r, ...(x.log || [])]; }};
+      add('gaia-project', {{d: t, w: 'home', n: '我', m: '滿'.repeat(290), pt: 'todayone'}});
+      add('barrage', {{d: '2026-12-18', w: 'shop', n: '她的遊戲', m: '水壩被堵死', pt: 'oldone11'}}); add('codenames', {{d: '2026-12-18', w: 'shop', n: '她的遊戲', m: '計分（低分贏）：小美 3（贏）、測試者 9', pt: 'oldone11'}}); add('codenames', {{d: '2026-12-18', w: 'shop', n: '她的遊戲', pt: 'oldone11'}});
+      await window.BGB_MOCK.commit([]); }}""", today); pg.wait_for_timeout(400)
+    n0 = count(); np = len(parts(pg)); inv = lambda: [v for k, v in snap(pg).items() if k.startswith("invites/")]
+    meet("她的遊戲"); pg.click("#ptD [data-ptsc='barrage']"); pg.wait_for_timeout(300); pts("50", "45", "38"); pg.click("#scEnd"); pg.wait_for_timeout(300)
+    b = pg.inner_text("#scB"); ck("存回2026/12/18（五）她的遊戲那場" in b and "她的遊戲" in b and "不會多一筆" in b and not pg.locator("#scSave").count(), "結果頁寫清楚會存回哪一場", b[-160:])
+    pg.click("[data-sclw='1']"); ck("表弟" in pg.locator(".scr li").first.inner_text(), "可以改成分數低的贏", pg.locator(".scr li").first.inner_text()); pg.click("[data-sclw='']")
+    pg.click("#scInv"); pg.wait_for_timeout(200); pg.click("#ivGo"); pg.wait_for_timeout(400); ck([x["d"] for x in inv()] == ["2026-12-18"], "送給朋友的是那天的日期", inv())
+    pg.click("#scMeet"); pg.wait_for_timeout(400)
+    ck(dlg() == ["ptD"] and pg.input_value("#ptDt") == "2026-12-18" and pg.locator("#ptGl .ptg").count() == 3 and "強國爭壩" in pg.inner_text(".ptjn") and not pg.locator("[data-ptsep]").count(), "帶回那一場（不是今天的），沒有多一款", (dlg(), pg.input_value("#ptDt"), pg.inner_text(".ptjn")))
+    ck("已選 2 人" in pg.inner_text("#ptWn"), "跟誰玩沒有重複", pg.inner_text("#ptWn"))
+    pg.click("[data-ptcancel]"); pg.wait_for_timeout(200); ck(sc() and sc()["end"], "按取消：分數還在")
+    pg.click("#ptB .ptc:has-text('她的遊戲')"); pg.wait_for_timeout(200); ck(pg.inner_text("#ptD [data-ptsc='barrage']") == "看結果", "回到聚會按「看結果」"); pg.click("#ptD [data-ptsc='barrage']"); pg.wait_for_timeout(200); pg.click("#scMeet"); pg.wait_for_timeout(400)
+    save(pg); L = game(pg, "barrage")["log"]
+    ck(count() == n0 and len(parts(pg)) == np, "沒有多一筆，也沒有多一場", (n0, count(), len(parts(pg))))
+    ck([x["m"] for x in L if x.get("pt") == "oldone11"] == ["水壩被堵死\n計分：測試者 50（贏）、小美 45、表弟 38"], "分數接在原本的紀錄後面", L)
+    P = {x["id"]: x for x in parts(pg)}; ck(P["oldone11"]["who"] == [{"n": "小美", "u": "u-amy"}, {"n": "表弟"}] and P["oldone11"]["m"] == "好玩" and P["todayone"]["who"] == [{"n": "阿肯", "u": "u-ken"}], "聚會原本的資料都還在，今天那場沒被動到", P)
+    ck(not sc(), "存好後計分清掉")
+    # 同一款記了兩筆：寫進還沒計分的那筆；上次是低分贏就照低分贏
+    meet("她的遊戲"); pg.click("#ptD [data-ptsc='codenames']"); pg.wait_for_timeout(300); ck(sc()["low"] is True, "照這款上次的：分數低的贏"); pts("7", "4", "5"); pg.click("#scEnd"); pg.click("#scMeet"); pg.wait_for_timeout(400); save(pg)
+    L = [x.get("m", "") for x in game(pg, "codenames")["log"] if x.get("pt") == "oldone11"]
+    ck(sorted(L) == sorted(["計分（低分贏）：小美 3（贏）、測試者 9", "計分（低分贏）：小美 4（贏）、表弟 5、測試者 7"]) and count() == n0, "同一款有兩筆：寫進還沒計分的那筆，另一筆沒動", L)
+    # 紀錄快滿了：原本的字留著，提醒
+    meet("我家"); pg.click("#ptD [data-ptsc='gaia-project']"); pg.wait_for_timeout(300); pts("50", "45"); pg.click("#scEnd"); pg.click("#scMeet"); pg.wait_for_timeout(500)
+    v = pg.input_value("#ptGl .lm"); ck(v.startswith("滿" * 290 + "\n計分：") and len(v) <= 300 and "快滿了" in toast(pg), "紀錄快滿了：原本的字都在，會提醒", (len(v), toast(pg))); pg.click("[data-ptcancel]"); pg.wait_for_timeout(200)
+    # 自動排的那場（還沒存成聚會、沒記跟誰玩）：清掉上一場、先加人，存檔後變成聚會，用原本那筆
+    meet("卡卡城"); pg.click("#ptD [data-ptsc='terraforming-mars']"); pg.wait_for_timeout(200); pg.click("[data-ptscnew]"); pg.wait_for_timeout(400)
+    ck(names() == ["測試者"] and pg.locator("#kp #plI").is_visible() and "先加一起玩的人" in toast(pg), "沒記跟誰玩：先有自己，直接打開加人", (names(), toast(pg)))
+    pg.click("#kp [data-pla='小美']"); pg.fill("#plI", "表弟"); pg.press("#plI", "Enter"); pg.click("#kp [data-kpx]"); pts("80", "70", "60"); pg.click("#scEnd"); pg.click("#scMeet"); pg.wait_for_timeout(400); save(pg)
+    P = [x for x in parts(pg) if x["d"] == "2026-11-20"]; L = [x for x in game(pg, "terraforming-mars")["log"] if x["d"] == "2026-11-20"]
+    ck(len(P) == 1 and P[0]["who"] == [{"n": "小美", "u": "u-amy"}, {"n": "表弟"}] and [(x["m"], x.get("pt")) for x in L] == [("我 82 分\n計分：測試者 80（贏）、小美 70、表弟 60", P[0]["id"])] and count() == n0, "自動排的那場存成聚會，用原本那筆", (P, L))
+    # 遊戲頁有沒存的修改：先提醒
+    go(pg, "played"); pg.click("#grid [data-open='barrage']"); pg.wait_for_timeout(300); pg.fill("#f-note", "改到一半"); pg.click("#logList .ptr [data-pt] >> nth=0"); pg.wait_for_timeout(200); pg.click("#ptD [data-ptsc='barrage']"); pg.wait_for_timeout(200)
+    ck("還沒儲存的修改" in toast(pg) and not sc(), "遊戲頁有沒存的修改，先提醒", toast(pg))
+    pg.context.close()
+
+
 OVER = """sel => { const W = document.documentElement.clientWidth, L = [...document.querySelectorAll(sel)].filter(e => { const r = e.getBoundingClientRect(); return r.width && getComputedStyle(e).position !== 'fixed' && (r.right > W + 0.5 || r.left < -0.5); }).map(e => e.tagName + '#' + e.id + '.' + e.className + ' ' + Math.round(e.getBoundingClientRect().right));
   const T = [...document.querySelectorAll(sel)].filter(e => /auto|scroll/.test(getComputedStyle(e).overflowX) && e.scrollWidth > e.clientWidth + 1).map(e => 'track ' + e.tagName + '#' + e.id + '.' + e.className);
   return [...L.slice(0, 5), ...T, ...(document.documentElement.scrollWidth > W ? ['page ' + document.documentElement.scrollWidth] : [])]; }"""
@@ -322,6 +405,7 @@ def part_width(br, url, w):
     pg.click("[data-ptab='mates']"); pg.wait_for_timeout(200); pg.click(".ptmc >> nth=0 >> [data-pgt]"); chk("玩伴")
     pg.click("[data-ptab='time']"); pg.wait_for_timeout(200)
     pg.click("#ptB .ptc >> nth=0"); pg.wait_for_timeout(300); chk("一場聚會", "#ptD, #ptD *")
+    pg.click("#ptD [data-ptsc] >> nth=0"); pg.wait_for_timeout(300); chk("從聚會計分", "#scD, #scD *"); pg.click("#scD [data-close]"); pg.wait_for_timeout(300); pg.click("#ptD [data-ptsc] >> nth=2"); pg.wait_for_timeout(200); chk("另一場還沒存的提醒", "#ptD, #ptD *")
     pg.click("#ptEd"); pg.wait_for_timeout(300); pg.select_option("#ptPl", "new"); pg.wait_for_timeout(100); chk("編輯聚會", "#ptD, #ptD *")
     small = pg.evaluate("[...document.querySelectorAll('#ptD input, #ptD select, #ptD textarea')].filter(e => e.type !== 'checkbox' && parseFloat(getComputedStyle(e).fontSize) < 16).map(e => e.id || e.className)")
     ck(not small, f"{w} 寬：輸入框的字夠大，iPhone 點了不會自動放大", small)
@@ -339,9 +423,9 @@ def part_empty(br, url):
     pg.context.close()
 
 
-PARTS = {"rec": part_rec, "score": part_score, "empty": part_empty, "auto": part_auto, "game": part_game, **{str(w): (lambda br, url, w=w: part_width(br, url, w)) for w in (360, 375, 390, 402, 430)}}
+PARTS = {"rec": part_rec, "score": part_score, "empty": part_empty, "auto": part_auto, "game": part_game, "sc": part_sc, **{str(w): (lambda br, url, w=w: part_width(br, url, w)) for w in (360, 375, 390, 402, 430)}}
 if not sys.argv[1:]:
-    sys.exit(fan_out(__file__, [["rec"], ["score", "empty"], ["auto"], ["game"], ["360", "375", "390"], ["402", "430"]]))   # 沒指定就分成幾段同時跑
+    sys.exit(fan_out(__file__, [["rec"], ["score", "empty"], ["auto"], ["game"], ["sc"], ["360", "375", "390"], ["402", "430"]]))   # 沒指定就分成幾段同時跑
 with server() as url, sync_playwright() as p:
     br = launch(p)
     for k in sys.argv[1:]: PARTS[k](br, url)
