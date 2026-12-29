@@ -7,7 +7,7 @@ from playwright.sync_api import sync_playwright
 from helpers import server, launch, page, sign_in, Check
 
 ck, errs = Check(), []
-HEAD = ["遊戲名稱", "你玩過這款嗎", "是第一次玩嗎", "第一次玩的日期", "第一次玩的地點", "第一次玩的場數", "第一次玩的紀錄", "我的評分", "標籤", "心得",
+HEAD = ["遊戲名稱", "你玩過這款嗎", "是第一次玩嗎", "第一次玩的日期", "第一次玩的地點", "第一次玩的紀錄", "我的評分", "標籤", "心得",
         "想玩／想再玩", "哪裡玩得到", "收藏", "價格", "購買日期", "通路", "預算", "優先度", "BGG編號"]
 
 
@@ -67,9 +67,9 @@ with server() as url, sync_playwright() as p:
     trows = list(csv.reader(io.StringIO(ttext)))
     ck(tname == "桌遊吧匯入模板.csv", "模板檔名", tname)
     ck(trows[0] == HEAD[:-1], "模板的欄位跟手動新增一樣，沒有 BGG編號", trows[0])
-    ck(len(trows) == 4 and trows[1][1] == "玩過了" and trows[2][1] == "還沒玩過" and trows[3][12] in ("已購買", "想買"), "模板有 3 列自己的記錄當範例", trows)
+    ck(len(trows) == 4 and trows[1][1] == "玩過了" and trows[2][1] == "還沒玩過" and trows[3][11] in ("已購買", "想買"), "模板有 3 列自己的記錄當範例", trows)
     tm0 = next((r for r in trows if r[0] == "殖民火星"), None)
-    ck(tm0 and tm0[7] == "4.5" and tm0[12] == "已購買" and tm0[13] == "2200" and tm0[2] == "之前就玩過", "範例照網站上的資料寫", tm0)
+    ck(tm0 and tm0[6] == "4.5" and tm0[11] == "已購買" and tm0[12] == "2200" and tm0[2] == "之前就玩過", "範例照網站上的資料寫", tm0)
     paste_check(pg, ttext)
     ck("沒有要匯入的變動" in res(pg) and "3 款跟網站上一樣" in res(pg), "範例原樣匯入不會改任何東西", res(pg)[:200])
     thead = ttext.split("\n")[0] + "\n"
@@ -89,7 +89,7 @@ with server() as url, sync_playwright() as p:
     ck("可以匯入 1 款" in res(pg) and "有心得" in res(pg) and "要處理" not in res(pg), "貼上試算表後馬上檢查，照 HTML 表格的格子讀", res(pg)[:200])
 
     # 各種格式錯誤、前後對不上
-    cols = HEAD[:12] + ["收藏", "價格", "預算", "優先度", "玩過日期"]
+    cols = HEAD[:11] + ["收藏", "價格", "預算", "優先度", "玩過日期"]
     bad = [
         {"遊戲名稱": "花磚物語", "你玩過這款嗎": "還沒玩過", "我的評分": "4"},                                     # 2
         {"遊戲名稱": "卡卡頌", "你玩過這款嗎": "玩過了", "是第一次玩嗎": "之前就玩過", "第一次玩的日期": "2024-02-30", "第一次玩的地點": "我家"},  # 3
@@ -98,7 +98,7 @@ with server() as url, sync_playwright() as p:
         {"遊戲名稱": "七大奇蹟", "你玩過這款嗎": "玩過了", "是第一次玩嗎": "第一次玩", "第一次玩的日期": "113/5/3"},  # 6
         {"遊戲名稱": "卡坦島", "你玩過這款嗎": "不知道"},                                                         # 7
         {"遊戲名稱": "殖民火星", "第一次玩的地點": "某某地方"},                                                    # 8
-        {"遊戲名稱": "方舟動物園", "第一次玩的場數": "0"},                                                        # 9
+        {"遊戲名稱": "方舟動物園", "第一次玩的日期": "昨天"},                                                        # 9
         {"遊戲名稱": "強國爭壩", "我的評分": "8"},                                                                 # 10
         {"遊戲名稱": "天文鐘", "想玩／想再玩": "也許"},                                                            # 11
         {"遊戲名稱": "蓋亞計畫", "哪裡玩得到": "我有"},                                                            # 12
@@ -119,7 +119,7 @@ with server() as url, sync_playwright() as p:
     ck("民國年請改成西元年" in t, "民國年")
     ck("第 7 列的你玩過這款嗎寫「不知道」：要寫「還沒玩過」或「玩過了」" in t, "玩過了沒的寫法")
     ck("網站上沒有這個地點" in t and "桌遊店：某某地方" in t and "某某地方家" in t, "不知道的地點要寫是桌遊店還是朋友家")
-    ck("第 9 列的第一次玩的場數寫「0」" in t, "場數 0")
+    ck("第 9 列的第一次玩的日期寫「昨天」" in t, "日期寫昨天")
     ck("BGG 是 10 分制" in t, "寫 8 分提醒 BGG 是 10 分制")
     ck("第 11 列的想玩／想再玩寫「也許」：要寫「是」或「否」" in t, "想玩的寫法")
     ck("自己有的寫在「收藏」" in t, "哪裡玩得到寫我有")
@@ -173,7 +173,7 @@ with server() as url, sync_playwright() as p:
     t = res(pg)
     ck("已匯入 7 款" in t, "匯入完成", t[:200])
     tm = store(pg, "users", "u-me", "games", "terraforming-mars")
-    ck(tm["rating"] == 4 and tm["note"] == before["note"] and tm["tags"] == before["tags"] and tm["plays"] == 6 and tm["price"] == 2200, "殖民火星評分改成 4，空白的不動", tm)
+    ck(tm["rating"] == 4 and tm["note"] == before["note"] and tm["tags"] == before["tags"] and tm["plays"] == 1 and tm["price"] == 2200, "殖民火星評分改成 4，空白的不動", tm)
     ws = store(pg, "users", "u-me", "games", "wingspan")
     ck(ws and ws["played"] and ws["rating"] == 5 and ws["note"] == '鳥很漂亮,"好玩"' and ws["tags"] == ["美術精美", "適合新手"], "Wingspan 新增：評分、引號和逗號、標籤", ws)
     dn = pg.evaluate("Object.entries(window.BGB_MOCK._store).filter(([k, v]) => k.startsWith('games/bgg-') && /^Dune/.test(v.en || '')).map(([k, v]) => [k, v.by, v.bggId])")
@@ -199,35 +199,35 @@ with server() as url, sync_playwright() as p:
 
     # 每一欄都用到：第一次玩、想再玩、哪裡玩得到、收藏
     full = [
-        {"遊戲名稱": "蓋亞計畫", "是第一次玩嗎": "第一次玩", "第一次玩的日期": "2022/3/5", "第一次玩的地點": "小美", "第一次玩的場數": "1",
+        {"遊戲名稱": "蓋亞計畫", "是第一次玩嗎": "第一次玩", "第一次玩的日期": "2022/3/5", "第一次玩的地點": "小美",
          "第一次玩的紀錄": "拿了人類", "想玩／想再玩": "是", "收藏": "想買", "預算": "3000", "優先度": "低"},
         {"遊戲名稱": "璀璨寶石", "你玩過這款嗎": "玩過了", "是第一次玩嗎": "第一次玩", "第一次玩的日期": "2024年5月3日", "第一次玩的地點": "我家",
-         "第一次玩的場數": "3", "我的評分": "4", "標籤": "規則簡單", "哪裡玩得到": "阿肯有、桌遊店：貓頭鷹", "價格": "NT$1,200", "購買日期": "2024-05-01", "通路": "二手"},
+         "我的評分": "4", "標籤": "規則簡單", "哪裡玩得到": "阿肯有、桌遊店：貓頭鷹", "價格": "NT$1,200", "購買日期": "2024-05-01", "通路": "二手"},
         {"遊戲名稱": "機密代號", "你玩過這款嗎": "還沒玩過"},
         {"遊戲名稱": "方舟動物園", "收藏": "已購買", "價格": "2600"},
-        {"遊戲名稱": "工業革命：伯明翰", "是第一次玩嗎": "第一次玩", "第一次玩的地點": "伊比家", "第一次玩的場數": "n"},
+        {"遊戲名稱": "工業革命：伯明翰", "是第一次玩嗎": "第一次玩", "第一次玩的地點": "伊比家"},
     ]
     paste_check(pg, tsv(HEAD, full))
     t = res(pg)
     ck("可以匯入 4 款" in t and "1 款跟網站上一樣" in t and "要處理" not in t, "全部欄位：4 款要改，機密代號不變", t[:400])
     ck("機密代號：你的記錄是玩過了，匯入不會改成還沒玩過" in t, "玩過的不會改回還沒玩過，會提醒", t)
     ck("第一次玩：2022-03-05 小美" in t and "加到想再玩" in t and "收藏：想買" in t and "預算 NT$3,000" in t and "優先度 低" in t, "蓋亞計畫的變動", t)
-    ck("改成玩過了" in t and "第一次玩：2024-05-03 我家 3 場" in t and "哪裡玩得到：阿肯有、貓頭鷹" in t and "價格 NT$1,200" in t and "通路 二手" in t, "璀璨寶石的變動", t)
+    ck("改成玩過了" in t and "第一次玩：2024-05-03 我家" in t and " 場" not in t and "哪裡玩得到：阿肯有、貓頭鷹" in t and "價格 NT$1,200" in t and "通路 二手" in t, "璀璨寶石的變動", t)
     ck("收藏：已購買（預算會清掉）" in t and "價格 NT$2,600" in t, "方舟動物園從想買改成已購買", t)
-    ck("第一次玩：沒寫日期 伊比 場數不記得" in t, "伯明翰：朋友家、場數不記得", t)
+    ck("第一次玩：沒寫日期 伊比" in t, "伯明翰：朋友家、沒寫日期", t)
     pg.click("#io-run"); pg.wait_for_timeout(1500)
     ga = store(pg, "users", "u-me", "games", "gaia-project")
     fe = [x for x in ga["log"] if x.get("f")]
-    ck(fe and fe[0] == {"d": "2022-03-05", "w": "home", "n": "小美", "c": 1, "f": 1, "m": "拿了人類"} and ga["first"] == "2022-03-05", "蓋亞計畫的第一次玩", ga["log"])
-    ck(ga["plays"] == 2 and ga["want"] and ga["own"] == "wish" and ga["budget"] == 3000 and ga["prio"] == 3, "原本 2 場的總場數不變、想再玩、想買", ga)
+    ck(fe and fe[0] == {"d": "2022-03-05", "w": "home", "n": "小美", "f": 1, "m": "拿了人類"} and ga["first"] == "2022-03-05", "蓋亞計畫的第一次玩", ga["log"])
+    ck(ga["plays"] == 1 and ga["want"] and ga["own"] == "wish" and ga["budget"] == 3000 and ga["prio"] == 3, "一筆算一場（以前填的 2 場不留）、想再玩、想買", ga)
     sp = store(pg, "users", "u-me", "games", "splendor")
-    ck(sp["played"] and sp["plays"] == 3 and sp["first"] == "2024-05-03" and sp["last"] == "2024-05-03" and sp["log"][0]["w"] == "home" and sp["log"][0]["n"] == "我", "璀璨寶石改成玩過、第一次在我家玩 3 場", sp)
+    ck(sp["played"] and sp["plays"] == 1 and sp["first"] == "2024-05-03" and sp["last"] == "2024-05-03" and sp["log"][0]["w"] == "home" and sp["log"][0]["n"] == "我", "璀璨寶石改成玩過、第一次在我家玩", sp)
     ck(sp["own"] == "owned" and sp["price"] == 1200 and sp["bought"] == "2024-05-01" and sp["shop"] == "二手" and sp["rating"] == 4 and sp["tags"] == ["規則簡單"], "璀璨寶石的收藏和評分", sp)
     ck(sp["avail"] == [{"w": "home", "n": "阿肯"}, {"w": "shop", "n": "貓頭鷹"}], "哪裡玩得到", sp["avail"])
     ak = store(pg, "users", "u-me", "games", "ark-nova")
     ck(ak["own"] == "owned" and ak["price"] == 2600 and ak["budget"] is None and not ak["played"], "方舟動物園改成已購買", ak)
     bb = store(pg, "users", "u-me", "games", "brass-birmingham")
-    ck(bb["pn"] and [x for x in bb["log"] if x.get("f")][0]["c"] == 0 and bb["rating"] == 4.5, "伯明翰的第一次玩場數不記得", bb)
+    ck("c" not in [x for x in bb["log"] if x.get("f")][0] and bb["plays"] == 1 and bb["rating"] == 4.5, "伯明翰的第一次玩：沒有場數，算一場", bb)
     ck(store(pg, "users", "u-me", "games", "codenames")["played"], "機密代號還是玩過")
     paste_check(pg, tsv(HEAD, full))
     ck("沒有要匯入的變動" in res(pg) and "5 款跟網站上一樣" in res(pg), "全部欄位再匯入一次：都一樣", res(pg)[:300])
@@ -242,9 +242,14 @@ with server() as url, sync_playwright() as p:
     ck("哪裡玩得到：加上 小美有" in res(pg), "哪裡玩得到只加上去", res(pg)[:300])
 
     # 照模板填：開頭有 # 的備註列略過
-    paste_check(pg, thead + "#備註\n" + ",".join(["殖民火星", "玩過了", "", "", "", "", "", "4.5"]))
+    paste_check(pg, thead + "#備註\n" + ",".join(["殖民火星", "玩過了", "", "", "", "", "4.5"]))
     t = res(pg)
     ck("可以匯入 1 款" in t and "略過 1 列開頭有 # 的" in t and "要處理" not in t, "照模板填一列：# 列略過", t[:300])
+
+    # 以前的模板有「第一次玩的場數」：略過那一欄，其他照樣讀
+    paste_check(pg, "遊戲名稱\t第一次玩的日期\t第一次玩的場數\n強國爭壩\t2023-01-02\t5")
+    t = res(pg)
+    ck("「第一次玩的場數」不用填了" in t and "第一次玩：2023-01-02" in t and "要處理" not in t and "5 場" not in t, "以前模板的場數欄略過", t[:300])
 
     # 復原：重新匯入一份、再復原
     paste_check(pg, "遊戲名稱,我的評分\n殖民火星,2\n花磚物語,3")
@@ -282,7 +287,7 @@ with server() as url, sync_playwright() as p:
     pg.click("#acct [data-io]"); pg.wait_for_timeout(400)
     ck(pg.evaluate("document.getElementById('ioD').open && !document.getElementById('acct').open"), "我的帳號裡也能打開")
     pg.click("#ioD [data-help]"); pg.wait_for_timeout(400)
-    ck(pg.locator("#h-iocols tr").count() == 18, "說明裡的欄位表 18 欄（沒有 BGG編號）", pg.locator("#h-iocols tr").count())
+    ck(pg.locator("#h-iocols tr").count() == 17 and "場數" not in pg.inner_text("#h-iocols"), "說明裡的欄位表 17 欄（沒有場數、BGG編號）", pg.locator("#h-iocols tr").count())
     pg.context.close()
 
     # 版面：375–430 寬沒有東西超出畫面

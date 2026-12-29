@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "166";
+const APP_VERSION = "167";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -76,12 +76,10 @@ const fmtT = ms => { if (!ms) return ""; const d = new Date(ms); return d.getFul
 const numv = x => { if (x === null || x === undefined || x === "") return null; const k = Number(x); return isFinite(k) ? k : null; };
 const wl = w => w == null ? "" : w < 2 ? "輕度" : w < 3 ? "中度" : w < 3.7 ? "中重" : "重度";
 const first = s => [...String(s || "?")][0];
-const pc = g => g.played ? (g.pn ? (g.plays || 0) : Math.max(1, g.plays || 0)) : 0;
-// 場數：0 代表「n（不可考）」；某款只要有一筆是 n，這款的總場數就顯示 n；加總時顯示「已知場數+」
-const fmtCount = (k, u) => u ? (k ? k + "+" : "n") : String(k);
-const playsTxt = g => g.pn ? "n" : String(pc(g));
-// 總數一律用「款」；場數是個人想記才記，只在那一款有遊玩記錄時顯示
-const playedTxt = g => "玩過" + (g.log && g.log.length ? " " + playsTxt(g) + " 場" : "");
+// 場數：一筆遊玩算一場，沒有另外填的場數（v167 使用者要拿掉；以前一筆填好幾場、填 n 的，讀進來就當一場，見 log0）
+const pc = g => g.played ? Math.max(1, g.plays || 0) : 0;
+// 總數一律用「款」；場數只在那一款有遊玩記錄時顯示
+const playedTxt = g => "玩過" + (g.log && g.log.length ? " " + g.log.length + " 場" : "");
 const okId = id => typeof id === "string" && /^[A-Za-z0-9_\-~:@+][A-Za-z0-9_\-.~:@+]{0,119}$/.test(id) && !id.includes("__");
 const catalog = CAT.map(r => ({id:slug(r[1]), zh:r[0], en:r[1]}));
 const CATI = Object.fromEntries(catalog.map(c => [c.id, c]));
@@ -174,10 +172,9 @@ const MEMO_MAX = 300;
 const okPt = x => typeof x === "string" && /^[a-z0-9]{6,24}$/.test(x);
 function log0(a){
   if (!Array.isArray(a)) return [];
-  return a.filter(x => x && typeof x === "object").map(x => ({d:/^\d{4}-\d{2}-\d{2}$/.test(x.d) ? x.d : "", w:x.w === "shop" || x.w === "home" ? x.w : "", n:s0(x.n, 40), c:numv(x.c) === 0 ? 0 : Math.min(99, Math.max(1, Math.round(numv(x.c) || 1))), ...(x.f ? {f:1} : {}), ...(s0(x.m, MEMO_MAX).trim() ? {m:s0(x.m, MEMO_MAX).trim()} : {}), ...(okPt(x.pt) ? {pt:x.pt} : {})}))
+  return a.filter(x => x && typeof x === "object").map(x => ({d:/^\d{4}-\d{2}-\d{2}$/.test(x.d) ? x.d : "", w:x.w === "shop" || x.w === "home" ? x.w : "", n:s0(x.n, 40), ...(x.f ? {f:1} : {}), ...(s0(x.m, MEMO_MAX).trim() ? {m:s0(x.m, MEMO_MAX).trim()} : {}), ...(okPt(x.pt) ? {pt:x.pt} : {})}))
     .slice(0, 300);
 }
-const logSum = l => l.reduce((t, x) => t + (x.c === 0 ? 0 : x.c || 1), 0), logUnk = l => l.some(x => x.c === 0);
 // 想玩：哪裡玩得到（哪家桌遊店有、哪個朋友有），只存在自己的記錄裡
 const AVW = {shop:"桌遊店", home:"朋友有"};
 function avail0(a){
@@ -195,11 +192,12 @@ function norm(v){
   v = v && typeof v === "object" ? v : {};
   let prio = numv(v.prio); if (![1,2,3].includes(prio)) prio = 2;
   let wt = numv(v.wt); if (wt !== null && (wt < 1 || wt > 5)) wt = null;
+  const log = log0(v.log);
   return {zh:s0(v.zh)||"未命名",en:s0(v.en),year:numv(v.year),pmin:numv(v.pmin),pmax:numv(v.pmax),time:numv(v.time),wt,
     tags:Array.isArray(v.tags)?v.tags.filter(t=>typeof t==="string").map(t=>t.slice(0,20)).slice(0,20):[],
-    played:!!v.played,plays:numv(v.plays),pn:!!v.played && !!v.pn,first:v.played && /^\d{4}-\d{2}-\d{2}$/.test(v.first) ? v.first : "",last:s0(v.last,10),want:!!v.want,rating:rate0(v.rating),note:s0(v.note,2000),
+    played:!!v.played,plays:v.played ? Math.max(1, log.length) : null,first:v.played && /^\d{4}-\d{2}-\d{2}$/.test(v.first) ? v.first : "",last:s0(v.last,10),want:!!v.want,rating:rate0(v.rating),note:s0(v.note,2000),
     own:v.own==="owned"||v.own==="wish"?v.own:"",price:numv(v.price),bought:s0(v.bought,10),shop:s0(v.shop,60),
-    budget:numv(v.budget),prio,added:numv(v.added)||0,upd:numv(v.upd)||0,cover:validCover(v.cover),log:log0(v.log),avail:avail0(v.avail)};
+    budget:numv(v.budget),prio,added:numv(v.added)||0,upd:numv(v.upd)||0,cover:validCover(v.cover),log,avail:avail0(v.avail)};
 }
 // 心得的時間：第一次寫下評分或心得的時候（at）；之後只是編輯就不變，不會跑到最新心得的最上面。舊資料沒有 at，用最後更新時間
 const revT = r => r.at || r.upd;
@@ -214,7 +212,7 @@ function normRev(v){
 // 公開的只有桌遊店：店名和在那裡玩了幾場；日期和誰家不公開
 function shopsOf(log){
   const m = new Map();
-  for (const x of log || []) if (x.w === "shop" && (x.n || "").trim()) { const k = x.n.trim().toLowerCase(), e = m.get(k) || {n:x.n.trim(), c:0}; e.c += x.c === 0 ? 0 : x.c || 1; m.set(k, e); }
+  for (const x of log || []) if (x.w === "shop" && (x.n || "").trim()) { const k = x.n.trim().toLowerCase(), e = m.get(k) || {n:x.n.trim(), c:0}; e.c++; m.set(k, e); }
   return [...m.values()].slice(0, 30);
 }
 // 管理者可以固定的欄位（BGG 的遊戲）：寫在 fix 裡的就用 games/{id} 裡的值，不用 BGG 的
@@ -442,16 +440,14 @@ function relink(){
 // 兩筆都有就合成一筆：評分用最近改的那筆、心得兩段都留、遊玩紀錄合在一起、標籤和哪裡玩得到取聯集；心得的時間用比較早的那則
 let sharedOK = false, sharedErr = false, migBusy = false;
 function mergeRec(a, b){
-  const nw = (b.upd || 0) > (a.upd || 0) ? b : a, od = nw === a ? b : a, seen = new Set();
-  const log = log0([...a.log, ...b.log].filter(x => { const k = JSON.stringify(x); if (seen.has(k)) return false; seen.add(k); return true; })).sort((x, y) => (y.d || "").localeCompare(x.d || ""));
-  const played = a.played || b.played, unk = played && (logUnk(log) || a.pn || b.pn);
-  // 舊記錄只有場數、沒有每場紀錄：場數取兩筆裡最多的，差的補一筆沒日期的，之後編輯也不會少算
-  const most = Math.max(a.played ? a.plays || 0 : 0, b.played ? b.plays || 0 : 0), have = logSum(log);
-  if (played && !unk && most > have) log.push({d:"", w:"", n:"", c:Math.min(99, most - have)});
+  const nw = (b.upd || 0) > (a.upd || 0) ? b : a, od = nw === a ? b : a, seen = a.log.map(x => JSON.stringify(x));
+  // 兩邊一樣的那筆只留一筆；同一邊自己有兩筆一樣的是同一天玩了兩場，都留著
+  const log = log0([...a.log, ...b.log.filter(x => { const i = seen.indexOf(JSON.stringify(x)); if (i < 0) return true; seen.splice(i, 1); return false; })]).sort((x, y) => (y.d || "").localeCompare(x.d || ""));
+  const played = a.played || b.played;
   const notes = [...new Set([nw.note, od.note].map(x => (x || "").trim()).filter(Boolean))];
   const own = a.own === "owned" || b.own === "owned" ? "owned" : a.own === "wish" || b.own === "wish" ? "wish" : "", ow = [nw, od].find(x => x.own === own) || nw;
   const firsts = [a.first, b.first].filter(Boolean).sort(), lasts = [a.last, b.last, ...log.map(x => x.d)].filter(Boolean).sort();
-  return norm(Object.assign({}, od, nw, {played, plays:played ? (unk ? logSum(log) : Math.max(1, logSum(log))) : "", pn:unk, log,
+  return norm(Object.assign({}, od, nw, {played, log,
     first:played ? firsts[0] || "" : "", last:played ? lasts[lasts.length - 1] || "" : "", rating:played ? (nw.rating != null ? nw.rating : od.rating) : null, note:notes.join("\n\n").slice(0, 2000),
     tags:[...new Set([...nw.tags, ...od.tags])].slice(0, 20), want:a.want || b.want, own, price:own === "owned" ? ow.price : null, bought:own === "owned" ? ow.bought : "", shop:own === "owned" ? ow.shop : "",
     budget:own === "wish" ? ow.budget : null, prio:own === "wish" ? ow.prio : nw.prio, cover:a.cover || b.cover, avail:[...a.avail, ...b.avail], added:Math.min(...[a.added, b.added].filter(Boolean), Date.now()), upd:Date.now()}));
@@ -1165,13 +1161,13 @@ const placeKey = x => { const n = (x.n || "").trim(); return (x.w || "x") + "|" 
 function placesFrom(list){
   const m = new Map();
   for (const g of list) for (const x of g.log || []) {
-    const k = placeKey(x), c = x.c || 1;
-    let p = m.get(k); if (!p) { p = {k, w:x.w || "x", name:placeText(x) || "沒填地點", games:new Map(), plays:0, pu:false, last:""}; m.set(k, p); }
-    if (x.c === 0) p.pu = true; else p.plays += c; if ((x.d || "") > p.last) p.last = x.d;
-    let e = p.games.get(g.id); if (!e) { e = {g, plays:0, pu:false, last:""}; p.games.set(g.id, e); }
-    if (x.c === 0) e.pu = true; else e.plays += c; if ((x.d || "") > e.last) e.last = x.d;
+    const k = placeKey(x);
+    let p = m.get(k); if (!p) { p = {k, w:x.w || "x", name:placeText(x) || "沒填地點", games:new Map(), plays:0, last:""}; m.set(k, p); }
+    p.plays++; if ((x.d || "") > p.last) p.last = x.d;
+    let e = p.games.get(g.id); if (!e) { e = {g, plays:0, last:""}; p.games.set(g.id, e); }
+    e.plays++; if ((x.d || "") > e.last) e.last = x.d;
   }
-  return [...m.values()].map(p => Object.assign(p, {been:p.plays > 0 || p.pu})).sort((a, b) => b.games.size - a.games.size || (b.last || "").localeCompare(a.last || ""));
+  return [...m.values()].map(p => Object.assign(p, {been:true})).sort((a, b) => b.games.size - a.games.size || (b.last || "").localeCompare(a.last || ""));
 }
 const placesData = () => placesFrom(all());
 // 地點分成「桌遊店」和「個人」兩頁（記住上次看哪一頁）；每個地點的遊戲清單預設收起，PLOPEN 記哪幾個展開了
@@ -1184,7 +1180,7 @@ function renderPlaces(){
   const raw = $("#q").value.trim(), t = raw.toLowerCase(), L = all();
   const hitName = (zh, en) => !t || [zh, en].some(x => (x || "").toLowerCase().includes(t));
   // 我的地點，加上朋友公開的桌遊店
-  const map = new Map(placesData().filter(p => p.name !== "沒填地點").map(p => [p.k, {k:p.k, w:p.w, name:p.name, plays:p.plays, pu:p.pu, been:p.been, last:p.last, rows:new Map([...p.games.values()].map(e => [e.g.id, {id:e.g.id, g:e.g, zh:e.g.zh, en:e.g.en, my:e.plays, mu:e.pu, been:e.plays > 0 || e.pu, last:e.last, fu:0, fp:0}])), fusers:new Set()}]));
+  const map = new Map(placesData().filter(p => p.name !== "沒填地點").map(p => [p.k, {k:p.k, w:p.w, name:p.name, plays:p.plays, been:p.been, last:p.last, rows:new Map([...p.games.values()].map(e => [e.g.id, {id:e.g.id, g:e.g, zh:e.g.zh, en:e.g.en, my:e.plays, been:true, last:e.last, fu:0, fp:0}])), fusers:new Set()}]));
   for (const sh of SHOPS.values()) {
     const p = map.get(sh.k) || {k:sh.k, w:"shop", name:sh.name, plays:0, last:"", rows:new Map(), fusers:new Set()};
     sh.users.forEach(u => p.fusers.add(u));
@@ -1215,7 +1211,7 @@ function renderPlaces(){
   needBX(P.flatMap(p => [...p.rows.values()].filter(r => !r.g).map(r => r.id)), true);
   const cov = r => r.g ? coverHTML(r.g, "sm") : coverHTML({id:r.id, zh:r.zh, cover:libCover(r.id)}, "sm");
   const row = (r, info) => `<li><button type="button" ${r.g ? `data-open="${esc(r.id)}"` : `data-game="${esc(r.id)}"`}>${cov(r)}<span><b>${esc(r.zh)}</b><small>${esc(info)}</small></span></button></li>`;
-  const info = r => [r.av ? (r.want ? "想玩・" : r.again ? "想再玩・" : "") + (((r.g && r.g.avail || []).find(x => x.w === "home" && placeKey(x) === r.pk)) ? availText(r.g.avail.find(x => x.w === "home" && placeKey(x) === r.pk)) : "這裡有") : "", r.been ? `我玩過 ${fmtCount(r.my, r.mu)} 場${r.last ? "（最近 " + fmtD(r.last) + "）" : ""}` : "", r.fu ? `朋友 ${r.fu} 人玩過` : "", r.fh ? `朋友說這裡有` : "", r.g && r.g.rating ? `我給 ${r.g.rating.toFixed(1)}` : ""].filter(Boolean).join("・");
+  const info = r => [r.av ? (r.want ? "想玩・" : r.again ? "想再玩・" : "") + (((r.g && r.g.avail || []).find(x => x.w === "home" && placeKey(x) === r.pk)) ? availText(r.g.avail.find(x => x.w === "home" && placeKey(x) === r.pk)) : "這裡有") : "", r.been ? `我玩過 ${r.my} 場${r.last ? "（最近 " + fmtD(r.last) + "）" : ""}` : "", r.fu ? `朋友 ${r.fu} 人玩過` : "", r.fh ? `朋友說這裡有` : "", r.g && r.g.rating ? `我給 ${r.g.rating.toFixed(1)}` : ""].filter(Boolean).join("・");
   const adm = amAdmin();
   const card = p => { const rows = [...p.rows.values()].map(r => Object.assign(r, {pk:p.k})).sort((a, b) => (b.want ? 1e6 : 0) + (b.again ? 5e5 : 0) + (b.av ? 1e5 : 0) + (b.been ? 10 : 0) + b.fu - ((a.want ? 1e6 : 0) + (a.again ? 5e5 : 0) + (a.av ? 1e5 : 0) + (a.been ? 10 : 0) + a.fu));
     const pv = PV.get(p.k), head = [`${rows.length} 款`, pv ? `聚會 ${pv.n} 次` : "", p.been ? `我玩過 ${rows.filter(r => r.been).length} 款` : p.w === "home" ? "還沒一起玩過" : "我還沒去過", p.fusers.size ? `朋友 ${p.fusers.size} 人` : "", p.nWant ? `想玩 ${p.nWant} 款` : "", adm && p.w === "shop" && shopHid(p.name) ? "朋友看不到" : ""].filter(Boolean).join("・");
@@ -1255,10 +1251,10 @@ $("#view").addEventListener("change", e => { if (e.target.id !== "plSort") retur
 
 /* ---------- 聚會 ----------
    一場聚會＝哪天、在哪裡、跟誰、玩了哪幾款（v163，文字版；照片、分享給朋友先不做）。
-   遊戲、場數、分數還是記在每款遊戲自己的 log 裡（多一個 pt＝聚會編號），所以場數、地點、書櫃照舊會動，不用重複輸入；
+   遊戲、分數還是記在每款遊戲自己的 log 裡（多一個 pt＝聚會編號），所以場數（一筆算一場）、地點、書櫃照舊會動，不用重複輸入；
    聚會自己的資料（日期、地點、跟誰、這場的紀錄）存在 users/{我}/games/__p{編號}：id 有「__」不會被當成一款遊戲，只有自己看得到，規則不用改。
    在遊戲頁記的（沒有 pt）照「同一天＋同一地點」自動排成一場，只是顯示、不改資料；補上跟誰玩才會存成聚會，沿用原本那幾筆，場數不會多。
-   日期和地點以聚會為準：遊戲頁裡屬於聚會的那筆不能改日期地點，要到聚會改；遊戲、場數、紀錄以 log 為準，兩邊都能改 */
+   日期和地點以聚會為準：遊戲頁裡屬於聚會的那筆不能改日期地點，要到聚會改；遊戲、紀錄以 log 為準，兩邊都能改 */
 const PTK = "__p", WD = "日一二三四五六";
 let PTS = {};       // 聚會編號 → {d, w, n, who:[{n 名字, u 帳號}], m 紀錄, at 新增時間, upd, nw:{遊戲 id: 這場帶進來之前的狀態}}
 function normPt(v){
@@ -1283,13 +1279,10 @@ const whoName = x => { const u = whoUid(x); return u ? profiles[u].name || x.n :
 const isMeName = n => { const k = shk(n); return k === "我" || (!!me && k === shk(myName())); };
 const whoUniq = L => { const s = new Set(); return L.filter(x => { const k = whoKey(x); if (s.has(k)) return false; s.add(k); return true; }); };
 const whoTxt = L => whoUniq(L).map(whoName).join("、");
-// 早期的記錄只有最後玩的日期和場數、沒有每場紀錄：補成一筆一筆，總場數不變
+// 早期的記錄只有最後玩的日期、沒有每場紀錄：補成一筆
 function logRows(g){
   if (!g) return []; if ((g.log && g.log.length) || !g.played) return g.log || [];
-  const L = []; if (g.last) L.push({d:g.last, w:"", n:"", c:1});
-  if (g.pn) L.push({d:"", w:"", n:"", c:0});
-  else { const rest = (g.plays || 0) - L.length; if (rest > 0 && (g.plays || 0) > 1) L.push({d:"", w:"", n:"", c:Math.min(99, rest)}); }
-  return L;
+  return g.last ? [{d:g.last, w:"", n:""}] : [];
 }
 // 全部聚會：存過的（p）加上照日期和地點自動排的（k 開頭是「~」），新的在前面，沒填日期的在最後
 function ptGroups(){
@@ -1307,10 +1300,10 @@ const ptOfRow = x => (x.pt && PTS[x.pt]) || (x.d && Object.values(PTS).find(p =>
 const ptFind = k => ptGroups().find(e => e.k === k) || null;
 const gmName = id => (introFor(id) || {}).zh || (mine[id] && mine[id].zh) || "未命名";
 const gmCover = (id, zh) => coverHTML({id, zh, cover:(mine[id] && mine[id].cover) || libCover(id)}, "sm");
-// 一場裡的遊戲：同一款記了好幾筆就合在一起
+// 一場裡的遊戲：同一款記了好幾筆就合在一起，c＝幾筆（玩了幾場）
 function ptGames(e){
   const m = new Map();
-  for (const {id, x} of e.rows) { const g = m.get(id) || {id, zh:gmName(id), c:0, unk:false, f:false, memo:[]}; if (x.c === 0) g.unk = true; else g.c += x.c || 1; if (x.f) g.f = true; if (x.m) g.memo.push(x.m); m.set(id, g); }
+  for (const {id, x} of e.rows) { const g = m.get(id) || {id, zh:gmName(id), c:0, f:false, memo:[]}; g.c++; if (x.f) g.f = true; if (x.m) g.memo.push(x.m); m.set(id, g); }
   return [...m.values()];
 }
 function mates(G){
@@ -1333,7 +1326,7 @@ const ptDate = d => d ? `${fmtD(d)}（${ptWD(d)}）` : "沒填日期";
 const PT_N = 30;
 let PTAB = "time", PTF = null, ptShown = PT_N, PTSORT = (() => { try { return localStorage.getItem("ptSort") === "last" ? "last" : "n"; } catch { return "n"; } })();   // PTF：只看跟某個人（who）或某個地點（pl）的聚會
 function ptCard(e){
-  const G = ptGames(e), pl = placeText(e), who = whoTxt(e.who), zh = G.map(g => g.zh + (g.unk || g.c < 2 ? "" : ` ${g.c} 場`)).join("、");
+  const G = ptGames(e), pl = placeText(e), who = whoTxt(e.who), zh = G.map(g => g.zh + (g.c < 2 ? "" : ` ${g.c} 場`)).join("、");
   const day = e.d ? `<b>${+e.d.slice(8)}</b><small>週${ptWD(e.d)}</small>` : "<b>?</b><small>沒日期</small>";
   return `<button type="button" class="ptc" data-pt="${esc(e.k)}"><span class="ptd">${day}</span><span class="ptb"><b class="ptp">${esc(pl || "沒填地點")}</b>${who ? `<span class="ptw">跟 ${esc(who)}</span>` : `<span class="ptw no">＋ 補上跟誰玩</span>`}${G.length ? `<span class="ptcv">${G.slice(0, 5).map(g => gmCover(g.id, g.zh)).join("")}${G.length > 5 ? `<i>+${G.length - 5}</i>` : ""}</span><small class="ptz">${esc(zh)}</small>` : '<small class="ptz">還沒記玩了什麼</small>'}</span></button>`;
 }
@@ -1409,7 +1402,7 @@ function invAccept(k, sep){
   for (const w of v.who) { if (me && w.u === me.uid) continue; const x = w.u && profiles[w.u] ? {n:profiles[w.u].name, u:w.u} : mkWho(w.n); if (!x.u && isMeName(x.n)) continue; if (!D.who.some(y => whoKey(y) === whoKey(x)) && D.who.length < 30) D.who.push(x); }
   const g = D.G.find(x => (x.cn ? x.id : canon(x.id)) === id);
   if (g) { if (v.m && !(g.m || "").includes(v.m)) g.m = [g.m, v.m].filter(Boolean).join("\n").slice(0, MEMO_MAX); }
-  else { if (bid) needBX([id], true); D.G.push({id, zh:cn ? v.zh : (introFor(id) || {}).zh || v.zh, bid, cn, c:1, f:!(mine[id] && mine[id].played), m:v.m, mo:false}); }
+  else { if (bid) needBX([id], true); D.G.push({id, zh:cn ? v.zh : (introFor(id) || {}).zh || v.zh, bid, cn, f:!(mine[id] && mine[id].played), m:v.m, mo:false}); }
   ptShow(); loadIndex();
 }
 $("#view").addEventListener("click", e => {
@@ -1426,7 +1419,7 @@ function ptOpenView(k){ if (!ptFind(k)) { toast("找不到這場聚會，可能�
 function ptDraft(e){
   const rows0 = e ? e.rows.map(({id, x}) => ({id, j:JSON.stringify(x)})) : [];
   PD = {k:e ? e.k : "", id:e && e.p ? e.k : "", mode:"e", d:e ? e.d : today(), who:e ? whoUniq(e.who).map(x => ({...x})) : [], w:e ? e.w : "", n:e ? e.n : "", nw:false, m:e ? e.m : "", rows0,
-    G:e ? e.rows.map(({id, x}, r) => ({id, zh:gmName(id), bid:0, cn:false, c:x.c === 0 ? 0 : x.c || 1, f:!!x.f, m:x.m || "", mo:false, r})) : [], all:false, arm:false, busy:false, sc:false, join:""};
+    G:e ? e.rows.map(({id, x}, r) => ({id, zh:gmName(id), bid:0, cn:false, f:!!x.f, m:x.m || "", mo:false, r})) : [], all:false, arm:false, busy:false, sc:false, join:""};
   PD.known = knownPlaces(); if (PD.w || PD.n) if (!PD.known.some(y => placeKey(y) === placeKey(PD))) PD.known.push({w:PD.w, n:PD.n, c:0});
   const G = ptGroups(), sug = mates(G).sort(byN).map(o => o.uid ? {n:o.name, u:o.uid} : {n:o.name});
   for (const [u, p] of Object.entries(profiles)) if (!(me && u === me.uid) && !REMOVED.has(u) && p.name) sug.push({n:p.name, u});
@@ -1448,7 +1441,7 @@ function ptPaint(){
   $("#ptT").textContent = "聚會";
   $("#ptBd").innerHTML = `<div class="ptvh"><b>${esc(ptDate(e.d))}</b><span>${ICON[e.w === "home" ? "home" : e.w === "shop" ? "shop" : "x"]}${esc(pl || "沒填地點")}</span></div>
   <section class="fs"><h3>跟誰玩${who.length ? `<small>${who.length + 1} 個人（含我）</small>` : ""}</h3>${who.length ? `<div class="ptwl">${who.map(w => { const u = whoUid(w), n = whoName(w); return `<span><i class="av" style="${u ? avStyle(u) : `background:${hue(n)};color:#fff`}">${esc(first(n))}</i>${esc(n)}</span>`; }).join("")}</div>` : '<p class="hint">還沒記跟誰玩。</p>'}</section>
-  <section class="fs"><h3>玩了什麼<small>${G.length ? G.length + " 款" : ""}</small></h3>${G.length ? `<ul class="pg ptgv">${G.map(g => `<li><button type="button" data-game="${esc(g.id)}">${gmCover(g.id, g.zh)}<span><b>${esc(g.zh)}</b><small>${esc([g.unk ? (g.c ? g.c + "+ 場" : "n 場") : g.c + " 場", g.f ? "第一次玩" : "", mine[g.id] && mine[g.id].rating ? `我給 ${mine[g.id].rating.toFixed(1)}` : ""].filter(Boolean).join("・"))}</small>${g.memo.map(m => `<span class="ptmm">${esc(m)}</span>`).join("")}</span></button></li>`).join("")}</ul>` : '<p class="hint">還沒記玩了什麼。</p>'}</section>
+  <section class="fs"><h3>玩了什麼<small>${G.length ? G.length + " 款" : ""}</small></h3>${G.length ? `<ul class="pg ptgv">${G.map(g => `<li><button type="button" data-game="${esc(g.id)}">${gmCover(g.id, g.zh)}<span><b>${esc(g.zh)}</b><small>${esc([g.c < 2 ? "" : g.c + " 場", g.f ? "第一次玩" : "", mine[g.id] && mine[g.id].rating ? `我給 ${mine[g.id].rating.toFixed(1)}` : ""].filter(Boolean).join("・"))}</small>${g.memo.map(m => `<span class="ptmm">${esc(m)}</span>`).join("")}</span></button></li>`).join("")}</ul>` : '<p class="hint">還沒記玩了什麼。</p>'}</section>
   ${e.m ? `<section class="fs"><h3>這場的紀錄</h3><p class="ptnt">${esc(e.m)}</p></section>` : ""}
   ${e.p ? "" : '<p class="fine ptau">這場是照你在遊戲頁記的日期和地點自動排的。補上跟誰玩之後會存成聚會，用的是原本那幾筆，場數不會多。</p>'}`;
   $("#ptFt").innerHTML = `<button type="button" class="btn ghost" data-close>關閉</button><span class="gap"></span><button type="button" class="btn" id="ptEd">${e.who.length ? "編輯" : "補上跟誰玩"}</button>`;
@@ -1492,9 +1485,10 @@ function ptPaintGs(){
   const D = PD, seen = new Set();
   $("#ptGn").textContent = D.G.length ? new Set(D.G.map(g => g.id)).size + " 款" : "";
   $("#ptGl").innerHTML = D.G.map((g, i) => { const dup = seen.has(g.id); seen.add(g.id); const memo = g.mo || g.m;
-    return `<li class="ptg" data-i="${i}">${gmCover(g.id, g.zh)}<b>${esc(g.zh)}</b><button type="button" class="lx" data-ptgx aria-label="拿掉${esc(g.zh)}">×</button><div class="ptgo"><span class="cnt"><select class="cn" aria-label="玩了幾場（n＝不可考）">${CNT_OPTS(g.c)}</select>場</span>${dup || ptHasFirst(g.id, D) ? "" : `<label class="tog"><input type="checkbox" data-ptgf${g.f ? " checked" : ""}><span>第一次玩</span></label>`}${memo ? "" : '<button type="button" class="mb" data-ptgm>寫分數、紀錄</button>'}</div>${memo ? `<textarea class="lm" rows="2" maxlength="${MEMO_MAX}" placeholder="分數、角色、這場的策略…（只有你看得到）" aria-label="${esc(g.zh)}的紀錄">${esc(g.m)}</textarea>` : ""}</li>`; }).join("");
+    return `<li class="ptg" data-i="${i}">${gmCover(g.id, g.zh)}<b>${esc(g.zh)}</b><button type="button" class="lx" data-ptgx aria-label="拿掉${esc(g.zh)}">×</button><div class="ptgo">${dup || ptHasFirst(g.id, D) ? "" : `<label class="tog"><input type="checkbox" data-ptgf${g.f ? " checked" : ""}><span>第一次玩</span></label>`}${memo ? "" : '<button type="button" class="mb" data-ptgm>寫分數、紀錄</button>'}</div>${memo ? `<textarea class="lm" rows="2" maxlength="${MEMO_MAX}" placeholder="分數、角色、這場的策略…（只有你看得到）" aria-label="${esc(g.zh)}的紀錄">${esc(g.m)}</textarea>` : ""}</li>`; }).join("");
   // 同一天在遊戲頁記過、還不在這場裡的：點一下加進來（用原本那筆，不會多一場）
-  D.same = D.d ? ptGroups().filter(e => !e.p && e.d === D.d && e.k !== D.k).flatMap(e => e.rows.map(({id, x}) => ({id, x, pl:placeText(e), j:JSON.stringify(x)}))).filter(s => !D.rows0.some(r => r.id === s.id && r.j === s.j && r.add)) : [];
+  const took = D.rows0.filter(r => r.add).map(r => r.id + r.j);
+  D.same = D.d ? ptGroups().filter(e => !e.p && e.d === D.d && e.k !== D.k).flatMap(e => e.rows.map(({id, x}) => ({id, x, pl:placeText(e), j:JSON.stringify(x)}))).filter(s => { const i = took.indexOf(s.id + s.j); if (i < 0) return true; took.splice(i, 1); return false; }) : [];
   $("#ptSd").innerHTML = D.same.length ? `<p class="pl ptsl">這天在遊戲頁也記了 <span class="fine">點一下加進這場，不會重複算</span></p><div class="tp spsug">${D.same.map((s, i) => `<button type="button" data-ptsd="${i}">＋ ${esc(gmName(s.id))}${s.pl ? `（${esc(s.pl)}）` : ""}</button>`).join("")}</div>` : "";
   const q = $("#ptPk .gpq"); if (q && !q.value.trim()) gpPaint(q);
   ptWarn();
@@ -1504,9 +1498,9 @@ function ptWarn(){ const w = $("#ptWr"); if (!w) return; const L = [...new Set(p
   w.textContent = PD.arm ? (PD.rows0.length ? `會一起刪掉${[...new Set(PD.rows0.map(r => gmName(r.id)))].map(n => `「${n}」`).join("")}這場的遊玩記錄；評分和心得不會刪。` : "") : L.length ? `存檔後會刪掉${L.map(n => `「${n}」`).join("")}這場的遊玩記錄；評分和心得不會刪。` : ""; if (!w.textContent) w.hidden = true; }
 function ptAddGame(p){
   const D = PD, id = p.cn ? p.id : canon(p.id);
-  if (D.G.some(g => g.id === id)) { toast(`「${p.zh}」已經在這場裡了，玩好幾場就改場數`); return; }
+  const n = D.G.filter(g => g.id === id).length; if (n) toast(`「${p.zh}」加了第 ${n + 1} 場`);     // 同一款再加一次＝又玩了一場，一筆算一場
   if (p.bid) needBX([id], true);
-  D.G.push({id, zh:p.cn ? p.zh : (introFor(id) || {}).zh || p.zh, bid:p.bid, cn:p.cn, c:1, f:!(mine[id] && mine[id].played), m:"", mo:false});
+  D.G.push({id, zh:p.cn ? p.zh : (introFor(id) || {}).zh || p.zh, bid:p.bid, cn:p.cn, f:!n && !(mine[id] && mine[id].played), m:"", mo:false});
   $("#ptPk .gpq").value = ""; ptPaintGs();
 }
 
@@ -1515,7 +1509,7 @@ async function ptPlan(D, del){
   const now = Date.now(), pid = D.id || now.toString(36) + Math.random().toString(36).slice(2, 6), old = PTS[pid] || null;
   const nw = {}; for (const [k, v] of Object.entries((old && old.nw) || {})) nw[canon(k)] = v;
   const pl = D.nw && !D.n.trim() ? {w:"", n:""} : {w:D.w, n:D.n.trim()}, cid = id => mine[id] ? id : canon(id), G = del ? [] : D.G, W = [];
-  const kept = new Set(G.filter(g => g.r != null).map(g => g.r)), row = g => log0([{d:D.d, w:pl.w, n:pl.n, c:g.c, f:g.f ? 1 : 0, m:g.m, pt:pid}])[0];
+  const kept = new Set(G.filter(g => g.r != null).map(g => g.r)), row = g => log0([{d:D.d, w:pl.w, n:pl.n, f:g.f ? 1 : 0, m:g.m, pt:pid}])[0];
   for (const id of new Set([...D.rows0.map(r => cid(r.id)), ...G.map(g => cid(g.id))])) {
     const g0 = mine[id] || null, mineG = G.filter(g => cid(g.id) === id), log = logRows(g0).map(x => ({...x})), used = new Set(), hadF = log.some(x => x.f);
     const at = j => log.findIndex((x, i) => !used.has(i) && JSON.stringify(x) === j), add = [];
@@ -1530,14 +1524,14 @@ async function ptPlan(D, del){
     L.sort((a, b) => (b.d || "").localeCompare(a.d || ""));
     let o = g0 ? {...g0, tags:[...g0.tags], avail:g0.avail.map(x => ({...x}))} : null, gone = false, meta = null;
     if (!o) { const g = mineG[0]; if (!g) continue; const t = introFor(id) || {};
-      o = {zh:g.cn ? g.zh : t.zh || g.zh, en:g.cn ? "" : t.en || "", year:t.year ?? null, pmin:t.pmin ?? null, pmax:t.pmax ?? null, time:t.time ?? null, wt:t.wt ?? null, tags:[], played:false, plays:null, pn:false, first:"", last:"", log:[], want:false, rating:null, note:"", own:"", price:null, bought:"", shop:"", budget:null, prio:2, added:now, cover:"", avail:[]}; }
+      o = {zh:g.cn ? g.zh : t.zh || g.zh, en:g.cn ? "" : t.en || "", year:t.year ?? null, pmin:t.pmin ?? null, pmax:t.pmax ?? null, time:t.time ?? null, wt:t.wt ?? null, tags:[], played:false, plays:null, first:"", last:"", log:[], want:false, rating:null, note:"", own:"", price:null, bought:"", shop:"", budget:null, prio:2, added:now, cover:"", avail:[]}; }
     if (mineG.length) { if (!o.played) { nw[id] = !g0 ? "n" : g0.want ? "w" : "u"; o.played = true; o.want = false; } }
     else if (!L.length && nw[id] && o.rating == null && !o.note && !o.tags.length) {
       // 因為這場才變成玩過的，拿掉後改回原本的樣子（本來沒有的就整筆拿掉；後來評過分、寫過心得的留著）
       const s = nw[id]; if (s === "n" && !o.own && !o.avail.length && !o.cover && !o.want) gone = true; else { o.played = false; if (s === "w") o.want = true; } }
     if (!mineG.length) delete nw[id];
-    const unk = logUnk(L), fe = L.find(x => x.f);
-    Object.assign(o, o.played ? {log:L, plays:unk ? logSum(L) : Math.max(1, logSum(L)), pn:unk, first:fe ? fe.d : hadF ? "" : o.first, last:(L.find(x => x.d) || {}).d || ""} : {log:[], plays:null, pn:false, first:"", last:""});
+    const fe = L.find(x => x.f);
+    Object.assign(o, o.played ? {log:L, first:fe ? fe.d : hadF ? "" : o.first, last:(L.find(x => x.d) || {}).d || ""} : {log:[], first:"", last:""});
     if (!g0 && /^bgg-\d+$/.test(id) && !shared[id]) { meta = await ioMeta({id, o}); const t = introFor(id) || {}; CORE.forEach(k => { if (k !== "zh" && o[k] == null && t[k] != null) o[k] = t[k]; }); if (!o.en) o.en = meta.en; }
     o = norm(o); if (g0 && !gone && JSON.stringify({...o, upd:0}) === JSON.stringify({...g0, upd:0})) continue;
     o.upd = now; W.push({id, o, old:g0, gone, meta});
@@ -1581,7 +1575,7 @@ function scToMeet(sep){
   const e = sep ? null : ptGroups().find(x => x.d === today()) || null, id = g.cn ? g.id : canon(g.id);
   ptDraft(e); const D = PD; D.sc = true; if (e) D.join = [placeText(e), e.who.length ? "跟 " + whoTxt(e.who) : ""].filter(Boolean).join("，") || ptGames(e).map(x => x.zh).join("、");
   for (const n of SC.n) if (!isMeName(n)) { const u = uidOf(n), w = u ? {n:profiles[u].name, u} : mkWho(n); if (!D.who.some(y => whoKey(y) === whoKey(w))) D.who.push(w); }
-  D.G.push({id, zh:g.zh, bid:g.bid, cn:g.cn, c:1, f:!(mine[id] && mine[id].played) && !D.G.some(x => x.id === id), m:scMemo(), mo:false, sc:true});
+  D.G.push({id, zh:g.zh, bid:g.bid, cn:g.cn, f:!(mine[id] && mine[id].played) && !D.G.some(x => x.id === id), m:scMemo(), mo:false, sc:true});
   ptShow(); loadIndex();
 }
 ptD.addEventListener("click", e => {
@@ -1598,7 +1592,7 @@ ptD.addEventListener("click", e => {
   if (t.closest("[data-ptlw]")) { D.who = whoUniq(D.lastWho).map(x => ({...x})); ptPaintWho(); return; }
   if (t.closest("[data-ptwa]")) { const i = $("#ptWi"); ptWhoAdd(i.value); i.value = ""; i.focus(); return; }
   const pw = t.closest("[data-ptpw]"); if (pw) { D.w = pw.dataset.ptpw; ptPaintNew(); return; }
-  const sd = t.closest("[data-ptsd]"); if (sd) { const s = D.same[+sd.dataset.ptsd]; D.rows0.push({id:s.id, j:s.j, add:true}); D.G.push({id:s.id, zh:gmName(s.id), bid:0, cn:false, c:s.x.c === 0 ? 0 : s.x.c || 1, f:!!s.x.f, m:s.x.m || "", mo:false, r:D.rows0.length - 1}); ptPaintGs(); return; }
+  const sd = t.closest("[data-ptsd]"); if (sd) { const s = D.same[+sd.dataset.ptsd]; D.rows0.push({id:s.id, j:s.j, add:true}); D.G.push({id:s.id, zh:gmName(s.id), bid:0, cn:false, f:!!s.x.f, m:s.x.m || "", mo:false, r:D.rows0.length - 1}); ptPaintGs(); return; }
   const li = t.closest(".ptg"); if (li) { const i = +li.dataset.i, g = D.G[i];
     if (t.closest("[data-ptgx]")) { D.G.splice(i, 1); if (g.r != null && D.rows0[g.r].add) D.rows0[g.r].j = ""; ptPaintGs(); return; }   // 從「這天也記了」加進來又拿掉的：那筆維持原樣
     if (t.closest("[data-ptgm]")) { g.mo = true; ptPaintGs(); $(`#ptGl .ptg[data-i="${i}"] .lm`).focus(); } return; }
@@ -1613,7 +1607,6 @@ ptD.addEventListener("input", e => { const t = e.target, D = PD; if (!D || D.mod
 ptD.addEventListener("change", e => { const t = e.target, D = PD; if (!D || D.mode !== "e") return;
   if (t.id === "ptDt") ptPaintGs();
   else if (t.id === "ptPl") { const v = t.value; D.nw = v === "new"; if (D.nw) { D.w = "shop"; D.n = ""; } else { const y = v[0] === "k" ? D.known[+v.slice(1)] : null; D.w = y ? y.w : ""; D.n = y ? y.n : ""; } ptPaintNew(); if (D.nw) $("#ptPi").focus(); }
-  else if (t.classList.contains("cn")) D.G[+t.closest(".ptg").dataset.i].c = +t.value;
   else if (t.dataset.ptgf != null) D.G[+t.closest(".ptg").dataset.i].f = t.checked; });
 document.addEventListener("click", e => {
   const t = e.target.closest ? e.target : null; if (!t || !me) return;
@@ -2825,7 +2818,7 @@ async function scShare(){
 async function scToGame(){
   const g = scGame(); if (!g) { const q = scD.querySelector(".gpq"); if (q) q.focus(); toast("先選這場玩的是哪一款遊戲"); return; }
   scRemember();
-  const id = g.id, row = {d:today(), w:"", n:"", c:1, m:scMemo(), mo:true, p:null, nw:false};
+  const id = g.id, row = {d:today(), w:"", n:"", m:scMemo(), mo:true, p:null, nw:false};
   kpClose(); scD.close();
   // 還沒記錄過的遊戲：跟從「＋」新增一樣，打開「加入我的記錄」
   if (mine[id]) openEd(id);
@@ -3484,9 +3477,8 @@ function paintZone(r){ const z = zoneOf(r); $("#f-rz").innerHTML = z ? `<i style
 $("#f-rzb").addEventListener("click", () => { const d = $("#rzD"); $("#rzL").innerHTML = rzHTML(zoneOf(edRate)); d.showModal(); });
 $("#rzD").addEventListener("click", e => { if (e.target === e.currentTarget) e.currentTarget.close(); });
 function paintTags(){ const extra = edTags.filter(t => !TAGS.includes(t)); $("#f-tags").innerHTML = [...TAGS, ...extra].map(t => `<button type="button" data-tag="${esc(t)}" aria-pressed="${edTags.includes(t)}">${esc(t)}</button>`).join(""); }
-const CNT_OPTS = c => `<option value="0"${c === 0 ? " selected" : ""}>n</option>` + Array.from({length:99}, (_, k) => `<option value="${k + 1}"${c === k + 1 ? " selected" : ""}>${k + 1}</option>`).join("");
-let edLog = [], edFirstE = {d:"", w:"", n:"", c:1};
-// 一筆遊玩：日期、地點、場數（n＝不可考），每一項都可以不填。
+let edLog = [], edFirstE = {d:"", w:"", n:""};
+// 一筆遊玩＝一場：日期、地點、紀錄，每一項都可以不填。
 // 「哪裡玩得到」是「我的記錄」上面自己一個大標題，遊玩記錄的地點選單只列這款玩得到的地方：「哪裡玩得到」標的（x.p 指向 edAvail 那一筆，改名會跟著變），
 // 加上標了已購買的我家、標了已購的朋友（edKnown 的那一筆）。記錄原本的地點不在裡面的話照樣列在「其他」；
 // 不在選單裡的（帶自己的遊戲去桌遊店）選「＋ 其他地點」直接輸入（x.nw），不會加進「哪裡玩得到」
@@ -3528,30 +3520,29 @@ function placeOpts(x){
     + (L.length ? `<optgroup label="這款玩得到">${L.join("")}</optgroup>` : `<option disabled>先在上面標記哪裡玩得到</option>`)
     + keep + o("new", "＋ 其他地點…");
 }
-const rowOut = x => { const a = x.p ? (x.p.n.trim() ? {w:x.p.w, n:x.p.n.trim()} : {w:"", n:""}) : x.nw && !x.n.trim() ? {w:"", n:""} : {w:x.w, n:x.n.trim()}; return Object.assign({d:x.d, c:x.c}, a, x.f ? {f:1} : {}, (x.m || "").trim() ? {m:x.m.trim()} : {}, x.pt && PTS[x.pt] ? {pt:x.pt} : {}); };
+const rowOut = x => { const a = x.p ? (x.p.n.trim() ? {w:x.p.w, n:x.p.n.trim()} : {w:"", n:""}) : x.nw && !x.n.trim() ? {w:"", n:""} : {w:x.w, n:x.n.trim()}; return Object.assign({d:x.d}, a, x.f ? {f:1} : {}, (x.m || "").trim() ? {m:x.m.trim()} : {}, x.pt && PTS[x.pt] ? {pt:x.pt} : {}); };
 const rowOf = k => k === "f" ? edFirstE : edLog[+k];
 const LPH = {shop:"店家名稱", home:"名字，例如：阿肯"};
 const newPlaceHTML = x => x.nw ? `<span class="nwp"><span class="seg3" role="group" aria-label="地點類型">${Object.entries(WHERE).map(([k, t]) => `<button type="button" data-w="${k}" aria-pressed="${x.w === k}">${t}</button>`).join("")}</span><input class="ln" value="${esc(x.n)}" list="${x.w === "home" ? "dl-home" : "dl-shop"}" placeholder="${LPH[x.w] || LPH.shop}" aria-label="${LPH[x.w] || LPH.shop}" autocomplete="off" autocorrect="off" spellcheck="false"></span>` : "";
 const memoOn = x => !!(x.mo || (x.m || "").trim());
-// 屬於聚會的那筆：日期、地點、跟誰玩在聚會裡改，這裡只能改場數和紀錄
+// 屬於聚會的那筆：日期、地點、跟誰玩在聚會裡改，這裡只能改紀錄
 const inPt = x => !!(x.pt && PTS[x.pt]);
 const ptRowTop = x => `<span class="ptrd">${esc(ptDate(x.d))}</span><button type="button" class="ptrl" data-pt="${esc(x.pt)}"><b>${esc(placeText(x) || "沒填地點")}</b><small>${esc(PTS[x.pt].who.length ? "跟 " + whoTxt(PTS[x.pt].who) : "聚會")} ›</small></button>`;
-const rowHTML = (x, key, del) => `<li class="lr plr${inPt(x) ? " ptr" : ""}${del ? "" : " nodel"}${x.nw ? " nw" : ""}${memoOn(x) ? " mo" : ""}" data-i="${key}">${inPt(x) ? ptRowTop(x) : `<span class="ldw${x.d ? " has" : ""}"><input type="date" class="ld" value="${esc(x.d)}" aria-label="日期"><button type="button" class="clr" data-clr="d" aria-label="清除日期">×</button></span><select class="lp${placeOn(x) || x.nw ? " on" : ""}" aria-label="地點">${placeOpts(x)}</select>${newPlaceHTML(x)}`}<span class="cnt"><select class="cn" aria-label="這次玩了幾場（n＝不可考）">${CNT_OPTS(x.c === 0 ? 0 : x.c || 1)}</select>場</span>${del ? `<button type="button" class="lx" aria-label="刪除這筆">×</button>` : ""}${memoOn(x) ? `<textarea class="lm" rows="2" maxlength="${MEMO_MAX}" placeholder="分數、角色、這場的策略…（只有你看得到）" aria-label="這次的紀錄">${esc(x.m || "")}</textarea>` : `<button type="button" class="mb" data-memo aria-label="寫這次的紀錄（分數、角色、策略）">紀錄</button>`}</li>`;
+const rowHTML = (x, key, del) => `<li class="lr plr${inPt(x) ? " ptr" : ""}${del ? "" : " nodel"}${x.nw ? " nw" : ""}${memoOn(x) ? " mo" : ""}" data-i="${key}">${inPt(x) ? ptRowTop(x) : `<span class="ldw${x.d ? " has" : ""}"><input type="date" class="ld" value="${esc(x.d)}" aria-label="日期"><button type="button" class="clr" data-clr="d" aria-label="清除日期">×</button></span><select class="lp${placeOn(x) || x.nw ? " on" : ""}" aria-label="地點">${placeOpts(x)}</select>${newPlaceHTML(x)}`}${del ? `<button type="button" class="lx" aria-label="刪除這筆">×</button>` : ""}${memoOn(x) ? `<textarea class="lm" rows="2" maxlength="${MEMO_MAX}" placeholder="分數、角色、這場的策略…（只有你看得到）" aria-label="這次的紀錄">${esc(x.m || "")}</textarea>` : `<button type="button" class="mb" data-memo aria-label="寫這次的紀錄（分數、角色、策略）">紀錄</button>`}</li>`;
 function refreshPlaceSelects(){
   document.querySelectorAll("#logList .lp, #firstList .lp").forEach(s => { const x = rowOf(s.closest(".lr").dataset.i); if (!x || inPt(x)) return; s.innerHTML = placeOpts(x); s.classList.toggle("on", placeOn(x) || !!x.nw); });
   renderLogSum();
 }
 function renderLogSum(){
   const all0 = [...(firstOn() ? [edFirstE] : []), ...edLog].map(rowOut);
-  // 次數、場數含「第一次玩」那筆（存檔時第一次玩也會算進總場數）
-  const L = [...(firstOn() ? [edFirstE] : []), ...edLog];
-  $("#logN").textContent = L.length ? `${L.length} 次・${fmtCount(logSum(L), logUnk(L))} 場${firstOn() ? "（含第一次）" : ""}` : "";
+  // 場數含「第一次玩」那筆
+  $("#logN").textContent = all0.length ? `${all0.length} 場${firstOn() ? "（含第一次）" : ""}` : "";
   const ds = all0.map(x => x.d).filter(Boolean).sort(), WM = new Map(), done = new Set();
   $("#histSum").innerHTML = ds.length ? `第一次 <b>${esc(fmtD(ds[0]))}</b>${ds.length > 1 && ds[ds.length - 1] !== ds[0] ? `・最近 <b>${esc(fmtD(ds[ds.length - 1]))}</b>` : ""}` : "";
   for (const x of all0) { const p = ptOfRow(x); if (!p || done.has(p)) continue; done.add(p); for (const w of whoUniq(p.who)) { const k = whoKey(w), r = WM.get(k) || {name:whoName(w), n:0}; r.n++; WM.set(k, r); } }
   $("#withSum").innerHTML = WM.size ? "跟這些人玩過：" + nTxt([...WM.values()].sort(byN)) : "";
   const ws = placesFrom([{id:cur, log:log0(all0)}]).filter(p => p.name !== "沒填地點");
-  $("#whereSum").innerHTML = ws.length ? "在這些地方玩過：" + ws.map(p => `<b>${esc(p.name)}</b> ${fmtCount(p.plays, p.pu)} 場`).join("、") : "";
+  $("#whereSum").innerHTML = ws.length ? "在這些地方玩過：" + ws.map(p => `<b>${esc(p.name)}</b> ${p.plays} 場`).join("、") : "";
 }
 function renderLog(){
   renderLogSum();
@@ -3572,7 +3563,6 @@ function bindRows(el, get, rerender){
   });
   el.addEventListener("change", e => {
     const li = e.target.closest(".lr"); if (!li) return; const x = get(li.dataset.i);
-    if (e.target.classList.contains("cn")) { x.c = Number(e.target.value); renderLogSum(); }
     if (e.target.classList.contains("lp")) {
       const v = e.target.value, was = !!x.nw; x.p = null; x.nw = false; x.w = ""; x.n = "";
       if (v[0] === "a") x.p = edAvail[+v.slice(1)] || null;
@@ -3645,7 +3635,7 @@ function fillPlaceLists(){
   $("#dl-shop").innerHTML = [...shop].map(n => `<option value="${esc(n)}">`).join("");
   $("#dl-home").innerHTML = [...home].map(n => `<option value="${esc(n)}">`).join("");
 }
-$("#logAdd").addEventListener("click", () => { edLog.unshift({d:"", w:"", n:"", c:1, p:null, nw:false}); renderLog(); pwarn(); });
+$("#logAdd").addEventListener("click", () => { edLog.unshift({d:"", w:"", n:"", p:null, nw:false}); renderLog(); pwarn(); });
 bindRows($("#logList"), k => edLog[+k], () => renderLog());
 bindRows($("#firstList"), () => edFirstE, () => { renderFirst(); renderLogSum(); });
 // 你玩過這款嗎：還沒玩過 → 只有「加到想玩」；玩過了 → 問是不是第一次玩，再評分（可不評）和記遊玩，勾「想再玩」放進想再玩
@@ -3686,8 +3676,8 @@ function openEd(id, base){
   const fromBGG = curIntro.src === "bgg", adm = fromBGG && amAdmin(); $("#introMore").hidden = fromBGG && !adm; $("#f-enL").hidden = fromBGG;
   $("#introHint").textContent = adm ? "管理者可以改所有欄位：改過的會固定用你填的，每週 BGG 更新不會蓋掉；清空或改回跟 BGG 一樣（灰字），就恢復跟著 BGG" : fromBGG ? "中文名稱大家都可以改，其他資料每週從 BGG 更新" : "BGG 上沒有的遊戲，大家都可以補充和修改";
   ["note","price","bought","shop","budget"].forEach(k => { $("#f-"+k).value = g[k] ?? ""; }); paintBought();
-  const L0 = g.log && g.log.length ? g.log.map(x => Object.assign({}, x)) : (g.last ? [{d:g.last, w:"", n:"", c:1}] : []), fe = L0.find(x => x.f);
-  edLog = L0.filter(x => !x.f); edFirstE = fe ? Object.assign({}, fe) : {d:g.first || today(), w:"", n:"", c:1};
+  const L0 = g.log && g.log.length ? g.log.map(x => Object.assign({}, x)) : (g.last ? [{d:g.last, w:"", n:""}] : []), fe = L0.find(x => x.f);
+  edLog = L0.filter(x => !x.f); edFirstE = fe ? Object.assign({}, fe) : {d:g.first || today(), w:"", n:""};
   const pl0 = g.played ? "yes" : base ? "" : "no", fp0 = fe || g.first ? "first" : g.played ? "before" : "";
   document.querySelectorAll("[name=pl]").forEach(r => { r.checked = r.value === pl0; }); document.querySelectorAll("[name=fp]").forEach(r => { r.checked = r.value === fp0; });
   edAvail = (g.avail || []).map(x => Object.assign({}, x)); edKnown = knownPlaces();
@@ -3756,7 +3746,7 @@ function pwarn(){
 // 第一次玩的那筆屬於聚會時，改成「之前就玩過」只拿掉「第一次」，那筆移到下面其他場次（改回來再移上去）
 function moveFirst(){
   if (!playedOn()) return;
-  if (!firstOn()) { if (inPt(edFirstE)) { edLog.unshift(Object.assign(edFirstE, {f:0, wf:1})); edFirstE = {d:today(), w:"", n:"", c:1, p:null, nw:false}; renderLog(); } }
+  if (!firstOn()) { if (inPt(edFirstE)) { edLog.unshift(Object.assign(edFirstE, {f:0, wf:1})); edFirstE = {d:today(), w:"", n:"", p:null, nw:false}; renderLog(); } }
   else { const i = edLog.findIndex(x => x.wf); if (i >= 0) { edFirstE = edLog.splice(i, 1)[0]; edFirstE.wf = 0; renderLog(); } }
 }
 document.querySelectorAll("[name=pl],[name=fp]").forEach(r => r.addEventListener("change", () => { moveFirst(); if (r.name === "pl" && r.value === "yes" && !(cur && mine[cur] && mine[cur].played)) $("#f-want").checked = false; renderFirst(); renderLogSum(); sync(); pwarn(); }));
@@ -3777,8 +3767,8 @@ $("#edF").addEventListener("submit", e => {
   const old = isNew ? null : mine[cur], own = ownVal();
   const wantOn = $("#f-want").checked, played = playedOn(), fOn = firstOn();
   const log = played ? log0([...(fOn ? [Object.assign(rowOut(edFirstE), {f:1})] : []), ...edLog.map(rowOut)]).sort((a, b) => (b.d || "").localeCompare(a.d || "")) : [];
-  const unk = played && logUnk(log), keepOld = old && !old.played;   // 沒玩過的舊記錄若本來有標籤、心得，原樣留著
-  const o = norm({zh, en:t.en, year:t.year, pmin:t.pmin, pmax:t.pmax, time:t.time, wt:t.wt, tags:played ? edTags : keepOld ? old.tags : [], played, plays:played ? (unk ? logSum(log) : Math.max(1, logSum(log))) : "", pn:unk, first:fOn ? edFirstE.d : "", last:played ? ((log.find(x => x.d) || {}).d || "") : "", log,
+  const keepOld = old && !old.played;   // 沒玩過的舊記錄若本來有標籤、心得，原樣留著
+  const o = norm({zh, en:t.en, year:t.year, pmin:t.pmin, pmax:t.pmax, time:t.time, wt:t.wt, tags:played ? edTags : keepOld ? old.tags : [], played, first:fOn ? edFirstE.d : "", last:played ? ((log.find(x => x.d) || {}).d || "") : "", log,
     want:wantOn, rating:played ? edRate : null, note:played ? v("note") : keepOld ? old.note : "", own, price:own === "owned" ? v("price") : "", bought:own === "owned" ? v("bought") : "", shop:own === "owned" ? v("shop") : "",
     budget:own === "wish" ? v("budget") : "", prio:$("#f-prio").value, avail:edAvail, added:old ? old.added : Date.now(), upd:Date.now(), cover:edCover});
   const id = cur; ed.close();
@@ -4083,7 +4073,7 @@ const IOC = [
   ["first", "是第一次玩嗎", ["第一次玩嗎", "是不是第一次玩", "第一次玩"], "玩過了才填：第一次玩／之前就玩過。有填第一次玩的日期、地點這些，就當作第一次玩"],
   ["fd", "第一次玩的日期", ["第一次玩日期", "第一次日期", "日期", "遊玩日期", "date"], "例如 2024-05-03"],
   ["fw", "第一次玩的地點", ["第一次玩地點", "第一次地點", "地點", "遊玩地點", "place"], "網站上有的地點直接寫名字；自己家寫「我家」，朋友家寫「阿哲家」，新的桌遊店寫「桌遊店：店名」"],
-  ["fc", "第一次玩的場數", ["第一次玩場數", "第一次場數", "場數", "count"], "1 到 99，不記得寫 n；空白算 1 場"],
+  ["fc", "第一次玩的場數", ["第一次玩場數", "第一次場數", "場數", "count"], "", 1],
   ["fm", "第一次玩的紀錄", ["第一次玩紀錄", "第一次紀錄", "紀錄", "記錄", "memo"], "分數、角色或策略，300 字以內，只有你看得到"],
   ["rating", "我的評分", ["評分", "分數", "星數", "rating", "score"], "0.5 到 5，0.5 一跳（例如 4 或 4.5）"],
   ["tags", "標籤", ["tag", "tags"], "用「、」分開，只能用網站上的 12 個標籤"],
@@ -4097,7 +4087,7 @@ const IOC = [
   ["budget", "預算", ["budget"], "想買才填，數字（NT$）"],
   ["prio", "優先度", ["優先順序", "優先", "priority"], "想買才填：高／中／低"],
   ["bgg", "BGG編號", ["bgg", "bggid", "bgg連結", "bgg網址", "bggurl"], "選填：BGG 遊戲網頁的網址或編號；BGG 上沒有的寫「自己新增」", 1]];
-// 第 5 項有寫的：模板和說明不列（v155 使用者說不需要 BGG編號），以前的模板有這欄，貼進來還是認得
+// 第 5 項有寫的：模板和說明不列（v155 使用者說不需要 BGG編號），以前的模板有這欄，貼進來還是認得；第一次玩的場數 v167 拿掉（一筆算一場），以前的模板貼進來就略過
 const IOV = IOC.filter(c => !c[4]);
 const ioHK = s => String(s || "").normalize("NFKC").replace(/[(（][^)）]*[)）]/g, "").replace(/nt\$|ntd|元$/gi, "").replace(/[\s_\-—–:：・·\/／.#*＊?？]/g, "").toLowerCase();
 const IOH = new Map(IOC.flatMap(([k, h, al]) => [h, ...al].map(x => [ioHK(x), k])));
@@ -4122,7 +4112,7 @@ function ioExRows(){
   return pick.map(g => {
     const fe = g.played ? g.log.find(x => x.f) : null, r = {name:g.zh, played:g.played ? "玩過了" : "還沒玩過", want:g.want ? "是" : "否", own:OWNT[g.own]};
     if (g.played) Object.assign(r, {first:fe ? "第一次玩" : "之前就玩過", rating:g.rating != null ? String(g.rating) : "", tags:g.tags.join("、"), note:g.note});
-    if (fe) Object.assign(r, {fd:fe.d, fw:ioPlaceT(fe, false) ?? "", fc:fe.c === 0 ? "n" : String(fe.c), fm:fe.m || ""});
+    if (fe) Object.assign(r, {fd:fe.d, fw:ioPlaceT(fe, false) ?? "", fm:fe.m || ""});
     r.avail = g.avail.map(a => ioPlaceT(a, true)).filter(Boolean).join("、");
     if (g.own === "owned") Object.assign(r, {price:g.price != null ? String(g.price) : "", bought:g.bought, shop:g.shop});
     if (g.own === "wish") Object.assign(r, {budget:g.budget != null ? String(g.budget) : "", prio:PRIOT[g.prio]});
@@ -4186,6 +4176,7 @@ function ioTable(rows){
     const hr = rows[hi];
     hdr.forEach((k, i) => { if (!k) return; if (k in cols) T.fatal = T.fatal || `「${IOLAB[k]}」這一欄出現了兩次（第 ${ioCol(cols[k])} 欄和第 ${ioCol(i)} 欄），請刪掉一欄`; else cols[k] = i; });
     const unk = hr.map((c, i) => c && !hdr[i] ? `「${c}」` : "").filter(Boolean);
+    if ("fc" in cols) T.gwarn.push("「第一次玩的場數」不用填了，一筆遊玩算一場，這一欄不會匯入");
     if (unk.length) T.gwarn.push(`這幾欄網站不認得，不會匯入：${unk.join("")}。欄位名稱請照模板寫`);
     const above = rows.slice(0, hi).filter(r => !blank(r) && !cmt(r)).length;
     if (above) T.gwarn.push(`欄位名稱在第 ${hi + 1} 列，上面的 ${above} 列不會匯入`);
@@ -4246,11 +4237,6 @@ function ioMoney(s){
   if (!/^\d+(\.\d+)?$/.test(t)) return {err:"要寫數字，例如 1200"};
   const x = Math.round(+t); return x > 1e6 ? {err:"太大了，最多 1000000"} : {v:x};
 }
-function ioCount(s){
-  const t = s.normalize("NFKC").replace(/[場次局\s]/g, "").toLowerCase();
-  if (/^(n|\?|不知道|不記得|不可考|忘了)$/.test(t)) return {v:0};
-  return /^\d+$/.test(t) && +t >= 1 && +t <= 99 ? {v:+t} : {err:"要寫 1 到 99 的數字，不記得寫 n"};
-}
 // 地點：網站上有的（你記過的、地點分頁的桌遊店、網站上的朋友）直接寫名字；其他的要說是桌遊店還是朋友家
 let IOKP = null;
 const ioMeWord = s => /^(我|我家|自己家|家裡|自己|我自己|自宅)$/.test(s);
@@ -4285,7 +4271,7 @@ function ioParse(it){
     p[k] = k === "want" ? x === "yes" : k === "prio" ? +x : x;
   }
   const one = (k, f) => { p[k] = null; if (!v[k]) return; const r = f(v[k]); if (r.err) bad(k, r.err); else p[k] = r.v; };
-  one("fd", ioDate); one("bought", ioDate); one("price", ioMoney); one("budget", ioMoney); one("fc", ioCount); one("fw", s => ioPlace(s, false));
+  one("fd", ioDate); one("bought", ioDate); one("price", ioMoney); one("budget", ioMoney); one("fw", s => ioPlace(s, false));
   p.fm = v.fm ? len("fm", MEMO_MAX) : null; p.note = v.note ? len("note", 2000) : null; p.shop = v.shop ? len("shop", 60) : null;
   p.rating = null;
   if (v.rating) {
@@ -4357,7 +4343,7 @@ function ioInfo(id){
 const OWNT = {owned:"已購買", wish:"想買", "":"沒有"}, PRIOT = {1:"高", 2:"中", 3:"低"};
 const ioZone = r => { const z = zoneOf(r); return z ? z[2] : ""; };
 const ioNT = x => "NT$" + Number(x).toLocaleString("en-US");
-const ioFirstT = e => [e.d || "沒寫日期", e.w || e.n ? placeText(e) : "", e.c === 0 ? "場數不記得" : e.c > 1 ? e.c + " 場" : "", e.m ? "有紀錄" : ""].filter(Boolean).join(" ");
+const ioFirstT = e => [e.d || "沒寫日期", e.w || e.n ? placeText(e) : "", e.m ? "有紀錄" : ""].filter(Boolean).join(" ");
 function ioDiff(old, o){
   const ch = [], J = JSON.stringify, o0 = old || {}, wl = o.played ? "想再玩" : "想玩";
   if (!old) ch.push(o.played ? "玩過了" : "還沒玩過");
@@ -4387,7 +4373,7 @@ function ioDiff(old, o){
 
 // 檢查結果。IO：讀進來的表格；IORES：使用者點選的（k＝第幾個名字）；IOCID：自己新增的遊戲先給好 ID，重新檢查也不變
 let IO = null, IOP = null, IORES = {}, IOCID = {}, IOOPEN = new Set(), IOQ = {}, IOBUSY = false, IODONE = "", IOUNDO = null, ioHtml = null;
-const IOF1 = ["fd", "fw", "fc", "fm"], IOPO = ["rating", "tags", "note"], IOB = ["price", "bought", "shop"], IOW = ["budget", "prio"];
+const IOF1 = ["fd", "fw", "fm"], IOPO = ["rating", "tags", "note"], IOB = ["price", "bought", "shop"], IOW = ["budget", "prio"];
 const ioLabs = ks => ks.map(k => "「" + IOLAB[k] + "」").join("");
 function ioPlan(){
   const T = IO.T, P = {ok:[], same:[], bad:[], pend:[], skip:[], gerr:T.gerr, gwarn:[...T.gwarn]};
@@ -4451,29 +4437,26 @@ function ioPlan(){
     else {
       // 網站上還沒有的 BGG 遊戲：中文名用 BGG 的；是靠 BGG 編號或自己選的、又寫了中文名，就用寫的（大家叫它的名字，朋友之後也搜得到）
       const zh = g.custom ? typed : t.zh && (shared[id] || CATI[id]) ? t.zh : g.how !== "exact" && isCJK(typed) ? toTrad(typed) : t.zh || li.zh || IONM[id] || typed;
-      o = {zh, en:g.custom ? "" : t.en || li.en || "", year:t.year ?? li.year ?? null, pmin:t.pmin ?? null, pmax:t.pmax ?? null, time:t.time ?? null, wt:t.wt ?? null, tags:[], played:false, plays:null, pn:false, first:"", last:"", log:[], want:false,
+      o = {zh, en:g.custom ? "" : t.en || li.en || "", year:t.year ?? li.year ?? null, pmin:t.pmin ?? null, pmax:t.pmax ?? null, time:t.time ?? null, wt:t.wt ?? null, tags:[], played:false, plays:null, first:"", last:"", log:[], want:false,
         rating:null, note:"", own:"", price:null, bought:"", shop:"", budget:null, prio:2, added:now, cover:"", avail:[]};
     }
     // 玩過了沒：玩過的不會改回還沒玩過（會刪掉評分和遊玩記錄，要到網站上改）；沒玩過改成玩過，跟在網站上改一樣離開想玩
     if (pl === "no" && old && old.played) warn.push("你的記錄是玩過了，匯入不會改成還沒玩過（會刪掉評分和遊玩記錄）。真的要改，請到網站上這款遊戲改");
-    if (pl === "yes" && !o.played) Object.assign(o, {played:true, want:false, plays:1, pn:false, log:[], first:"", last:""});
+    if (pl === "yes" && !o.played) Object.assign(o, {played:true, want:false, log:[], first:"", last:""});
     if (o.played) {
       const fe = o.log.find(x => x.f);
       if (f.first === "before" && fe) warn.push("你的記錄有記第一次玩，匯入不會刪掉。真的要刪，請到網站上這款遊戲改");
       if (f.first === "first" || F1.length) {
-        const i = o.log.indexOf(fe), e = fe ? {...fe} : {d:o.first || "", w:"", n:"", c:1, f:1};
-        if (f.fd != null) e.d = f.fd; if (f.fw != null) { e.w = f.fw.w; e.n = f.fw.n; } if (f.fc != null) e.c = f.fc; if (f.fm != null) e.m = f.fm;
+        const i = o.log.indexOf(fe), e = fe ? {...fe} : {d:o.first || "", w:"", n:"", f:1};
+        if (f.fd != null) e.d = f.fd; if (f.fw != null) { e.w = f.fw.w; e.n = f.fw.n; } if (f.fm != null) e.m = f.fm;
         if (fe && fe.pt && (e.d !== fe.d || placeKey(e) !== placeKey(fe))) delete e.pt;      // 改了日期或地點：就不是原本那場聚會了
         if (i >= 0) o.log[i] = e;
         else {
-          if (!o.log.length && o.last) o.log.push({d:o.last, w:"", n:"", c:1});    // 舊的記錄只有最後玩的日期：跟網站上編輯一樣變成一筆
-          // 舊的記錄只有場數、沒有每場的紀錄：補一筆沒有日期的，加上第一次玩後總場數不變
-          const gap = old && old.played && !old.pn ? (old.plays || 0) - logSum(o.log) - (e.c || 0) : 0;
-          if (gap > 0) o.log.push({d:"", w:"", n:"", c:Math.min(99, gap)});
+          if (!o.log.length && o.last) o.log.push({d:o.last, w:"", n:""});    // 舊的記錄只有最後玩的日期：跟網站上編輯一樣變成一筆
           o.log.push(e);
         }
         o.log = log0(o.log).sort((a, b) => (b.d || "").localeCompare(a.d || ""));
-        const unk = logUnk(o.log); o.plays = unk ? logSum(o.log) : Math.max(1, logSum(o.log)); o.pn = unk; o.first = e.d; o.last = (o.log.find(x => x.d) || {}).d || "";
+        o.first = e.d; o.last = (o.log.find(x => x.d) || {}).d || "";
         if (e.d && o.log.some(x => !x.f && x.d && x.d < e.d)) warn.push(`第一次玩的日期 ${e.d} 比你記錄裡其他場還晚，請確認日期`);
       }
       if (f.rating != null) o.rating = f.rating; if (f.tags) o.tags = f.tags; if (f.note != null) o.note = f.note;

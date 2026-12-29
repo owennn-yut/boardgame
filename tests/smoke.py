@@ -50,6 +50,8 @@ with server() as url, sync_playwright() as p:
     pg.mouse.click(10, 10); pg.wait_for_timeout(200)
     ck(not pg.evaluate("document.getElementById('rzD').open") and pg.evaluate("document.getElementById('ed').open"), "點外面關掉小視窗，遊戲頁還開著")
 
+    # 遊玩記錄沒有場數選單，一筆算一場
+    ck(not pg.locator("#ed .plr select:not(.lp)").count() and "場數" not in pg.inner_text("#firstF") and pg.inner_text("#logN") == "1 場（含第一次）", "遊玩記錄沒有場數選單", pg.inner_text("#logN"))
     # 每場紀錄
     pg.click("#firstList [data-memo]"); pg.keyboard.type("我 82 分，走時間軸")
     pg.click("#logAdd"); pg.wait_for_timeout(100)
@@ -719,7 +721,7 @@ with server() as url, sync_playwright() as p:
     gv = lambda *a: pg.evaluate("window.BGB_MOCK.get(" + json.dumps(list(a))[1:-1] + ")")
     m, rv = gv("users", "u-me", "games", "c-mgotfive"), gv("reviews", "c-mgotfive__u-me")
     ck(gv("users", "u-me", "games", "bgg-453526") is None and gv("reviews", "bgg-453526__u-me") is None, "我的兩筆記錄合成一筆，BGG 那筆拿掉")
-    ck(m["rating"] == 3.5 and "我的心得" in m["note"] and "另一筆心得" in m["note"] and m["plays"] == 2 and m["own"] == "owned" and m["price"] == 500 and "燒腦" in m["tags"], "合併：評分用最近改的、心得都留、場數和已購都在", m)
+    ck(m["rating"] == 3.5 and "我的心得" in m["note"] and "另一筆心得" in m["note"] and m["plays"] == 1 and m["own"] == "owned" and m["price"] == 500 and "燒腦" in m["tags"], "合併：評分用最近改的、心得都留、已購都在", m)
     ck(rv and rv["rating"] == 3.5 and rv["at"] < rv["upd"] - 100000, "心得的時間用比較早的那則，不會跑到最新心得最上面", rv)
     ck(gv("users", "u-me", "games", "__shelf")["played"] == ["c-mgotfive", "codenames"], "書櫃上的順序也換過去")
     ck("合成一筆" in pg.inner_text("#tmsg"), "有提示說合併了", pg.inner_text("#tmsg"))
@@ -734,7 +736,7 @@ with server() as url, sync_playwright() as p:
     pg.context.add_init_script("window.BGB_MOCK._store['shelves/u-me'] = {open: true, played: ['bgg-453526', 'c-mgotfive'], want: [], upd: 1};")
     sign_in(pg, url, "all"); pg.wait_for_timeout(800)
     k = gv("users", "u-ken", "games", "c-mgotfive")
-    ck(gv("users", "u-ken", "games", "bgg-453526") is None and k and k["rating"] == 5 and k["plays"] == 3 and gv("reviews", "c-mgotfive__u-ken")["note"] == "超好玩", "朋友只有 BGG 那筆：打開網站就搬過去，評分心得不變", k)
+    ck(gv("users", "u-ken", "games", "bgg-453526") is None and k and k["rating"] == 5 and k["plays"] == 1 and gv("reviews", "c-mgotfive__u-ken")["note"] == "超好玩", "朋友只有 BGG 那筆：打開網站就搬過去，評分心得不變", k)
     ck("3 人評" in pg.inner_text("#grid [data-open='c-mgotfive']"), "還沒打開網站的人兩邊都有記錄，也只算一個人", pg.inner_text("#grid [data-open='c-mgotfive']"))
     pg.evaluate("location.hash='friends'"); pg.wait_for_timeout(500)
     ft = pg.inner_text("#view .feed")
@@ -790,7 +792,7 @@ with server() as url, sync_playwright() as p:
     d = gv("games", "c-zfam2")
     ck(d.get("fix") == ["same:c-nfamily"] and d.get("by") == "u-amy", "合過去：只在這款的共用資料記下合到哪款，新增者不變", d)
     m = gv("users", "u-me", "games", "c-nfamily")
-    ck(gv("users", "u-me", "games", "c-zfam2") is None and gv("reviews", "c-zfam2__u-me") is None and m["rating"] == 4.5 and "阿肯版" in m["note"] and "小美版" in m["note"] and m["plays"] == 2, "我兩款都有記錄：合成一筆（評分用最近改的、心得都留、沒有每場紀錄的場數取多的）", m)
+    ck(gv("users", "u-me", "games", "c-zfam2") is None and gv("reviews", "c-zfam2__u-me") is None and m["rating"] == 4.5 and "阿肯版" in m["note"] and "小美版" in m["note"] and m["plays"] == 1, "我兩款都有記錄：合成一筆（評分用最近改的、心得都留）", m)
     ck("已整理 1" in pg.inner_text("#cgTabs") and pg.locator("[data-cgsm='c-zfam2']").count() == 0, "清單：移到已整理", pg.inner_text("#cgTabs"))
     pg.click("[data-cgtab='done']"); pg.wait_for_timeout(200)
     ck("合到「家庭自創卡牌」" in pg.inner_text("#cgL"), "已整理：寫著合到哪一款", pg.inner_text("#cgL"))

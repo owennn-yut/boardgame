@@ -95,7 +95,7 @@ def part_recv(br, url):
     ck("朋友送來的計分" in t and "小美" in t and "強國爭壩" in t and "小美 120（贏）" in t and "已經記過" not in t, "總覽最上面列出朋友送來的計分", t.replace("\n", " "))
     pg.click("[data-ivno]"); pg.wait_for_timeout(100)
     ck(pg.inner_text("[data-ivno]") == "確定略過？" and len(invs(pg)) == 1, "略過要按兩次")
-    plays0 = game(pg, "barrage")["plays"]
+    plays0 = len(game(pg, "barrage").get("log") or [])   # 一筆算一場
     accept(pg)
     yd = invs(pg)[0]["d"]
     on = pg.eval_on_selector_all("#ptWl [aria-pressed='true']", "e => e.map(x => x.lastChild.textContent)")
@@ -118,7 +118,7 @@ def part_recv(br, url):
     ck(any("小美 120" in m for m in memo) and sum(1 for x in pg.eval_on_selector_all("#ptGl .ptg b", "e => e.map(x => x.textContent)") if x == "強國爭壩") == 1, "分數接到同一款，不會多一項", memo)
     pg.click("#ptOk"); pg.wait_for_timeout(700)
     g = game(pg, "barrage"); rows = [x for x in g["log"] if x.get("d") == "2026-11-20"]
-    ck(g["plays"] == g0["plays"] and len(g["log"]) == len(g0["log"]) and len(rows) == 1 and "小美 120" in rows[0].get("m", "") and rows[0].get("pt"), "場數不變，分數寫進那天那一筆", rows)
+    ck(g["plays"] == len(g["log"]) == len(g0["log"]) and len(rows) == 1 and "小美 120" in rows[0].get("m", "") and rows[0].get("pt"), "場數不變，分數寫進那天那一筆", rows)
     ck(not invs(pg), "存好後邀請刪掉")
     pg.context.close()
     # ---- 略過 ----
