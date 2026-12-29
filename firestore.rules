@@ -87,6 +87,27 @@ service cloud.firestore {
       allow delete: if member() && rid.matches('.*__' + me() + '$');
     }
 
+    // 計分邀請：計分結束後送給一起玩的朋友，對方按「加入我的紀錄」才會用他自己的帳號存進他的記錄（規則不能幫別人寫記錄）。
+    // by＝送的人、to＝收的人，只有這兩個人看得到；只能用自己的帳號送、不能送給自己、收的人要是網站上有暱稱的人。
+    // 送出後不能改；送的人或收的人可以刪（收的人加入或略過後就刪掉）
+    match /invites/{iid} {
+      allow read: if member() && (resource.data.by == me() || resource.data.to == me());
+      allow create: if member()
+        && request.resource.data.keys().hasOnly(['by', 'to', 'at', 'd', 'g', 'zh', 'bid', 'm', 'who'])
+        && request.resource.data.by == me()
+        && request.resource.data.to is string && request.resource.data.to != me()
+        && exists(/databases/$(database)/documents/profiles/$(request.resource.data.to))
+        && request.resource.data.at is number
+        && request.resource.data.d is string && request.resource.data.d.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && request.resource.data.g is string && request.resource.data.g.size() > 0 && request.resource.data.g.size() <= 80
+        && request.resource.data.zh is string && request.resource.data.zh.size() <= 200
+        && optNum(request.resource.data, 'bid')
+        && request.resource.data.m is string && request.resource.data.m.size() <= 300
+        && request.resource.data.who is list && request.resource.data.who.size() <= 20;
+      allow update: if false;
+      allow delete: if member() && (resource.data.by == me() || resource.data.to == me());
+    }
+
     // 只讓朋友使用的開關：大家都讀得到（登入前就能知道要不要邀請碼），只有管理者能改
     match /config/gate {
       allow read: if true;
