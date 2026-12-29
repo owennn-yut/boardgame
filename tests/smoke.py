@@ -374,7 +374,7 @@ with server() as url, sync_playwright() as p:
     ck(pg.locator("#scGrp [data-scgm='0'][data-d='-1']").is_disabled() and pg.locator("#scGrp [data-scgm='2'][data-d='1']").is_disabled(), "第一項不能再往上、最後一項不能再往下")
     pg.wait_for_timeout(1000)
     d = pg.evaluate("window.BGB_MOCK.get('users','u-me','games','__sc')")
-    ck(d and d["g"].get("splendor") == {"z": "璀璨寶石", "c": ["發展卡", "金錢", "寶石"]} and d["g"].get("orloj", {}).get("c") == ["金錢", "建物"], "存在帳號裡（以前記在這台的也一起）", d)
+    ck(d and {k: d["g"].get("splendor", {}).get(k) for k in "zc"} == {"z": "璀璨寶石", "c": ["發展卡", "金錢", "寶石"]} and d["g"].get("orloj", {}).get("c") == ["金錢", "建物"], "存在帳號裡（以前記在這台的也一起）", d)
     pg.click("#scGrp [data-scgok]"); pg.wait_for_timeout(100)
     ck(pg.eval_on_selector_all("#scGrp .scgc span", "e => e.map(x => x.textContent)") == ["發展卡", "金錢", "寶石"], "寫好了（框裡剩下重複的字不擋）：列出這款的項目")
     ck(pg.get_attribute("[data-scmode='c']", "aria-pressed") == "true" and pg.evaluate("localStorage.getItem('scMode')") == "s" and "之前計分過" in pg.inner_text("#scMH"),

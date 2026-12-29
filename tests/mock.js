@@ -10,6 +10,7 @@
 //   window.__SHOPS = 1     朋友把同一家店打成「卡卡城／卡卡城桌遊／KKC」，還有一家「asdf」（測管理者整理桌遊店）
 //   window.__MEET = 1      幾款遊戲有每場紀錄（日期、地點），會自動排成聚會（測聚會）
 //   window.__INV = 1      小美送來一場強國爭壩的計分（invites/iv1，跟阿肯和「路人甲」一起玩，昨天；__INVD 改日期），測收到的邀請
+//   window.__SCPUB = 1    阿肯和小美寫過計分項目（scitems：璀璨寶石兩個人都寫過，阿肯比較早；天文鐘只有小美），測計分項目共用
 //   window.__BGA = 1       小美填了 BGA 帳號和個人頁、阿肯只填名稱（很長）（測朋友的 BGA 帳號）
 // 讀資料：await window.BGB_MOCK.get('users','u-me','games','orloj')
 window.BGB_MOCK = (() => {
@@ -43,6 +44,10 @@ window.BGB_MOCK = (() => {
     store['reviews/barrage__u-amy'].shops = [{n: '貓頭鷹桌遊', c: 3}];
   }
   if (window.__INV) store['invites/iv1'] = {by: 'u-amy', to: window.__UID || 'u-me', at: now - 60000, d: window.__INVD || new Date(now - 86400000).toLocaleDateString('sv'), g: 'barrage', zh: '強國爭壩', m: '計分：小美 120（贏）、測試者 98、阿肯 90、路人甲 沒記到', who: [{n: '小美', u: 'u-amy'}, {n: '阿肯', u: 'u-ken'}, {n: '路人甲'}]};
+  if (window.__SCPUB) {
+    store['scitems/u-amy'] = {g: {splendor: {z: '璀璨寶石', c: ['寶石', '小美的項目'], t: 500}, orloj: {z: '天文鐘', c: ['鐘面', '使徒', '金幣'], t: 100}}, upd: 1};
+    store['scitems/u-ken'] = {g: {splendor: {z: '璀璨寶石', c: ['發展卡', '貴族'], t: 100}}, upd: 1};
+  }
   if (window.__BGA) {
     Object.assign(store['profiles/u-amy'], {bga: 'amy_meeple', bgaId: '84467469'});
     Object.assign(store['profiles/u-ken'], {bga: 'KenTheVeryLongBoardGamerName_TW2026'});
@@ -105,6 +110,8 @@ window.BGB_MOCK = (() => {
           const same = k => (k in old) === (k in o.data) && JSON.stringify(old[k]) === JSON.stringify(o.data[k]);
           if (!adm && old && [...(old.fix || []), 'fix'].some(k => !same(k))) perm();
         }
+        // scitems（共用的計分項目）：跟 firestore.rules 一樣，只能改自己的，只有 g 和 upd，最多 200 款
+        if (p.startsWith('scitems/') && (p !== 'scitems/' + user.uid || (o.t === 'set' && (Object.keys(o.data).some(k => !['g', 'upd'].includes(k)) || !o.data.g || typeof o.data.g !== 'object' || Array.isArray(o.data.g) || Object.keys(o.data.g).length > 200 || typeof o.data.upd !== 'number')))) perm();
         if (p.startsWith('shelves/') && p !== 'shelves/' + user.uid) perm();
         // invites（計分邀請）：跟 firestore.rules 一樣，只能用自己的帳號送、不能送給自己、收的人要有暱稱；不能改；送的人或收的人可以刪
         if (p.startsWith('invites/')) {
