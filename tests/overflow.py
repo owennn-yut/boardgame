@@ -1,10 +1,10 @@
 """檢查每個分頁在常見手機寬度下，有沒有東西超出畫面、或多出可以左右滑的區塊：python3 tests/overflow.py"""
 import json, sys
 from playwright.sync_api import sync_playwright
-from helpers import server, launch, page, sign_in, Check
+from helpers import server, launch, page, sign_in, Check, fan_out
 
 WIDTHS = [360, 375, 390, 402, 430]
-VIEWS = ["home", "all", "played", "wantplay", "again", "owned", "wish", "places", "friends", "fs/u-amy", "tools", "tier"]
+VIEWS = ["home", "all", "played", "wantplay", "again", "meet", "owned", "wish", "places", "friends", "fs/u-amy", "tools", "tier"]
 SCAN = """(sel => { const W = document.documentElement.clientWidth, name = e => e.id ? '#' + e.id : e.tagName.toLowerCase() + '.' + [...e.classList].join('.');
   const out = [], tracks = [];
   for (const e of document.querySelectorAll(sel)) {
@@ -14,11 +14,13 @@ SCAN = """(sel => { const W = document.documentElement.clientWidth, name = e => 
   }
   return {page: document.documentElement.scrollWidth - W, out: out.slice(0, 8), tracks}; })"""
 
+if not sys.argv[1:]:
+    sys.exit(fan_out(__file__, [[str(w)] for w in WIDTHS]))   # 沒指定寬度就每個寬度同時跑
 ck, errs = Check(), []
 with server() as url, sync_playwright() as p:
     br = launch(p)
-    for w in WIDTHS:
-        pg = page(br, width=w, flags="window.__SEED=1;window.__MANYREV=1;window.__FSHELF=1;window.__BGA=1", errors=errs)
+    for w in map(int, sys.argv[1:]):
+        pg = page(br, width=w, flags="window.__SEED=1;window.__MANYREV=1;window.__FSHELF=1;window.__BGA=1;window.__MEET=1", errors=errs)
         sign_in(pg, url)
         pg.evaluate("document.querySelector('#tabs a b') && (document.querySelector('#tabs a b').textContent = '124')")  # 「全部」顯示三位數時也要放得下
         for v in VIEWS:

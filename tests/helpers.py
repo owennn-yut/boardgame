@@ -73,6 +73,17 @@ def sign_in(pg, url, hash_=""):
     pg.wait_for_timeout(900)
 
 
+def fan_out(script, groups):
+    """把一支測試分成幾段同時跑：groups 是每一段要帶的參數。印出每一段的結果，全部通過回傳 0。"""
+    ps = [subprocess.Popen([sys.executable, str(script), *g], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) for g in groups]
+    code = 0
+    for g, p in zip(groups, ps):
+        out = p.communicate()[0]
+        print(f"== {' '.join(g)}", out, sep="\n")
+        code = code or p.returncode
+    return code
+
+
 class Check:
     """簡單的檢查清單：check(條件, 說明)，最後 done() 印結果並回傳結束碼。"""
     def __init__(self):

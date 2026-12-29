@@ -8,6 +8,7 @@
 //   window.__FAIL = 'auth/xxx'  Google 登入失敗
 //   window.__FSHELF = 1    小美多玩過幾款、書櫃有自己排的順序（測朋友的書櫃）
 //   window.__SHOPS = 1     朋友把同一家店打成「卡卡城／卡卡城桌遊／KKC」，還有一家「asdf」（測管理者整理桌遊店）
+//   window.__MEET = 1      幾款遊戲有每場紀錄（日期、地點），會自動排成聚會（測聚會）
 //   window.__BGA = 1       小美填了 BGA 帳號和個人頁、阿肯只填名稱（很長）（測朋友的 BGA 帳號）
 // 讀資料：await window.BGB_MOCK.get('users','u-me','games','orloj')
 window.BGB_MOCK = (() => {
@@ -58,6 +59,12 @@ window.BGB_MOCK = (() => {
     mk('orloj', {zh: '天文鐘', en: 'Orloj', want: true});
     mk('splendor', {zh: '璀璨寶石', en: 'Splendor', year: 2014, pmin: 2, pmax: 4, time: 30, wt: 1.8, own: 'owned', price: 1100});
     mk('codenames', {zh: '機密代號', en: 'Codenames', year: 2015, pmin: 2, pmax: 8, time: 15, wt: 1.3, played: true, rating: 4});
+    if (window.__MEET) {
+      const lg = (id, log) => Object.assign(store['users/u-me/games/' + id], {log, last: (log.find(x => x.d) || {}).d || '', plays: log.reduce((n, x) => n + x.c, 0)});
+      lg('terraforming-mars', [{d: '2026-11-20', w: 'shop', n: '卡卡城', c: 2, m: '我 82 分'}, {d: '2026-10-02', w: 'home', n: '阿肯', c: 1}, {d: '', w: '', n: '', c: 3}]);
+      lg('barrage', [{d: '2026-11-20', w: 'shop', n: '卡卡城', c: 1}, {d: '2026-09-01', w: 'home', n: '我', c: 2, f: 1}]);
+      lg('codenames', [{d: '2026-11-20', w: '', n: '', c: 1}]);
+    }
     store['profiles/u-me'] = {name: '測試者', created: 1, upd: 1, color: '#2f6fd0'};
     store['reviews/terraforming-mars__u-me'] = {gameId: 'terraforming-mars', uid: 'u-me', zh: '殖民火星', en: 'Terraforming Mars', rating: 4.5, note: '卡牌組合很多，每局都不一樣', tags: ['重開率高'], played: true, want: false, upd: now - 5000};
   }

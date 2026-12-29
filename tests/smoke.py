@@ -498,7 +498,7 @@ with server() as url, sync_playwright() as p:
       await window.BGB_MOCK.commit([]); }""")
     pg.wait_for_timeout(500)
     sub = pg.evaluate("[...document.querySelectorAll('#subt a')].map(a => a.textContent)")
-    ck(sub == ["玩過5", "想玩1", "想再玩1"], "遊玩分成玩過、想玩、想再玩三個小分頁", sub)
+    ck(sub == ["玩過5", "想玩1", "想再玩1", "聚會0"], "遊玩分成玩過、想玩、想再玩、聚會四個小分頁", sub)
     ids = lambda: pg.evaluate("[...document.querySelectorAll('#grid .card')].map(c => c.dataset.open)")
     ck(ids() == ["orloj"], "想玩只列還沒玩過的", ids())
     pg.click("#subt a[href='#again']"); pg.wait_for_timeout(300)

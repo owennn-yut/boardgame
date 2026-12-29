@@ -842,8 +842,8 @@ button.h2a{background:none;border:0;padding:0;cursor:pointer}
    <section class="fs" id="logS">
     <div id="playF" class="plog">
      <div class="logh"><h4>紀錄有多愛玩這款遊戲<small id="logN"></small></h4><span class="fine">日期、個人地點和紀錄只有你看得到，桌遊店名稱和場數大家看得到</span><button type="button" class="btn ghost sm" id="logAdd">＋ 新增一次</button></div>
+     <div class="pthi"><p class="where" id="histSum"></p><p class="where" id="withSum"></p><p class="where" id="whereSum"></p></div>
      <ul class="log" id="logList"></ul>
-     <p class="where" id="whereSum"></p>
      <datalist id="dl-shop"></datalist><datalist id="dl-home"></datalist>
     </div>
    </section>
@@ -881,7 +881,7 @@ button.h2a{background:none;border:0;padding:0;cursor:pointer}
  <div class="dh"><h2 id="hpT">使用說明</h2><button type="button" class="x" data-close aria-label="關閉">×</button></div>
  <div class="db help">
   <p class="hl">桌遊吧是朋友間共用的桌遊記錄：每個人記自己玩過、想玩、買了哪些遊戲，也能看到大家的平均分數和心得。</p>
-  <nav class="htoc" aria-label="章節"><button type="button" data-goto="h-start">開始使用</button><button type="button" data-goto="h-add">加入遊戲</button><button type="button" data-goto="h-browse">逛遊戲</button><button type="button" data-goto="h-rec">記錄一款遊戲</button><button type="button" data-goto="h-rate">評分標準</button><button type="button" data-goto="h-io">從試算表匯入</button><button type="button" data-goto="h-tabs">各個分頁</button><button type="button" data-goto="h-shelf">看懂書櫃</button><button type="button" data-goto="h-tools">遊戲幫手</button><button type="button" data-goto="h-tier">排名圖</button><button type="button" data-goto="h-find">搜尋與篩選</button><button type="button" data-goto="h-priv">誰看得到什麼</button><button type="button" data-goto="h-help">遇到問題時</button></nav>
+  <nav class="htoc" aria-label="章節"><button type="button" data-goto="h-start">開始使用</button><button type="button" data-goto="h-add">加入遊戲</button><button type="button" data-goto="h-browse">逛遊戲</button><button type="button" data-goto="h-rec">記錄一款遊戲</button><button type="button" data-goto="h-meet">聚會</button><button type="button" data-goto="h-rate">評分標準</button><button type="button" data-goto="h-io">從試算表匯入</button><button type="button" data-goto="h-tabs">各個分頁</button><button type="button" data-goto="h-shelf">看懂書櫃</button><button type="button" data-goto="h-tools">遊戲幫手</button><button type="button" data-goto="h-tier">排名圖</button><button type="button" data-goto="h-find">搜尋與篩選</button><button type="button" data-goto="h-priv">誰看得到什麼</button><button type="button" data-goto="h-help">遇到問題時</button></nav>
 
   <section class="fs" id="h-start"><h3>開始使用</h3>
    <ol>
@@ -954,6 +954,7 @@ button.h2a{background:none;border:0;padding:0;cursor:pointer}
     <li><b>紀錄：</b>每一次（包含第一次玩）的地點旁邊有「紀錄」，按了可以寫這次的分數、角色或用了什麼策略，最多 300 字，只有你看得到。</li>
     <li><b>地點：</b>選單只列「這款玩得到」的地方：上面「哪裡玩得到」標的桌遊店和朋友，你標了已購買的話還有「我家」，朋友標了已購的也會列出來。所以先在上面標好哪裡玩得到，再來選。不在選單裡的（例如帶自己的遊戲去桌遊店、在朋友家玩別人帶來的）選「＋ 其他地點」，先選是桌遊店還是個人再輸入名字，不會加進哪裡玩得到。以前記過、現在不在玩得到裡的地點會照樣留著。想拿掉就選回「地點」；日期想拿掉就按旁邊的 ×。</li>
     <li><b>場數：</b>想記才記，記不得的話選「n」。網站上的總數都用「款」算，場數只會出現在有記錄的那一款。</li>
+    <li><b>跟誰玩過：</b>上面會列出第一次和最近玩的日期、跟哪些人玩過、在哪裡玩過。屬於某一場<b>聚會</b>的那筆，日期、地點和跟誰玩要到聚會裡改（點那一格就會打開），場數和紀錄在這裡也能改。</li>
     <li><b>算不算玩過：</b>選了「玩過了」就算，不一定要評分或記遊玩。</li>
    </ul>
    <p>把「第一次玩」改成「之前就玩過」，或把「玩過了」改回「還沒玩過」，存檔後相關的記錄會被刪掉，存檔前會先跳提醒。</p>
@@ -966,6 +967,21 @@ button.h2a{background:none;border:0;padding:0;cursor:pointer}
    <p>不想要這筆記錄時，按「刪除」再確認一次。刪除後畫面下方會出現「復原」，可以馬上救回來。</p>
   </section>
 
+  <section class="fs" id="h-meet"><h3>聚會</h3>
+   <p>一次記好哪天、在哪裡、跟誰、玩了哪幾款。在「遊玩」的「聚會」小分頁，總覽也有最近 3 場。按「＋ 記一場聚會」開始記，每一項都可以不填，至少記一樣就能存。</p>
+   <ul>
+    <li><b>哪天玩的：</b>預設今天，可以改成以前的日期。</li>
+    <li><b>跟誰玩：</b>網站上的朋友（名字前面有圓形頭像）和一起玩過的人會列出來，點一下就選，不用選自己。沒註冊的朋友直接輸入名字，好幾個人可以用頓號分開。跟上次同一群人的話，按「跟上次一樣」。</li>
+    <li><b>在哪裡玩：</b>選去過的桌遊店、我家或朋友，沒有的選「＋ 其他地點」輸入。</li>
+    <li><b>玩了什麼：</b>可以加好幾款，每一款填玩了幾場、是不是第一次玩，按「寫分數、紀錄」寫分數。加進來的遊戲會自動記一筆遊玩，不用再到遊戲頁記一次；沒記錄過的會加進你的記錄，想玩的會變成玩過。</li>
+    <li><b>以前記的也在：</b>在遊戲頁記過日期的遊玩，同一天同一個地點的會自動排成一場。打開按「補上跟誰玩」就會存成聚會，用的是原本那幾筆，場數不會多。沒填日期的不會排進來。</li>
+    <li><b>同一天分開記的：</b>編輯時下面會列出「這天在遊戲頁也記了」，點一下加進這場，不會重複算。</li>
+    <li><b>改和刪：</b>點一場聚會，按「編輯」。改日期或地點，裡面每款遊戲的那筆會一起改。把遊戲拿掉或刪掉整場，那幾筆遊玩也會刪掉（評分和心得留著），因為這場才加進來的遊戲會回到原本的樣子。刪掉後可以馬上按「復原」。</li>
+    <li><b>玩伴：</b>「聚會」裡按「玩伴」，看跟每個人一起玩過幾次、最近是哪天、玩過哪些遊戲、去過哪裡，可以照次數或最近排。朋友改了暱稱，這裡會跟著變。</li>
+    <li><b>找聚會：</b>上方搜尋可以打人名、地點、遊戲或日期。</li>
+   </ul>
+   <p>跟誰玩、日期和這場的紀錄只有你看得到，選到的朋友不會收到通知，他那邊也看不到。</p>
+  </section>
   <section class="fs" id="h-rate"><h3>評分標準</h3>
    <p>大家照同一把尺給分，平均分數和排行榜才比得出來。給分時可以參考這張表：</p>
    <ul class="rz" id="h-rz"></ul>
@@ -998,13 +1014,13 @@ button.h2a{background:none;border:0;padding:0;cursor:pointer}
   </section>
 
   <section class="fs" id="h-tabs"><h3>各個分頁</h3>
-   <p>上方有 7 個分頁，「遊玩」點進去後會再分成三個小分頁（玩過、想玩、想再玩），「收藏」分成兩個（已購、想買）。</p>
+   <p>上方有 7 個分頁，「遊玩」點進去後會再分成四個小分頁（玩過、想玩、想再玩、聚會），「收藏」分成兩個（已購、想買）。</p>
    <table class="ht"><thead><tr><th>分頁</th><th>看得到什麼</th></tr></thead><tbody>
-    <tr><td>總覽</td><td>玩過和想玩（還沒玩過的）兩排書櫃（書背的厚度、高度、顏色見下面「看懂書櫃」），按「整理」可以拖曳或一鍵排序，書櫃下面的「開放給朋友看」決定朋友看不看得到；已購幾款、平均給幾分、這個月玩了幾款、去過幾個地點；待評分的遊戲、評分分布、我的排行榜（按「做成排名圖」可以直接去排名圖）</td></tr>
+    <tr><td>總覽</td><td>玩過和想玩（還沒玩過的）兩排書櫃（書背的厚度、高度、顏色見下面「看懂書櫃」），按「整理」可以拖曳或一鍵排序，書櫃下面的「開放給朋友看」決定朋友看不看得到；已購幾款、平均給幾分、這個月玩了幾款、去過幾個地點；最近 3 場聚會；待評分的遊戲、評分分布、我的排行榜（按「做成排名圖」可以直接去排名圖）</td></tr>
     <tr><td>全部</td><td>你記錄的所有遊戲，可以照評分（高到低或低到高，還沒評分的排最後）、最近更新、名稱、重度、價格、大家的評分排序</td></tr>
-    <tr><td>遊玩</td><td>分成「玩過」「想玩」「想再玩」。想玩是還沒玩過、想玩的，卡片上會寫哪裡玩得到；想再玩是玩過了、還想再玩的。玩過和想再玩可以照最近遊玩排序</td></tr>
+    <tr><td>遊玩</td><td>分成「玩過」「想玩」「想再玩」「聚會」。想玩是還沒玩過、想玩的，卡片上會寫哪裡玩得到；想再玩是玩過了、還想再玩的。玩過和想再玩可以照最近遊玩排序。聚會是照日期排的每一場，還有玩伴統計，見上面「聚會」</td></tr>
     <tr><td>收藏</td><td>分成「已購」和「想買」。已購可以照購買日期排序，想買可以照優先度排序</td></tr>
-    <tr><td>地點</td><td>每個桌遊店和朋友那裡玩過哪些遊戲，也包含朋友去過的桌遊店，和你在「哪裡玩得到」記的地方。分成「桌遊店」和「個人」兩頁（會記住上次看哪一頁），個人的地點只有你看得到：「我家」包含你的收藏（已購）和在家玩過的，朋友只寫名字；每個地點的遊戲清單預設收起，按「展開 N 款遊戲」打開，搜尋時會自動展開。桌遊店有 Google 地圖連結，管理者填過的話還有地址、營業時間、費用、電話；管理者也可以整理桌遊店的名字（改名、合併、不顯示）</td></tr>
+    <tr><td>地點</td><td>每個桌遊店和朋友那裡玩過哪些遊戲，也包含朋友去過的桌遊店，和你在「哪裡玩得到」記的地方。分成「桌遊店」和「個人」兩頁（會記住上次看哪一頁），個人的地點只有你看得到：「我家」包含你的收藏（已購）和在家玩過的，朋友只寫名字；每個地點的遊戲清單預設收起，按「展開 N 款遊戲」打開，搜尋時會自動展開。每個地點會寫去過幾場聚會、跟誰去過，可以照玩過最多款、聚會最多次或最近去過排序。桌遊店有 Google 地圖連結，管理者填過的話還有地址、營業時間、費用、電話；管理者也可以整理桌遊店的名字（改名、合併、不顯示）</td></tr>
     <tr><td>朋友</td><td>開放書櫃的朋友（點名字看他的書櫃，想玩只列他還沒玩過的）、朋友的 BGA 帳號（有人填過才出現）、朋友的最新心得（可以選每頁 10、25、50 或 100 則）、大家的排行榜、最多人想玩的遊戲（只算還沒玩過的，玩過還想再玩的另外寫幾人想再玩）</td></tr>
     <tr><td>幫手</td><td>玩的時候和玩完之後用得到的小工具：排名圖、決定起始玩家、計分板，見下面「遊戲幫手」和「排名圖」</td></tr>
    </tbody></table>
@@ -1051,7 +1067,7 @@ button.h2a{background:none;border:0;padding:0;cursor:pointer}
     <li><b>同一場可以混用：</b>每張卡片上都有「簡易／複雜」可以自己換，例如幫對手只打總分，自己分項目算。換過去再換回來，原本的分數都還在。</li>
     <li><b>復原：</b>按錯了按右上角「復原」，會一步一步退回去。</li>
     <li><b>不怕中斷：</b>分數記在這台裝置上，按 × 收起、切到別的 App 或重新整理都不會不見，回到幫手按「繼續」就好。計分中螢幕不會自動變暗。</li>
-    <li><b>結束：</b>按「結束計分」看排名。按「存成一場紀錄」會打開那款遊戲，幫你新增一筆今天的遊玩，紀錄欄已經寫好每個人的分數（用複雜計分的人，字數放得下的話還會寫每一項），選好地點（可以不選）後按「儲存」就好；還沒記錄過的新遊戲，會跟按＋新增一樣打開「加入我的記錄」，按「儲存」就會一起加進你的記錄。這筆紀錄跟其他每場紀錄一樣，只有你看得到。也可以按「分享結果」傳到 LINE。</li>
+    <li><b>結束：</b>按「結束計分」看排名。按「存進聚會」會帶入今天的日期、一起玩的人、這款遊戲和每個人的分數（用複雜計分的人，字數放得下的話還會寫每一項），選好地點（可以不選）後按「儲存」就好。今天已經有一場聚會的話會直接加進去，想分開就按「分開記成另一場」。只想記這款遊戲，按「只存這款遊戲」，會打開那款遊戲並新增一筆今天的遊玩。分數只有你看得到。也可以按「分享結果」傳到 LINE。</li>
    </ul>
   </section>
 
@@ -1119,6 +1135,7 @@ button.h2a{background:none;border:0;padding:0;cursor:pointer}
     <tr><td>遊玩記錄的日期、個人地點</td><td>只有你</td></tr>
     <tr><td>遊玩記錄裡的紀錄（分數、角色、策略）</td><td>只有你</td></tr>
     <tr><td>第一次玩的日期</td><td>只有你</td></tr>
+    <tr><td>聚會的日期、跟誰玩、這場的紀錄</td><td>只有你（選到的朋友也看不到）</td></tr>
     <tr><td>「哪裡玩得到」記的「朋友有」</td><td>只有你</td></tr>
     <tr><td>想買、預算、優先度</td><td>只有你</td></tr>
     <tr><td>價格、購買日期、通路</td><td>只有你</td></tr>
@@ -1248,6 +1265,33 @@ button.h2a{background:none;border:0;padding:0;cursor:pointer}
 <dialog id="tierL" class="sm" aria-labelledby="tlT">
  <div class="dh"><h2 id="tlT">編輯等級</h2><button type="button" class="x" data-close aria-label="關閉">×</button></div>
  <div class="db" id="tlB"></div>
+</dialog>
+
+<style>
+/* 聚會（遊玩 → 聚會）：時間軸、玩伴、一場聚會的視窗 */
+.ptfl{align-items:center}.ptl{display:grid;gap:10px}.ptm{margin:14px 0 0;font-size:18px;display:flex;align-items:baseline;gap:8px}.ptm:first-child{margin-top:0}.ptm small{font:500 14px Rubik,"Noto Sans TC",sans-serif;color:var(--mute)}
+.ptc{display:grid;grid-template-columns:46px minmax(0,1fr);gap:12px;width:100%;padding:12px 14px 12px 10px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);text-align:left;cursor:pointer}
+.ptd{display:grid;align-content:start;justify-items:center;padding-top:2px}.ptd b{font:700 26px/1.1 Rubik,sans-serif;color:var(--red)}.ptd small{font-size:12px;color:var(--mute);white-space:nowrap}
+.ptb{display:grid;gap:4px;min-width:0}.ptp{font-size:17px;line-height:1.35;overflow-wrap:anywhere}.ptw{font-size:14px;overflow-wrap:anywhere}.ptw.no{color:var(--red);font-weight:700}
+.ptcv{display:flex;align-items:center;gap:6px;margin:4px 0 2px}.ptcv i{font:700 14px Rubik,sans-serif;color:var(--mute)}.ptz{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13px;color:var(--mute);overflow-wrap:anywhere}
+.ptmore{margin-top:14px;width:100%}.ptpn .ptl{margin:12px 0}.ptpn .hint{margin:8px 0 12px}
+.ptmc header p b{color:var(--ink)}.ptmc .av{flex:none}.ptpl{margin:0;padding:8px 0 0;font-size:13px;line-height:1.6;color:var(--mute);overflow-wrap:anywhere}.ptpl b{color:var(--ink)}.lnk.ptgo{display:block;min-height:40px;padding:6px 0;font-size:14px;text-align:left}
+.ptvh{display:grid;gap:4px;margin:12px 0;padding:14px 16px;border-radius:14px;background:var(--wall);color:#e6d6c6}.ptvh b{color:#fff;font-size:21px}.ptvh span{display:flex;align-items:center;gap:6px;overflow-wrap:anywhere}.ptvh svg{flex:none;width:20px;height:20px}
+.ptwl{display:flex;flex-wrap:wrap;gap:8px}.ptwl span{display:inline-flex;align-items:center;gap:8px;max-width:100%;padding:4px 14px 4px 4px;border-radius:22px;background:var(--soft);font-weight:700;overflow-wrap:anywhere}.ptwl .av{flex:none;width:32px;height:32px;font-size:15px}
+.ptgv button{align-items:flex-start}.ptgv button>span:last-child{min-width:0}.ptmm{display:block;margin-top:4px;padding:6px 10px;border-radius:8px;background:var(--soft);font-size:14px;line-height:1.5;white-space:pre-line;overflow-wrap:anywhere}.ptnt{margin:0;white-space:pre-line;line-height:1.6;overflow-wrap:anywhere}.ptau{padding-bottom:6px}
+.ptin{margin-top:0}.ptin input{min-width:0}.ptlw{text-align:left}.tp .lnk{height:40px;border:0;background:none;color:var(--red);padding:0 8px}.ptnp{display:flex;gap:8px;align-items:center}.ptnp .seg3{flex:none}.ptnp input{flex:1 1 auto;min-width:0}#ptPn:empty,#ptSd:empty{display:none}
+.ptw0{width:22px;height:22px;margin:0 6px 0 -6px;font-size:12px;vertical-align:middle}#ptWl .tp button{display:inline-flex;align-items:center;max-width:100%}
+.ptg{display:grid;grid-template-columns:auto minmax(0,1fr) 40px;gap:8px 10px;align-items:center;padding:8px;border:1px solid var(--line);border-radius:12px;background:var(--card)}.ptg b{font-size:16px;overflow-wrap:anywhere}.ptg .lm{grid-column:1/-1;min-height:64px;font-size:16px;background:var(--soft)}
+.ptgo{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:8px}.db .ptgo select.cn{width:auto}.ptgo .tog span{height:36px;padding:0 14px;font-size:14px}.ptgo .mb{height:36px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--mute);font-size:13px;font-weight:700;cursor:pointer}
+.ptsl{margin-bottom:6px}.ptjn{margin:12px 0 0;padding:10px 12px;border-radius:10px;background:light-dark(#eef6ee,#1f2f22);color:light-dark(#2f5d3c,#a6dcb4);font-size:14px}.ptjn .lnk{display:block;min-height:36px;padding:4px 0 0}
+.plr.ptr .ptrd{grid-column:1;grid-row:1;padding-left:8px;font-weight:700;font-size:15px;white-space:nowrap}.ptrl{grid-column:1/3;grid-row:2;min-width:0;min-height:40px;padding:5px 10px;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--ink);text-align:left;cursor:pointer}.ptrl b{display:block;font-size:14px;overflow-wrap:anywhere}.ptrl small{display:block;color:var(--mute);font-size:13px;overflow-wrap:anywhere}.plr.ptr.mo .ptrl{grid-column:1/-1}
+.pthi{display:grid;gap:4px}
+@media(max-width:600px){.subt:has(a:nth-child(4)){display:grid;width:100%;grid-template-columns:repeat(4,auto);grid-auto-flow:row;gap:2px;justify-content:space-between}.subt:has(a:nth-child(4)) a{padding:0 clamp(6px,2.2vw,10px);gap:4px;font-size:15px;white-space:nowrap}}
+</style>
+<dialog id="ptD" aria-labelledby="ptT">
+ <div class="dh"><h2 id="ptT">聚會</h2><button type="button" class="x" data-close aria-label="關閉">×</button></div>
+ <div class="db" id="ptBd"></div>
+ <div class="df" id="ptFt"></div>
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
