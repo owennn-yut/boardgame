@@ -1,6 +1,6 @@
 """聚會紀錄的測試：python3 tests/meet.py（需要 Python 的 playwright）。
 自動排成一場、補上跟誰玩、時間軸、玩伴、地點次數、新增（沒記錄過的遊戲、想玩的、自己新增的）、改日期地點、拿掉遊戲還原、
-刪除和復原、遊戲頁鎖住日期地點、計分板存進聚會，和 375–430 寬的版面。"""
+刪除和復原、遊戲頁鎖住日期地點、計分板存進聚會、有計分的自動帶入跟誰玩，和 375–430 寬的版面。"""
 import re, sys
 from playwright.sync_api import sync_playwright
 from helpers import server, launch, page, sign_in, Check, fan_out
@@ -215,6 +215,40 @@ def part_score(br, url):
     pg.context.close()
 
 
+def part_auto(br, url):
+    """紀錄裡有計分的：跟誰玩自動帶入（以前的紀錄也有），只是顯示，存檔才寫進聚會；清空過的不再帶。"""
+    pg = page(br, 390, flags="window.__SEED=1;localStorage.setItem('spUid', JSON.stringify({PH: 'u-ken'}))", errors=errs); sign_in(pg, url); pg.set_default_timeout(6000)
+    pg.evaluate("""async () => { const s = window.BGB_MOCK._store, set = (id, log) => { const g = s['users/u-me/games/' + id]; g.played = true; g.log = log; g.plays = log.length; g.last = log[0].d; };
+      set('terraforming-mars', [{d: '2026-12-18', w: 'shop', n: '她的遊戲', c: 1, m: '計分：PH 88（贏）、Jyunyan Lin 76、測試者 63\\nPH：軌道 37、星星 16、目標1 5\\nJyunyan Lin：軌道 37、目標1 13\\n測試者：軌道 37、資源 4'}, {d: '', w: '', n: '', c: 1, m: '計分：小美 9（贏）、測試者 3'}]);
+      set('barrage', [{d: '2026-12-18', w: 'shop', n: '她的遊戲', c: 1}, {d: '2026-12-10', w: 'home', n: '我', c: 1, m: '很好玩\\n計分（低分贏）：小美 -5（第1名）、玩家 1 12（第2名）、王、李 沒記到（第3名）、我 20（第4名）'}]);
+      set('codenames', [{d: '2026-12-08', w: '', n: '', c: 1, m: '小美 90、我 88，計分很快'}]);
+      await window.BGB_MOCK.commit([]); }"""); pg.wait_for_timeout(400)
+    before = snap(pg); go(pg, "meet"); c = cards(pg)
+    ck("跟 阿肯、Jyunyan Lin" in c[0] and "測試者" not in c[0], "有計分的聚會自動帶入跟誰玩，自己不算，計分板對過的名字算那位朋友", c[0])
+    ck("跟 小美、玩家 1、王、李|" in c[1], "低分贏、負分、沒記到、名字有數字或頓號都讀得出來", c[1])
+    ck("補上跟誰玩" in c[2], "不是計分板寫的文字不會亂猜", c[2])
+    pg.click("[data-ptab='mates']"); pg.wait_for_timeout(200)
+    ck(pg.locator(".ptmc").count() == 5, "玩伴統計也算進去", pg.locator(".ptmc h3").all_inner_texts()); pg.click("[data-ptab='time']"); pg.wait_for_timeout(200)
+    ck(snap(pg) == before, "只是看，不會改到資料")
+    go(pg, "played"); pg.click("#grid [data-open='terraforming-mars']"); pg.wait_for_timeout(400)
+    ck(all(x in pg.inner_text("#withSum") for x in ["阿肯", "Jyunyan Lin", "小美"]), "遊戲頁的「跟這些人玩過」也有（沒填日期的那筆也算）", pg.inner_text("#withSum")); pg.click("#edF .x")
+    # 存檔後寫進聚會
+    go(pg, "meet"); pg.click("#ptB .ptc >> nth=0"); pg.wait_for_timeout(200); t = pg.inner_text("#ptBd")
+    ck("從計分帶入" in t and "3 個人" in t and pg.inner_text("#ptEd") == "編輯", "打開會寫是從計分帶入的", t[:80])
+    pg.click("#ptEd"); pg.wait_for_timeout(200); ck("已選 2 人" in pg.inner_text("#ptWn"), "編輯時已經選好", pg.inner_text("#ptWn")); save(pg)
+    P = parts(pg); ck(len(P) == 1 and P[0]["who"] == [{"n": "阿肯", "u": "u-ken"}, {"n": "Jyunyan Lin"}] and "wx" not in P[0], "存檔後寫進聚會", P)
+    ck(game(pg, "terraforming-mars")["plays"] == 2 and game(pg, "barrage")["plays"] == 2, "場數沒有變多")
+    # 特地清空的：不再自動帶
+    pg.click("#ptB .ptc >> nth=0"); pg.wait_for_timeout(200); pg.click("#ptEd"); pg.wait_for_timeout(200)
+    pg.click("[data-ptw='u:u-ken']"); pg.click("[data-ptw^='n:']"); save(pg)
+    ck("補上跟誰玩" in cards(pg)[0], "自己清空的就不再帶入", (cards(pg)[0], parts(pg)))
+    # 新增一場，把那天有計分的加進來
+    pg.click(".ptfl [data-ptnew]"); pg.wait_for_timeout(300); pg.fill("#ptDt", "2026-12-10"); pg.press("#ptDt", "Tab"); pg.wait_for_timeout(200)
+    pg.click("[data-ptsd='0']"); pg.wait_for_timeout(150)
+    ck("已選 3 人" in pg.inner_text("#ptWn"), "加進同一天有計分的遊戲，玩家一起帶進來", pg.inner_text("#ptWn"))
+    pg.context.close()
+
+
 OVER = """sel => { const W = document.documentElement.clientWidth, L = [...document.querySelectorAll(sel)].filter(e => { const r = e.getBoundingClientRect(); return r.width && getComputedStyle(e).position !== 'fixed' && (r.right > W + 0.5 || r.left < -0.5); }).map(e => e.tagName + '#' + e.id + '.' + e.className + ' ' + Math.round(e.getBoundingClientRect().right));
   const T = [...document.querySelectorAll(sel)].filter(e => /auto|scroll/.test(getComputedStyle(e).overflowX) && e.scrollWidth > e.clientWidth + 1).map(e => 'track ' + e.tagName + '#' + e.id + '.' + e.className);
   return [...L.slice(0, 5), ...T, ...(document.documentElement.scrollWidth > W ? ['page ' + document.documentElement.scrollWidth] : [])]; }"""
@@ -251,9 +285,9 @@ def part_empty(br, url):
     pg.context.close()
 
 
-PARTS = {"rec": part_rec, "score": part_score, "empty": part_empty, **{str(w): (lambda br, url, w=w: part_width(br, url, w)) for w in (360, 375, 390, 402, 430)}}
+PARTS = {"rec": part_rec, "score": part_score, "empty": part_empty, "auto": part_auto, **{str(w): (lambda br, url, w=w: part_width(br, url, w)) for w in (360, 375, 390, 402, 430)}}
 if not sys.argv[1:]:
-    sys.exit(fan_out(__file__, [["rec"], ["score", "empty"], ["360", "375", "390"], ["402", "430"]]))   # 沒指定就分成幾段同時跑
+    sys.exit(fan_out(__file__, [["rec"], ["score", "empty"], ["auto"], ["360", "375", "390"], ["402", "430"]]))   # 沒指定就分成幾段同時跑
 with server() as url, sync_playwright() as p:
     br = launch(p)
     for k in sys.argv[1:]: PARTS[k](br, url)
