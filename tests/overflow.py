@@ -14,6 +14,16 @@ SCAN = """(sel => { const W = document.documentElement.clientWidth, name = e => 
   }
   return {page: document.documentElement.scrollWidth - W, out: out.slice(0, 8), tracks}; })"""
 
+TOASTS = [("「郎中闖江湖」已存，也記進聚會了", "看聚會", 2), ("已刪除這場聚會", "復原", 1), ("已刪除「郎中闖江湖」", "復原", 1), ("「郎中闖江湖」4.5 分，已存到雲端", "復原", 2),
+          ("照評分排好 124 款", "復原", 1), ("刪掉了「沒有名字」，裡面的遊戲移回還沒排", "復原", 2), ("已刪除「" + "很長的遊戲名字" * 5 + "Twilight Imperium: Prophecy of Kings」", "復原", 5), ("已經送給 小美、阿肯", "", 1)]
+TOAST = """([host, msg, act]) => { const t = document.querySelector('#toast'), m = document.querySelector('#tmsg'), b = document.querySelector('#tact'), d = host && document.querySelector(host), was = t.parentElement;
+  if (d) { d.showModal(); d.appendChild(t); }
+  t.style.transition = 'none'; m.textContent = msg; b.textContent = act; b.hidden = !act; t.classList.add('on');
+  const T = t.getBoundingClientRect(), M = m.getBoundingClientRect(), B = b.getBoundingClientRect(), W = document.documentElement.clientWidth, R = document.createRange(); R.selectNodeContents(m);
+  const lines = new Set([...R.getClientRects()].map(r => Math.round(r.top))).size;
+  const out = {in: !act || (B.right <= T.right - 4 && B.left >= M.right && B.height >= 40 && B.width >= 44), fit: T.left >= 12 && T.right <= W - 12 && T.bottom <= innerHeight && Math.abs(T.left + T.right - W) < 2, lines, box: [T.left, T.right, M.right, B.left, B.right].map(Math.round)};
+  t.classList.remove('on'); t.style.transition = ''; if (d) { was.appendChild(t); d.close(); } return out; }"""
+
 if not sys.argv[1:]:
     sys.exit(fan_out(__file__, [[str(w)] for w in WIDTHS]))   # 沒指定寬度就每個寬度同時跑
 ck, errs = Check(), []
@@ -41,6 +51,11 @@ with server() as url, sync_playwright() as p:
         r = pg.evaluate(SCAN + "('body *')")
         ck(r["page"] <= 0 and not r["out"] and not r["tracks"], f"{w} 逛遊戲（篩選後）", "" if r["page"] <= 0 and not r["out"] and not r["tracks"] else r)
         pg.evaluate("localStorage.removeItem('brF')")
+        # 下面跳出來的提示：按鈕要留在框裡，框不能超出畫面，短的不該換成好幾行
+        for host in ["", "#ed", "#ptD"]:
+            for msg, act, most in TOASTS:
+                r = pg.evaluate(TOAST, [host, msg, act])
+                ck(r["in"] and r["fit"] and r["lines"] <= most, f"{w} 提示{'（' + host + '）' if host else ''}：{msg[:12]}", r)
         # 計分板：設定、計分中（長名字、大分數）、數字鍵、結束
         pg.evaluate("location.hash='tools'"); pg.wait_for_timeout(300)
         pg.click("[data-tool='sc']"); pg.wait_for_timeout(200)

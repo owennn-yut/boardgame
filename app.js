@@ -3,7 +3,7 @@
 const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
 // 網站版本：每次更新時跟 version.json、index.html 裡的 app.js?v= 一起改。
 // 手機（尤其加到主畫面的）常會沿用暫存的舊網頁，發現有新版就自動重新載入一次。
-const APP_VERSION = "171";
+const APP_VERSION = "172";
 fetch("version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APP_VERSION) return;
   let tried = ""; try { tried = sessionStorage.getItem("bgb-reloaded") || ""; } catch (e) {}
@@ -3838,7 +3838,7 @@ $("#edF").addEventListener("submit", e => {
     want:wantOn, rating:played ? edRate : null, note:played ? v("note") : keepOld ? old.note : "", own, price:own === "owned" ? v("price") : "", bought:own === "owned" ? v("bought") : "", shop:own === "owned" ? v("shop") : "",
     budget:own === "wish" ? v("budget") : "", prio:$("#f-prio").value, avail:edAvail, added:old ? old.added : Date.now(), upd:Date.now(), cover:edCover});
   const id = cur; ed.close();
-  put(id, o, meta, pts.map(k => ({t:"set", p:["users", me.uid, "games", PTK + k], data:PTS[k]}))).then(r => { if (r !== "ok") return; if (pts.length) toast(`「${zh}」已存到雲端，也記進聚會了`, "看聚會", () => { PTAB = "time"; PTF = null; location.hash = "meet"; }); else toast(`「${zh}」已存到雲端`); });
+  put(id, o, meta, pts.map(k => ({t:"set", p:["users", me.uid, "games", PTK + k], data:PTS[k]}))).then(r => { if (r !== "ok") return; if (pts.length) toast(`「${zh}」已存，也記進聚會了`, "看聚會", () => { PTAB = "time"; PTF = null; location.hash = "meet"; }); else toast(`「${zh}」已存到雲端`); });
 });
 $("#edDel").addEventListener("click", () => {
   const d = $("#edDel"); if (!delArm) { delArm = true; d.textContent = "確定刪除？"; d.classList.add("armed"); return; }
