@@ -75,6 +75,10 @@ def page(browser, width=390, height=844, flags="window.__SEED=1", errors=None):
     return pg
 
 
+# 還沒存成紀錄的計分：這台裝置 localStorage「scNow:編號」，一場一份，新開始的在前面
+SCORES = "Object.keys(localStorage).filter(k => k.startsWith('scNow:')).map(k => JSON.parse(localStorage.getItem(k))).sort((a, b) => b.t - a.t)"
+
+
 def sign_in(pg, url, hash_=""):
     pg.goto(url + (("#" + hash_) if hash_ else ""))
     pg.wait_for_timeout(400)

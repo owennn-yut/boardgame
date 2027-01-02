@@ -1,5 +1,5 @@
 // 測試用的假 Firebase：用 Playwright 的 add_init_script 在 app.js 之前注入，app.js 看到 window.BGB_MOCK 就不會連真的 Firebase。
-// 資料只存在記憶體，重新整理就清空。可用的開關（在注入 mock 之前先設定）：
+// 資料只存在記憶體，重新整理就清空（只有還沒記完的計分 users/{uid}/games/__n… 記在 sessionStorage，重新整理後還在，才能測接著記）。可用的開關（在注入 mock 之前先設定）：
 //   window.__SEED = 1      先放 8 款我的遊戲和幾則心得
 //   window.__MANYREV = 1   另外放 37 則別人的心得（測心得分頁）
 //   window.__UID = 'u-x'   用別的帳號登入（新朋友）
@@ -16,6 +16,8 @@
 window.BGB_MOCK = (() => {
   const store = {}, listeners = []; let authCb = null, user = null;
   const colOf = p => p.split('/').slice(0, -1).join('/');
+  const KEEP = /^users\/[^/]+\/games\/__n/; try { Object.assign(store, JSON.parse(sessionStorage.getItem('mockScores') || '{}')); } catch {}
+  const keep = () => { try { sessionStorage.setItem('mockScores', JSON.stringify(Object.fromEntries(Object.entries(store).filter(([k]) => KEEP.test(k))))); } catch {} };
   const snap = col => { const o = {}; for (const k in store) if (colOf(k) === col) o[k.split('/').pop()] = JSON.parse(JSON.stringify(store[k])); return o; };
   const emit = () => listeners.forEach(l => l.cb(snap(l.col), false));
   const watch = (col, cb) => { const l = {col, cb}; listeners.push(l); setTimeout(() => cb(snap(col), false), 30); return () => listeners.splice(listeners.indexOf(l), 1); };
@@ -124,7 +126,7 @@ window.BGB_MOCK = (() => {
         if (p.startsWith('members/') && !adm && (o.t !== 'set' || p !== 'members/' + user.uid || !store['config/invite'] || o.data.code !== store['config/invite'].code)) perm();
       }
       for (const o of ops) { const p = o.p.join('/'); if (o.t === 'set') store[p] = JSON.parse(JSON.stringify(o.data)); else delete store[p]; }
-      emit();
+      keep(); emit();
     },
     _store: store
   };

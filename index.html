@@ -498,8 +498,16 @@ body[data-view=tools] .srch{display:none}
 /* 計分板 */
 .tsw{margin:14px 0}
 #tSC .pl{margin-top:18px}#tSC .spn{margin-top:8px}#tSC .sk{margin-top:18px}#tSC .scmode{margin-top:8px}.scmh{margin:6px 2px 0}
-.scnow{display:flex;align-items:center;gap:12px;margin-top:12px;padding:12px 12px 12px 16px;border-radius:14px;background:var(--wall);color:#e6d6c6;font-size:14px;line-height:1.5}
-.scnow div{flex:1 1 auto;min-width:0}.scnow b{display:block;color:#fff;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.scnow .btn{flex:none}
+.scns{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}
+.scnow{display:flex;align-items:center;gap:12px;padding:12px 12px 12px 16px;border-radius:14px;background:var(--wall);color:#e6d6c6;font-size:14px;line-height:1.5}
+.scnow div:first-child{flex:1 1 auto;min-width:0}.scnow b,.scnow span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.scnow b{color:#fff;font-size:17px}.scnow small{display:block;font-size:13px;overflow-wrap:anywhere}
+.scnb{flex:none;display:grid;justify-items:center;gap:2px}.scnow small i{font-style:normal;white-space:nowrap}.scnow .lnk{justify-self:center;min-height:32px;padding:0 6px;color:#e6d6c6;font-size:14px}
+/* 同時在記的別場：計分畫面最上面，點一下換過去 */
+.sctb{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.sctb button{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;min-width:0;min-height:50px;padding:5px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);text-align:left;cursor:pointer;touch-action:manipulation}
+.sctb b,.sctb small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sctb b{font-size:15px}.sctb small{color:var(--mute);font-size:12px}
+.sctb [aria-pressed=true]{border-color:var(--wall);background:var(--wall);color:#fff}.sctb [aria-pressed=true] small{color:#e6d6c6}
+.sctb .scta{grid-column:1/-1;align-items:center;min-height:44px;border-style:dashed;font-size:14px;font-weight:700}
 .gpq{display:block;width:100%;min-height:44px;margin-top:8px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font-size:16px}
 .gpl:empty{display:none}.gpn{margin:8px 0 0}
 .gpr{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}.gpr button{width:100%;min-height:44px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:1px;padding:7px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);text-align:left;cursor:pointer}.gpr b{max-width:100%;font-size:15px;overflow-wrap:anywhere}.gpr small{max-width:100%;color:var(--mute);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gpr [data-gpc] b{color:var(--red)}
@@ -982,7 +990,7 @@ button.h2a{background:none;border:0;padding:0;cursor:pointer}
     <li><b>玩了什麼：</b>可以加好幾款，每一款勾是不是第一次玩，按「寫分數、紀錄」寫分數。同一款玩了兩場，就再加一次。加進來的遊戲會自動記一筆遊玩，不用再到遊戲頁記一次；沒記錄過的會加進你的記錄，想玩的會變成玩過。</li>
     <li><b>以前記的也在：</b>在遊戲頁記過日期的遊玩，同一天同一個地點的會自動排成一場。打開按「補上跟誰玩」就會存成聚會，用的是原本那幾筆，不會多記。沒填日期的不會排進來。</li>
     <li><b>也可以在遊戲頁記：</b>在遊戲頁的遊玩記錄選「跟誰玩」，存檔就會變成聚會，不用再到這裡記一次。</li>
-    <li><b>直接在聚會裡計分：</b>打開一場聚會，按遊戲旁邊的「計分」就開始，這場的人（包含你）都會自動加進去；計分過的遊戲會帶出上次的項目。算完按「結束計分」、「存進聚會」，看過沒問題再按「儲存」，分數就寫進這場的這款遊戲，不會多一筆，以前的聚會也可以補。原本寫的紀錄會留著，分數接在後面。算到一半收起來也沒關係，回到這場按「繼續計分」。已經有另一場計分還沒存的話，會先問你要不要清掉。</li>
+    <li><b>直接在聚會裡計分：</b>打開一場聚會，按遊戲旁邊的「計分」就開始，這場的人（包含你）都會自動加進去；計分過的遊戲會帶出上次的項目。算完按「結束計分」、「存進聚會」，看過沒問題再按「儲存」，分數就寫進這場的這款遊戲，不會多一筆，以前的聚會也可以補。原本寫的紀錄會留著，分數接在後面。算到一半按「先保存」收起來也沒關係，回到這場按「繼續計分」。同一場聚會的好幾款可以同時計分，各算各的。</li>
     <li><b>有計分的自動帶入：</b>用計分板記過分數的（紀錄裡有「計分：」那一行），跟誰玩會直接帶入計分的玩家，以前的紀錄也會，名字跟你的暱稱一樣的不算。帶錯了按「編輯」改，存檔後就照你改的。</li>
     <li><b>同一天分開記的：</b>編輯時下面會列出「這天在遊戲頁也記了」，點一下加進這場，不會重複算。</li>
     <li><b>改和刪：</b>點一場聚會，按「編輯」。改日期或地點，裡面每款遊戲的那筆會一起改。把遊戲拿掉或刪掉整場，那幾筆遊玩也會刪掉（評分和心得留著），因為這場才加進來的遊戲會回到原本的樣子。刪掉後可以馬上按「復原」。</li>
@@ -1076,8 +1084,9 @@ button.h2a{background:none;border:0;padding:0;cursor:pointer}
     <li><b>事後補記（沒記到、排名）：</b>每張卡片的分數下面有兩個按鈕：左邊「沒記到」是不記得這個人的分數，分數會變成「?」，不會當成 0 分；右邊「排名」可以直接選第幾名。結束時，選了排名的人照你選的名次，有分數又沒選排名的人照分數填進其他名次，沒記到又沒選排名的排最後、不算名次。紀錄欄也會寫「沒記到」和「第幾名」。之後補打分數，「沒記到」會自動取消。</li>
     <li><b>同一場可以混用：</b>每張卡片上都有「簡易／複雜」可以自己換，例如幫對手只打總分，自己分項目算。換過去再換回來，原本的分數都還在。</li>
     <li><b>復原：</b>按錯了按右上角「復原」，會一步一步退回去。</li>
-    <li><b>不怕中斷：</b>分數記在這台裝置上，按 × 收起、切到別的 App 或重新整理都不會不見，回到幫手按「繼續」就好。計分中螢幕不會自動變暗。</li>
-    <li><b>結束：</b>按「結束計分」看排名。按「存進聚會」會帶入今天的日期、一起玩的人、這款遊戲和每個人的分數（用複雜計分的人，字數放得下的話還會寫每一項），選好地點（可以不選）後按「儲存」就好。今天已經有一場聚會的話會直接加進去，想分開就按「分開記成另一場」。只想記這款遊戲，按「只存這款遊戲」，會打開那款遊戲並新增一筆今天的遊玩。分數只有你看得到。也可以按「分享結果」傳到 LINE。</li>
+    <li><b>沒記完先保存：</b>計分中按下面的「先保存」（或右上角 ×）就會收起來，分數都留著；切到別的 App、重新整理也不會不見。回到幫手的計分板，最上面「還沒記完的計分」按「繼續」接著記。分數也存在你的帳號裡，換一台手機登入一樣能接著記。過幾天才記完也沒關係，存的時候日期會用開始計分那天，可以再改。計分中螢幕不會自動變暗。</li>
+    <li><b>同時記好幾場：</b>有一場還沒記完，也可以直接按「開始新的一場」，不用先存好或清掉。兩場以上時，計分畫面最上面會列出同時在記的遊戲，點一下就換過去，各記各的分數。每一場要存成紀錄才算記完；不要的按「刪掉」（要按兩次）。最多同時 20 場。</li>
+    <li><b>結束：</b>按「結束計分」看排名。按「存進聚會」會帶入開始計分那天的日期、一起玩的人、這款遊戲和每個人的分數（用複雜計分的人，字數放得下的話還會寫每一項），選好地點（可以不選）後按「儲存」就好。那天已經有一場聚會的話會直接加進去，想分開就按「分開記成另一場」。只想記這款遊戲，按「只存這款遊戲」，會打開那款遊戲並新增一筆遊玩。分數只有你看得到。也可以按「分享結果」傳到 LINE。</li>
     <li><b>送給一起玩的朋友：</b>結束後按「送給一起玩的朋友」，有在用桌遊吧的人會收到這場的分數。一開始從名單點網站上的朋友加入的，已經對好是誰；自己打的名字，在這裡選一下是哪位朋友（選「不是網站上的人」就不送），下次同一個名字就記得。朋友打開網站，會在總覽最上面看到「朋友送來的計分」：按「加入我的紀錄」會帶入那天的日期、一起玩的人、這款遊戲和分數，選好地點後按「儲存」才會存進他的紀錄；那天已經記過這款的話，分數會寫進那一場，不會多算一場。不想要就按「略過」。邀請只有送的人和收的人看得到。</li>
    </ul>
   </section>
@@ -1148,6 +1157,7 @@ button.h2a{background:none;border:0;padding:0;cursor:pointer}
     <tr><td>遊玩記錄裡的紀錄（分數、角色、策略）</td><td>只有你</td></tr>
     <tr><td>第一次玩的日期</td><td>只有你</td></tr>
     <tr><td>聚會的日期、跟誰玩、這場的紀錄</td><td>只有你（選到的朋友也看不到）</td></tr>
+    <tr><td>還沒記完的計分</td><td>只有你</td></tr>
     <tr><td>「哪裡玩得到」記的「朋友有」</td><td>只有你</td></tr>
     <tr><td>想買、預算、優先度</td><td>只有你</td></tr>
     <tr><td>價格、購買日期、通路</td><td>只有你</td></tr>
@@ -1292,7 +1302,7 @@ button.h2a{background:none;border:0;padding:0;cursor:pointer}
 .ptwl{display:flex;flex-wrap:wrap;gap:8px}.ptwl span{display:inline-flex;align-items:center;gap:8px;max-width:100%;padding:4px 14px 4px 4px;border-radius:22px;background:var(--soft);font-weight:700;overflow-wrap:anywhere}.ptwl .av{flex:none;width:32px;height:32px;font-size:15px}
 .ptgv li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 8px;align-items:start;border-bottom:1px solid var(--line)}.ptgv li:last-child{border-bottom:0}.ptgv [data-game]{align-items:flex-start;border-bottom:0}.ptgv [data-game]>span:last-child{min-width:0}
 .pg.ptgv .btn{display:inline-block;width:auto;min-height:0;height:40px;padding:0 14px;border:1px solid var(--line);border-radius:20px;text-align:center;font-size:15px}.pg.ptgv .btn:not(.ghost){border-color:transparent;background:var(--red)}.pg.ptgv .ptsb{margin-top:8px}.ptgv .ptsb.on{border-color:var(--red);color:var(--red)}
-.ptsk{grid-column:1/-1;margin:0 0 10px;padding:10px 12px;border-radius:12px;background:var(--soft)}.ptsk p{margin:0 0 8px;font-size:14px;line-height:1.5}.ptsk .row{display:flex;flex-wrap:wrap;gap:8px}.sclw{margin-top:12px}
+.sclw{margin-top:12px}
 .ptmm{display:block;margin-top:4px;padding:6px 10px;border-radius:8px;background:var(--soft);font-size:14px;line-height:1.5;white-space:pre-line;overflow-wrap:anywhere}.ptnt{margin:0;white-space:pre-line;line-height:1.6;overflow-wrap:anywhere}.ptau{padding-bottom:6px}
 .ptin{margin-top:0}.ptin input{min-width:0}.ptlw{text-align:left}.tp .lnk{height:40px;border:0;background:none;color:var(--red);padding:0 8px}.ptnp{display:flex;gap:8px;align-items:center}.ptnp .seg3{flex:none}.ptnp input{flex:1 1 auto;min-width:0}#ptPn:empty,#ptSd:empty{display:none}
 .ptw0{width:22px;height:22px;margin:0 6px 0 -6px;font-size:12px;vertical-align:middle}#ptWl .tp button,.ptwp .tp button{display:inline-flex;align-items:center;max-width:100%}
@@ -1313,6 +1323,6 @@ button.h2a{background:none;border:0;padding:0;cursor:pointer}
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
-<script type="module" src="app.js?v=177"></script>
+<script type="module" src="app.js?v=178"></script>
 </body>
 </html>

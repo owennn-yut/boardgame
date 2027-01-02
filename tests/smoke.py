@@ -2,7 +2,7 @@
 登入、記錄一款遊戲（評分區間、每場紀錄、想再玩）、想玩和想再玩分開、心得排序與分頁、遊戲幫手（起始玩家、計分板、計分過的遊戲套用上次的項目）、排名圖、書櫃開放給朋友看、管理者整理桌遊店、逛遊戲、BGA 帳號、使用說明。"""
 import json, re, sys
 from playwright.sync_api import sync_playwright
-from helpers import server, launch, page, sign_in, Check, ROOT
+from helpers import SCORES, server, launch, page, sign_in, Check, ROOT
 
 ck, errs = Check(), []
 
@@ -277,7 +277,7 @@ with server() as url, sync_playwright() as p:
     pg.click("#edF button[type=submit]"); pg.wait_for_timeout(500)
     d = pg.evaluate("window.BGB_MOCK.get('users','u-me','games','orloj')")
     ck(d["played"] and d["log"] and d["log"][0].get("m") == memo and d["log"][0].get("f") == 1, "存成天文鐘的第一場紀錄", d.get("log"))
-    ck(pg.evaluate("localStorage.getItem('scoreNow')") is None and pg.inner_text("#scNow") == "", "存好後計分完成")
+    ck(pg.evaluate(SCORES) == [] and pg.inner_text("#scNow") == "", "存好後計分完成")
 
     # 同一款遊戲下次計分帶出上次的項目；玩過的遊戲：新增一筆在最上面
     pg.fill("#scPick .gpq", "天文"); pg.wait_for_timeout(100); pg.click("#scPick [data-gpk='orloj']"); pg.wait_for_timeout(100)
@@ -314,7 +314,7 @@ with server() as url, sync_playwright() as p:
     pg.click("#scSave"); pg.wait_for_timeout(600)
     ck(pg.evaluate("document.getElementById('ed').open") and pg.input_value("#f-zh") == "阿肯自創卡牌", "自己新增的遊戲打開新增畫面")
     pg.click("#edF button[type=submit]"); pg.wait_for_timeout(600)
-    ck(pg.evaluate("localStorage.getItem('scoreNow')") is None, "自己新增的遊戲存好後計分完成")
+    ck(pg.evaluate(SCORES) == [], "自己新增的遊戲存好後計分完成")
 
     # 從遊戲頁直接計分；「下一個人」在最上面；計分中加人、拿掉人；事後補記：沒記到、自己選排名
     pg.evaluate("location.hash='all'"); pg.wait_for_timeout(300)
@@ -324,7 +324,7 @@ with server() as url, sync_playwright() as p:
     ck(pg.evaluate("location.hash") == "#tools" and pg.locator("#tSC").is_visible() and "強國爭壩" in pg.inner_text("#scPick") and not pg.evaluate("document.getElementById('ed').open"),
        "按「計分」到計分板，這款遊戲已經選好", pg.inner_text("#scPick").replace("\n", " "))
     pg.click("[data-scmode='s']"); pg.click("#scGo"); pg.wait_for_timeout(300)
-    n3 = pg.evaluate("JSON.parse(localStorage.getItem('scoreNow')).n")
+    n3 = pg.evaluate(SCORES)[0]["n"]
     pg.click(".scp[data-i='0'] .scv"); pg.wait_for_timeout(100)
     ck(pg.locator("#kp .kph #kpNx").count() == 1 and pg.locator("#kp .kpf #kpNx").count() == 0, "計算機的「下一個人」在最上面那列（名字和分數變化中間）")
     keys("30"); pg.click("#kpOk"); pg.wait_for_timeout(100)
@@ -336,7 +336,7 @@ with server() as url, sync_playwright() as p:
     ck("確定" in pg.inner_text("#kp [data-plx='0']") and pg.locator("#scB .scp").count() == len(n3) + 1, "拿掉有分數的人要按兩次")
     pg.click("#kp [data-plx='0']"); pg.wait_for_timeout(100); pg.click("#kp [data-kpx]")
     ck(pg.locator("#scB .scp").count() == len(n3) and "30" not in vals(), "拿掉的人分數一起拿掉", vals())
-    nm = pg.evaluate("JSON.parse(localStorage.getItem('scoreNow')).n")
+    nm = pg.evaluate(SCORES)[0]["n"]
     pg.click(".scp[data-i='0'] .scv"); keys("12"); pg.click("#kpOk"); pg.wait_for_timeout(100)
     pg.click(".scp[data-i='1'] [data-scx]"); pg.select_option(".scp[data-i='1'] [data-scrk]", "1")
     pg.click(".scp[data-i='2'] [data-scx]"); pg.wait_for_timeout(100)
@@ -351,7 +351,7 @@ with server() as url, sync_playwright() as p:
     ck(memo == f"計分：{nm[1]} 沒記到（贏）、{nm[0]} 12（第2名）、{nm[2]} 沒記到", "紀錄欄寫出名次和沒記到", memo)
     pg.click("#ed .df [data-close]"); pg.wait_for_timeout(300)
     pg.click("[data-scopen]"); pg.wait_for_timeout(200); pg.click("#scDone"); pg.click("#scDone"); pg.wait_for_timeout(200)
-    pg.click("#scPick [data-gpx]"); pg.wait_for_timeout(100)
+    ck(pg.evaluate(SCORES) == [] and pg.locator("#scPick .gpq").count() == 1, "按兩次「不存了」就清掉；開始計分後選好的遊戲會空出來，下一場再選")
 
     # 每款遊戲的計分項目：設定裡直接寫（一次打好幾個、常用的點一下、改名、排順序、刪掉），存在帳號裡（users/{uid}/games/__sc）；
     # 選了有寫的遊戲，計分方式自動換成複雜、開始就帶出來；沒有項目的那場不會把寫好的清掉；另一台手機改了這裡也跟著變
@@ -385,11 +385,10 @@ with server() as url, sync_playwright() as p:
     pg.click("#scGrp [data-gpk='splendor']"); pg.wait_for_timeout(100)
     ck("璀璨寶石" in pg.inner_text("#scPick") and pg.get_attribute("[data-scmode='c']", "aria-pressed") == "true", "點寫好的遊戲就選好")
     pg.click("#scGo"); pg.wait_for_timeout(300)
-    if pg.locator("#scGo").inner_text().startswith("再按"): pg.click("#scGo"); pg.wait_for_timeout(300)
     ck(pg.locator("#scB .sci").count() == 3 and items(0) == ["發展卡 —", "金錢 —", "寶石 —"], "開始計分：每個人都有寫好的項目", items(0))
     pg.click("#scEnd"); pg.click("#scDone"); pg.click("#scDone"); pg.wait_for_timeout(200)
     # 沒選遊戲、只用簡易的一場，結束時才選這款：寫好的項目不會被清掉
-    pg.click("#scPick [data-gpx]"); pg.click("#scGo"); pg.wait_for_timeout(300); pg.click("#scEnd"); pg.wait_for_timeout(100)
+    pg.click("#scGo"); pg.wait_for_timeout(300); pg.click("#scEnd"); pg.wait_for_timeout(100)
     pg.fill("#scB .gpq", "璀璨"); pg.wait_for_timeout(100); pg.click("#scB [data-gpk='splendor']"); pg.wait_for_timeout(1000)
     d = pg.evaluate("window.BGB_MOCK.get('users','u-me','games','__sc')")
     ck(d["g"].get("splendor", {}).get("c") == ["發展卡", "金錢", "寶石"], "沒有項目的那場不會清掉寫好的", d["g"].get("splendor"))

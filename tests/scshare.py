@@ -41,7 +41,7 @@ def main():
         ck(d["c"] == ["發展卡", "貴族"] and d.get("f") == "u-ken", "計分完存成自己的，記下從誰帶入", d)
         ck(get(pg, "scitems", "u-me") is None, "沒改過的不用再分享一份")
         pg.click("#ed .df [data-close]"); pg.wait_for_timeout(300); pg.click("[data-scopen]"); pg.click("#scDone"); pg.click("#scDone"); pg.wait_for_timeout(200)
-        ck("之前計分過" in txt(pg), "下次就是自己的", txt(pg))
+        pick(pg, "璀璨", "splendor"); ck("之前計分過" in txt(pg), "下次就是自己的", txt(pg))
         # 朋友後來改了，不會動到我的
         pg.evaluate("Object.assign(window.BGB_MOCK._store['scitems/u-ken'].g.splendor, {c:['全部改掉']}); window.BGB_MOCK.saveProfile('u-me', {name:'測試者', created:1, upd:2})"); pg.wait_for_timeout(200)
         ck(chips(pg) == ["發展卡", "貴族"], "朋友後來改了，不會動到我的", chips(pg))
